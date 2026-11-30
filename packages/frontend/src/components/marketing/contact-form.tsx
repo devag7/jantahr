@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { useSendContact } from '@/hooks/contact/use-contact';
+import { trackConversion } from '@/components/analytics/site-analytics';
 import type { ContactTopic } from '@/types/contact';
 import { MESSAGE_MAX, TOPICS, checkContact, type ContactErrors, type ContactFields } from './contact-form.rules';
 
@@ -22,6 +23,15 @@ export function ContactForm({ email }: { email: string }) {
   const [checked, setChecked] = React.useState(false);
   const honeypot = React.useRef<HTMLInputElement>(null);
   const send = useSendContact();
+
+  // one lead per message sent, counted only if the visitor allowed analytics
+  React.useEffect(() => { if (send.isSuccess) trackConversion('generate_lead', { topic: f.topic }); }, [send.isSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a link like /contact?topic=setup (the free-setup page, outreach emails) opens with that topic chosen
+  React.useEffect(() => {
+    const topic = new URLSearchParams(window.location.search).get('topic');
+    if (topic && TOPICS.some((t) => t.value === topic)) setF((s) => (s.topic ? s : { ...s, topic }));
+  }, []);
 
   const set = (key: keyof ContactFields) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const next = { ...f, [key]: e.target.value };

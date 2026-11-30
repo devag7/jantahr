@@ -1,0 +1,73 @@
+import { MarketingNav } from '@/components/marketing/marketing-nav';
+import { Pill } from '@/components/marketing/landing';
+import { Faq } from '@/components/marketing/faq';
+import { faqJsonLd } from '@/components/marketing/faq.constants';
+import { jsonLdScript } from '@/lib/agents/json-ld';
+
+export interface SolutionSection { title: string; text?: string; points?: string[] }
+export interface SolutionCta { href: string; label: string }
+
+/**
+ * A focused landing page (free setup, payroll, free plan): a parchment hero with two actions, headed sections of
+ * short points on white, optional questions, and the dark closing band of the home page. Copy lives in each page.
+ */
+export function SolutionPage({ nav, title, lead, primary, secondary, sections, faq, closing }: {
+  nav: string;
+  title: string;
+  lead: string;
+  primary: SolutionCta;
+  secondary?: SolutionCta;
+  sections: SolutionSection[];
+  faq?: { q: string; a: string }[];
+  closing: { title: string; text: string; cta: SolutionCta };
+}) {
+  return (
+    <>
+      <MarketingNav title={nav} />
+      <main>
+        <section className="bg-background px-4 pb-16 pt-12 sm:pb-20 sm:pt-20">
+          <div className="mx-auto max-w-[860px] text-center">
+            <h1 className="rise text-display font-semibold sm:text-hero">{title}</h1>
+            <p className="rise-2 mx-auto mt-5 max-w-[640px] text-tagline font-normal text-secondary-foreground sm:text-lead">{lead}</p>
+            <div className="rise-2 mt-8 flex flex-wrap items-center justify-center gap-4">
+              <Pill href={primary.href}>{primary.label}</Pill>
+              {secondary && <Pill href={secondary.href} variant="outline">{secondary.label}</Pill>}
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-card px-4 py-16 sm:py-20">
+          <div className="mx-auto grid max-w-[980px] gap-x-12 gap-y-12 md:grid-cols-2">
+            {sections.map((s) => (
+              <article key={s.title}>
+                <h2 className="text-tagline font-semibold">{s.title}</h2>
+                {s.text && <p className="mt-3 text-body text-secondary-foreground">{s.text}</p>}
+                {s.points && (
+                  <ul className="mt-3 list-disc space-y-1.5 pl-5 text-body text-secondary-foreground marker:text-muted-foreground">
+                    {s.points.map((p) => <li key={p}>{p}</li>)}
+                  </ul>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {faq && faq.length > 0 && (
+          <section className="bg-background px-4 py-16 sm:py-20">
+            <div className="mx-auto max-w-[760px]">
+              <h2 className="text-center text-display-sm font-semibold sm:text-display">Questions</h2>
+              <div className="mt-10"><Faq items={faq} /></div>
+            </div>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(faq)) }} />
+          </section>
+        )}
+
+        <section className="bg-tile-3 px-4 py-20 text-center text-white">
+          <h2 className="text-display-sm font-semibold sm:text-display">{closing.title}</h2>
+          <p className="mx-auto mt-4 max-w-[560px] text-body text-on-dark-muted">{closing.text}</p>
+          <div className="mt-8"><Pill href={closing.cta.href}>{closing.cta.label}</Pill></div>
+        </section>
+      </main>
+    </>
+  );
+}

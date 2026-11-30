@@ -18,15 +18,33 @@ export const isMeasuredPage = (path: string, publicPaths: readonly string[]) => 
 export type AnalyticsChoice = 'granted' | 'denied';
 export const asChoice = (v: unknown): AnalyticsChoice | null => (v === 'granted' || v === 'denied' ? v : null);
 
+/** The campaign tags our own links carry (utm_source=linkedin and so on); every other query parameter is dropped. */
+const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
 /**
- * The page view Vercel Web Analytics may record (cookieless, see the privacy notice): the address without its query
- * string or fragment, on a public page, outside the installed app. null drops the event, so nothing from inside the
- * app (employee records, payroll) is ever sent.
+ * Only the utm_* parameters of a query string, as "?utm_source=..." or "". They name where a visit came from (our
+ * outreach links), never who the visitor is; anything else in the address, such as a next= path, stays out.
+ */
+export function campaignQuery(search: string): string {
+  const from = new URLSearchParams(search);
+  const kept = new URLSearchParams();
+  for (const k of CAMPAIGN_KEYS) {
+    const v = from.get(k)?.trim();
+    if (v && v.length <= 100) kept.set(k, v);
+  }
+  const q = kept.toString();
+  return q ? `?${q}` : '';
+}
+
+/**
+ * The page view Vercel Web Analytics may record (cookieless, see the privacy notice): the address without its
+ * fragment or query string, except the campaign tags, on a public page, outside the installed app. null drops the
+ * event, so nothing from inside the app (employee records, payroll) is ever sent.
  */
 export function vercelPageUrl(url: string, publicPaths: readonly string[], installed: boolean): string | null {
   if (installed) return null;
   let u: URL;
   try { u = new URL(url); } catch { return null; }
   if (!isMeasuredPage(u.pathname, publicPaths)) return null;
-  return `${u.origin}${u.pathname}`;
+  return `${u.origin}${u.pathname}${campaignQuery(u.search)}`;
 }

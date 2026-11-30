@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { isInstalled } from '@/components/pwa/pwa';
 import { PUBLIC_PAGES } from '@/lib/site';
-import { asChoice, isMeasuredPage, type AnalyticsChoice } from './analytics.rules';
+import { asChoice, campaignQuery, isMeasuredPage, type AnalyticsChoice } from './analytics.rules';
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 const CHOICE = 'jantahr:analytics';
@@ -28,12 +28,23 @@ function loadGtag(id: string) {
   w.gtag = function gtag() { w.dataLayer!.push(arguments); }; // eslint-disable-line prefer-rest-params
   w.gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
   w.gtag('js', new Date());
-  // page views are sent below, for public pages only, without the query string; cookies stay on this host
+  // page views are sent below, for public pages only, with no query string except our utm_* campaign tags; cookies stay on this host
   w.gtag('config', id, { send_page_view: false, cookie_domain: location.hostname, allow_google_signals: false, allow_ad_personalization_signals: false });
   const s = document.createElement('script');
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
   document.head.appendChild(s);
+}
+
+/**
+ * Records a conversion (sign_up, generate_lead) in Google Analytics, only when gtag is already loaded, which means the
+ * visitor allowed analytics on a public page, and sending is not switched off. Otherwise it does nothing.
+ */
+export function trackConversion(name: 'sign_up' | 'generate_lead', params: Record<string, string> = {}) {
+  if (!loaded || !GA_ID) return;
+  const w = window as unknown as GaWindow & Record<string, unknown>;
+  if (!w.gtag || w[`ga-disable-${GA_ID}`]) return;
+  w.gtag('event', name, params);
 }
 
 /** Removes the _ga cookies after a visitor says no (they exist only if they had said yes before). */
@@ -75,7 +86,7 @@ export function SiteAnalytics() {
     (window as unknown as Record<string, boolean>)[`ga-disable-${GA_ID}`] = !send;
     if (!send) return;
     loadGtag(GA_ID);
-    (window as GaWindow).gtag!('event', 'page_view', { page_location: location.origin + path, page_title: document.title });
+    (window as GaWindow).gtag!('event', 'page_view', { page_location: location.origin + path + campaignQuery(location.search), page_title: document.title });
   }, [measured, choice, path]);
 
   if (!measured || !asking) return null;
@@ -88,7 +99,7 @@ export function SiteAnalytics() {
   return (
     <div role="region" aria-label="Cookies" className="frosted fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-50 mx-auto max-w-[560px] rounded-lg border p-4 sm:left-auto sm:right-4 sm:mx-0">
       <p className="text-caption">
-        May we use Google Analytics cookies to count visits to these public pages? It helps us see which pages are useful.
+        May we use Google Analytics cookies to count visits and sign-ups on these public pages? It helps us see which pages are useful.
         No ads, and nothing from inside the app. <Link href="/legal/privacy" className="text-primary underline underline-offset-2">Privacy notice</Link>
       </p>
       <div className="mt-3 flex gap-2">

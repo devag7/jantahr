@@ -3,7 +3,7 @@ import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } fr
 
 const trim = ({ value }: TransformFnParams) => (typeof value === 'string' ? value.trim() : value);
 
-export const CONTACT_TOPICS = ['sales', 'billing', 'support', 'privacy', 'other'] as const;
+export const CONTACT_TOPICS = ['sales', 'setup', 'billing', 'support', 'privacy', 'other'] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
 /** A message from the public contact form. `website` is a honeypot: people never see it, so it must stay empty. */

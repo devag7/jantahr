@@ -21,7 +21,7 @@ test('checkContact: names the field and says how to fix it', () => {
 });
 
 test('checkContact: topics match the API (packages/backend/src/modules/contact/contact.dto.ts)', () => {
-  assert.deepEqual(TOPICS.map((t) => t.value), ['sales', 'billing', 'support', 'privacy', 'other']);
+  assert.deepEqual(TOPICS.map((t) => t.value), ['sales', 'setup', 'billing', 'support', 'privacy', 'other']);
 });
 
 test('srcSetOf: every narrower copy, then the original at its own width', () => {

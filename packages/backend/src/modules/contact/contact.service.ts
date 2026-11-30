@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { MailService } from '../notifications/mail.service';
 import { ContactDto, ContactTopic } from './contact.dto';
 
-const TOPIC_LABEL: Record<ContactTopic, string> = { sales: 'Sales', billing: 'Billing', support: 'Help with my account', privacy: 'Privacy', other: 'Other' };
+const TOPIC_LABEL: Record<ContactTopic, string> = { sales: 'Sales', setup: 'Free setup', billing: 'Billing', support: 'Help with my account', privacy: 'Privacy', other: 'Other' };
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
