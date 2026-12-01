@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { MarketingNav } from '@/components/marketing/marketing-nav';
 import { PricingPlans } from '@/components/marketing/pricing-plans';
 import { Faq } from '@/components/marketing/faq';
@@ -15,6 +16,7 @@ export default function PricingPage() {
           <div className="mx-auto max-w-[760px] text-center">
             <h1 className="text-display font-semibold sm:text-hero">Pay per employee.</h1>
             <p className="mt-4 text-tagline font-normal text-secondary-foreground sm:text-lead">Every plan includes leave, attendance, self-service and the DPDP privacy tools.</p>
+            <p className="mt-3 text-body text-secondary-foreground">Setup is free on every plan: <Link href="/free-setup" className="text-primary underline underline-offset-2 hover:decoration-2">we import your employees and salaries for you</Link>.</p>
           </div>
           <div className="mt-12"><PricingPlans /></div>
           <section className="mx-auto mt-24 max-w-[760px]">

@@ -7,6 +7,7 @@ export type ContactErrors = Partial<Record<keyof ContactFields, string>>;
 
 export const TOPICS: { value: string; label: string }[] = [
   { value: 'sales', label: 'Sales and pricing' },
+  { value: 'setup', label: 'Free setup for my company' },
   { value: 'billing', label: 'Billing and refunds' },
   { value: 'support', label: 'Help with my account' },
   { value: 'privacy', label: 'Privacy or a grievance' },

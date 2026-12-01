@@ -16,6 +16,9 @@ export interface PublicPage { path: string; title: string; description: string; 
 export const PUBLIC_PAGES: PublicPage[] = [
   { path: '/', title: 'JantaHR home', description: 'What JantaHR does: monthly payroll with PF, ESI, TDS and professional tax, a compliance calendar, and employee self-service.', group: 'product' },
   { path: '/pricing', title: 'JantaHR pricing', description: 'Plans and per-employee prices in rupees, what each plan includes, the free plan and the trial.', group: 'product' },
+  { path: '/free-setup', title: 'Free setup', description: 'We import your employees, set up salaries, leave and attendance, and go through your first payroll run with you, at no cost.', group: 'product' },
+  { path: '/payroll-software', title: 'Payroll software for India', description: 'Monthly payroll with PF, ESI, TDS, professional tax and labour welfare fund, payslips, bank advice, filing files and a compliance calendar.', group: 'product' },
+  { path: '/free-hr-software', title: 'Free HR software for small teams', description: 'The Free plan for up to 20 employees (leave, attendance, self-service, privacy tools), what paid plans add, and the free self-hosted edition.', group: 'product' },
   { path: '/self-hosting', title: 'Self-hosting JantaHR', description: 'Run the complete product on your own servers with Docker and Supabase: what is in the stack and the three setup steps.', group: 'product' },
   { path: '/developers', title: 'JantaHR developer resources', description: 'Source code, the REST API with its OpenAPI specification and authentication, the MCP server, and the machine-readable files this site publishes.', group: 'developers' },
   { path: '/about', title: 'About JantaHR', description: 'What JantaHR is, who it is for, how the open-source and cloud editions relate, and who runs this site.', group: 'company' },

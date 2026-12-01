@@ -1,7 +1,7 @@
 // Unit tests for where Google Analytics may run and the stored consent answer. `npm test`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asChoice, isMeasuredPage, vercelPageUrl } from './analytics.rules.ts';
+import { asChoice, campaignQuery, isMeasuredPage, vercelPageUrl } from './analytics.rules.ts';
 
 const PUBLIC = ['/', '/pricing', '/legal/privacy'];
 
@@ -33,4 +33,16 @@ test('vercelPageUrl: nothing from the app, token links or the installed app', ()
   }
   assert.equal(vercelPageUrl('https://hr.example.in/pricing', PUBLIC, true), null);
   assert.equal(vercelPageUrl('not a url', PUBLIC, false), null);
+});
+
+test('campaignQuery: keeps only the utm tags of our own links', () => {
+  assert.equal(campaignQuery('?utm_source=linkedin&utm_medium=dm&utm_campaign=setup-dec&next=%2Fhr&email=a%40b.in'), '?utm_source=linkedin&utm_medium=dm&utm_campaign=setup-dec');
+  assert.equal(campaignQuery(''), '');
+  assert.equal(campaignQuery('?billing=monthly'), '');
+  assert.equal(campaignQuery(`?utm_source=${'x'.repeat(101)}`), '');
+});
+
+test('vercelPageUrl: campaign tags survive, nothing else does', () => {
+  assert.equal(vercelPageUrl('https://hr.example.in/pricing?utm_source=linkedin&utm_medium=dm&ref=abc#top', PUBLIC, false), 'https://hr.example.in/pricing?utm_source=linkedin&utm_medium=dm');
+  assert.equal(vercelPageUrl('https://hr.example.in/signup?utm_source=email&next=%2Fhr', PUBLIC, false), 'https://hr.example.in/signup?utm_source=email');
 });

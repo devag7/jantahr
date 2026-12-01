@@ -24,6 +24,9 @@ describe('ContactDto', () => {
   it('treats company and phone as optional', () => {
     expect(errors({ name: valid.name, email: valid.email, topic: 'other', message: valid.message })).toEqual([]);
   });
+  it('accepts a free-setup request', () => {
+    expect(errors({ ...valid, topic: 'setup' })).toEqual([]);
+  });
 });
 
 describe('contactEmail', () => {

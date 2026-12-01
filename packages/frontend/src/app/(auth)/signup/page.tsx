@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/api/client';
 import { INDIAN_STATES } from '@/lib/india';
 import { ROUTES } from '@/lib/constants';
 import { useAuthStore } from '@/stores/auth/auth-store';
+import { trackConversion } from '@/components/analytics/site-analytics';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -31,6 +32,7 @@ export default function SignupPage() {
     const plan = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
     signup.mutate({ ...f, email: f.email.trim() }, {
       onSuccess: (r) => {
+        if (r === 'confirm-email' || r === 'authenticated') trackConversion('sign_up', { method: 'email' });
         if (r === 'confirm-email') setConfirm(true);
         else if (r === 'authenticated') router.replace(plan === 'STANDARD' || plan === 'PROFESSIONAL' ? `/hr/billing?plan=${plan}` : ROUTES.DASHBOARD);
         else setError(useAuthStore.getState().notice ?? 'The workspace could not be created. Try signing in.');

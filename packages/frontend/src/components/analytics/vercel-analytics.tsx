@@ -15,6 +15,7 @@ const beforeSend = (event: BeforeSendEvent): BeforeSendEvent | null => {
 /**
  * Vercel Web Analytics: cookieless page views for the public pages of the cloud edition on Vercel. Same reach as
  * Google Analytics (public pages, sign-in and sign-up; never the app), but no cookies, so it needs no consent banner.
+ * Addresses keep only our own utm_* campaign tags (see campaignQuery), so outreach links can be told apart.
  */
 export function VercelAnalytics() {
   return <Analytics beforeSend={beforeSend} />;

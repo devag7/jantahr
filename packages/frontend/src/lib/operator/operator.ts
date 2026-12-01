@@ -24,4 +24,4 @@ export const CHARGES_GST = !!OPERATOR.gstin;
 export const PLUS_GST = CHARGES_GST ? ' plus 18% GST' : '';
 export const INVOICE = CHARGES_GST ? 'GST tax invoice' : 'invoice';
 
-export const LEGAL_UPDATED = 'October 2026';
+export const LEGAL_UPDATED = 'November 2026';

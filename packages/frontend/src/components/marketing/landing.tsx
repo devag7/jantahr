@@ -14,7 +14,7 @@ import type { FeatureKey } from '@/types/billing';
 /** The questions the home page answers: the first five of the pricing FAQ. */
 export const HOME_FAQ = FAQ.slice(0, 5);
 
-function Pill({ href, children, variant = 'primary' }: { href: string; children: React.ReactNode; variant?: 'primary' | 'outline' | 'on-dark' }) {
+export function Pill({ href, children, variant = 'primary' }: { href: string; children: React.ReactNode; variant?: 'primary' | 'outline' | 'on-dark' }) {
   const style = variant === 'primary' ? 'bg-primary text-primary-foreground' : variant === 'outline' ? 'border border-primary text-primary' : 'border border-primary-on-dark text-primary-on-dark';
   return <Link href={href} className={`inline-flex h-11 items-center whitespace-nowrap rounded-full px-[22px] text-body transition-transform active:scale-[0.95] ${style}`}>{children}</Link>;
 }
@@ -52,6 +52,7 @@ export function Landing() {
               <Pill href="/signup">Start free trial</Pill>
               <Pill href="/pricing" variant="outline">See pricing</Pill>
             </div>
+            <p className="rise-2 mt-5 text-body text-secondary-foreground">Moving from spreadsheets? <Link href="/free-setup" className="text-primary underline underline-offset-2 hover:decoration-2">We set it up for you, free.</Link></p>
           </div>
           <ProductTour />
         </section>
