@@ -4,8 +4,8 @@ import { OPERATOR } from '@/lib/operator';
 import { REPO_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'JantaHR developer resources',
-  description: 'JantaHR for developers and AI agents: source code, the REST API with its OpenAPI specification and authentication, the MCP server, and the machine-readable files this site publishes.',
+  title: 'Developers: API, MCP server and source',
+  description: 'JantaHR for developers and AI agents: the source code, the REST API with its OpenAPI description, the MCP server and the Markdown files this site publishes.',
   alternates: { canonical: '/developers' },
 };
 

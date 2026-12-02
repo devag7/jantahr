@@ -68,6 +68,14 @@ export class HelpdeskService {
     if (!isAdmin) {
       if (dto.status !== 'CLOSED' || Object.keys(dto).length > 1) throw new ForbiddenException('You can only close your own ticket');
     }
+    // the assignee is a sign-in or an employee of this company, never an id from another tenant
+    if (dto.assignedToId) {
+      const [u, e] = await Promise.all([
+        this.prisma.user.findFirst({ where: { id: dto.assignedToId, companyId: user.companyId }, select: { id: true } }),
+        this.prisma.employee.findFirst({ where: { id: dto.assignedToId, companyId: user.companyId }, select: { id: true } }),
+      ]);
+      if (!u && !e) throw new BadRequestException('The assignee is not part of this company');
+    }
     const r = await this.prisma.helpdeskTicket.update({ where: { id }, data: dto });
     if (isAdmin && dto.status && dto.status !== t.status) await this.notifications.notifyEmployee(t.employeeId, { title: `Ticket ${dto.status.toLowerCase().replace('_', ' ')}`, message: t.subject, type: 'TICKET', link: '/me/helpdesk' });
     return r;

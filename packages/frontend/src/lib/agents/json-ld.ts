@@ -52,7 +52,7 @@ export function buildJsonLd({ siteUrl, description, repoUrl, image, operator, pl
         image: url(image),
         applicationCategory: 'BusinessApplication',
         applicationSubCategory: 'HR and payroll software',
-        operatingSystem: 'Web, Android, iOS',
+        operatingSystem: 'Web, Android',
         license: 'https://www.gnu.org/licenses/agpl-3.0.html',
         sameAs: [repoUrl],
         publisher: { '@id': orgId },

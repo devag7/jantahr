@@ -1,7 +1,11 @@
 import * as React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BrandMark } from '@/components/auth/brand-mark';
 import { AppProviders } from '@/components/providers/app-providers';
+
+/** Sign-in, sign-up and reset pages are for people, not search results. */
+export const metadata: Metadata = { robots: { index: false, follow: true } };
 
 /** Sign-in family: black 44px global nav, then one centred column on Parchment (Apple ID pattern). */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {

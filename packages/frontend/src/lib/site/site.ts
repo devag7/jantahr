@@ -15,7 +15,7 @@ export interface PublicPage { path: string; title: string; description: string; 
 
 export const PUBLIC_PAGES: PublicPage[] = [
   { path: '/', title: 'JantaHR home', description: 'What JantaHR does: monthly payroll with PF, ESI, TDS and professional tax, a compliance calendar, and employee self-service.', group: 'product' },
-  { path: '/features', title: 'JantaHR features', description: 'Every JantaHR feature in one list: core HR, payroll and statutory filings, attendance, leave, the Android app, approvals, expenses, hiring, exits and reviews, with the plan each is on and how-to answers.', group: 'product' },
+  { path: '/features', title: 'JantaHR features', description: 'Every JantaHR feature in one list, from payroll and statutory files to attendance, leave, the Android app and hiring, with the plan each is on and how-to answers.', group: 'product' },
   { path: '/pricing', title: 'JantaHR pricing', description: 'Plans and per-employee prices in rupees, what each plan includes, the free plan and the trial.', group: 'product' },
   { path: '/free-setup', title: 'Free setup', description: 'We import your employees, set up salaries, leave and attendance, and go through your first payroll run with you, at no cost.', group: 'product' },
   { path: '/payroll-software', title: 'Payroll software for India', description: 'Monthly payroll with PF, ESI, TDS, professional tax and labour welfare fund, payslips, bank advice, filing files and a compliance calendar.', group: 'product' },
@@ -24,9 +24,9 @@ export const PUBLIC_PAGES: PublicPage[] = [
   { path: '/developers', title: 'JantaHR developer resources', description: 'Source code, the REST API with its OpenAPI specification and authentication, the MCP server, and the machine-readable files this site publishes.', group: 'developers' },
   { path: '/about', title: 'About JantaHR', description: 'What JantaHR is, who it is for, how the open-source and cloud editions relate, and who runs this site.', group: 'company' },
   { path: '/contact', title: 'Contact JantaHR', description: 'Business name, email, hours and how to raise billing, privacy and grievance requests.', group: 'company' },
-  { path: '/legal/terms', title: 'JantaHR terms of service', description: 'The agreement for using JantaHR Cloud.', group: 'legal' },
+  { path: '/legal/terms', title: 'JantaHR terms of service', description: 'The agreement for using JantaHR Cloud: the service, plans and billing, trials and the Free plan, your data, acceptable use, liability and governing law.', group: 'legal' },
   { path: '/legal/privacy', title: 'JantaHR privacy notice', description: 'What personal data is processed, why, where it is stored, and rights under the DPDP Act 2023.', group: 'legal' },
-  { path: '/legal/refunds', title: 'JantaHR cancellation and refunds', description: 'How to cancel a plan and when a payment is refunded.', group: 'legal' },
+  { path: '/legal/refunds', title: 'JantaHR cancellation and refunds', description: 'How JantaHR Cloud billing works, how to cancel or reduce seats, when a payment is refunded and how long a refund takes.', group: 'legal' },
   { path: '/legal/delete-account', title: 'Delete a JantaHR account', description: 'How to delete a JantaHR account and its data, what is kept and for how long.', group: 'legal' },
   { path: '/legal/shipping', title: 'JantaHR shipping and delivery', description: 'JantaHR is software delivered online: when access starts after payment.', group: 'legal' },
 ];

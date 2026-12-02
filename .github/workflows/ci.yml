@@ -3,7 +3,10 @@ name: CI
 on:
   push:
     branches: [main]
+    # documentation and the GitHub Pages site build nothing CI tests
+    paths-ignore: ['**/*.md', 'docs/**', 'website/**', '.github/ISSUE_TEMPLATE/**']
   pull_request:
+    paths-ignore: ['**/*.md', 'docs/**', 'website/**', '.github/ISSUE_TEMPLATE/**']
 
 concurrency:
   group: ci-${{ github.ref }}

@@ -42,7 +42,7 @@ Implemented and tested (`/privacy/*`, web: *Privacy & my data* and *Data protect
 | Retention & erasure (s.8(7)) | Only people who have **left** can be erased. Inside `DATA_RETENTION_YEARS` (default 8) after the last working day, erasure is **partial**: contact details, family, addresses, Aadhaar, photo, selfies/GPS/IPs, non-KYC documents and sessions go; name, DOB, PAN, bank, UAN/ESIC/PF and payroll records stay. After that window the record is fully anonymised (login account rewritten and disabled). Requires typing the employee code. |
 | Breach handling (s.8(6)) | Breach register with severity, containment notes, "Board notified" and "employees notified" timestamps, one-click in-app + email notice to all employees; a breach cannot be closed until the Board notification is recorded. **The app does not file with the Data Protection Board.** |
 | Applicants | Careers form requires accepting a notice (timestamp stored); non-hired applicants are anonymised after `APPLICANT_RETENTION_MONTHS` (default 12) by the nightly job. |
-| Security safeguards (s.8(5)) | Role + reporting-line scoping, masked PII, AES-256-GCM for PAN / Aadhaar / bank account, audit log of every write, refresh-token revocation, nightly purge of stale tokens and read notifications, data stored in ap-south-1 with the provided Terraform. |
+| Security safeguards (s.8(5)) | Role + reporting-line scoping, masked PII, AES-256-GCM for PAN / Aadhaar / bank account, audit log of every write, refresh-token revocation, nightly purge of read notifications older than 180 days, data stored in ap-south-1 with the provided Terraform. |
 
 Not implemented — add before onboarding customers with DPDP obligations: Data Protection Officer / Consent Manager workflow, DPIA for significant-data-fiduciary status, cross-border transfer register, processor (sub-processor) agreements, verifiable parental consent (no minors are modelled), consent capture for non-employee data such as emergency contacts and nominees, and an immutable/WORM audit store. Erasure of free text inside helpdesk tickets and audit-log payloads is not attempted. Have counsel review the notice wording and retention periods.
 
@@ -50,5 +50,5 @@ Not implemented — add before onboarding customers with DPDP obligations: Data 
 
 Bank-API salary disbursement · SSO (SAML/OIDC) · Slack/Teams and Tally/Zoho Books integrations · custom workflow builder ·
 multi-language UI · iPhone app (the web app installs to the home screen instead) · OCR for receipts ·
-BullMQ job queue (cron jobs run in-process; if you run several API replicas, move them to a single worker) ·
+BullMQ job queue (cron jobs run in-process; Postgres advisory locks keep two API replicas from running the same job) ·
 Excel (.xlsx) exports (CSV only) · 360° feedback and PIPs · SOC 2 / ISO 27001 controls.
