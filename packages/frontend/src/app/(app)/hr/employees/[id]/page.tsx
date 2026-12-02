@@ -90,9 +90,11 @@ function Header({ e }: { e: Employee }) {
   const [tmp, setTmp] = React.useState<string | null>(null);
   const admin = hasRole(ADMIN);
   return (
-    <Card className="mb-6 p-5">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="flex items-start gap-4"><UserAvatar name={e.fullName} className="h-16 w-16 text-tagline" />
+    // profile header: a tinted cover band, the avatar overlapping it, then name, role, contact and admin actions
+    <Card className="mb-6 overflow-hidden p-0">
+      <div className="h-16 bg-primary/10" aria-hidden />
+      <div className="-mt-8 flex flex-col gap-4 px-5 pb-5 md:flex-row md:items-end md:justify-between">
+        <div className="flex items-end gap-4"><UserAvatar name={e.fullName} className="h-20 w-20 shrink-0 border-4 border-card text-tagline" />
           <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-tagline font-semibold">{e.fullName}</h1><StatusBadge status={e.status} /></div>
             <p className="text-caption text-muted-foreground">{e.designation?.name ?? '-'} · {e.department?.name ?? '-'} · {e.employeeCode}</p>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground"><span className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" />{e.email}</span>{e.phone && <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" />{e.phone}</span>}{(e.workLocation || e.city) && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{e.workLocation ?? e.city}</span>}</div></div></div>

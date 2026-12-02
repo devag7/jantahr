@@ -45,18 +45,21 @@ await check('home: every screenshot below the fold is lazy and has a srcset and 
 });
 
 await check('home: trust strip has four plain facts and the rules date matches the law section', async () => {
-  const strip = home.slice(home.indexOf('aria-label="At a glance"'), home.indexOf('id="compliance"'));
+  const strip = home.slice(home.indexOf('aria-label="At a glance"'), home.indexOf('id="modules"'));
   assert.equal(count(strip, /<li /g), 4);
   const date = /Rules current to ([A-Z][a-z]+ \d{4})/.exec(strip)?.[1];
   assert.ok(date, 'no rules date');
   assert.ok(home.includes(`notified up to <!-- -->${date}`) || home.includes(`notified up to ${date}`), 'law section shows a different date');
 });
 
-await check('home: one module cell per gated module, labelled with a plan that exists', async () => {
-  const grid = home.slice(home.indexOf('id="modules"'), home.indexOf('From sign-up to payslips'));
-  assert.equal(count(grid, /<li /g), 6);
-  for (const m of grid.matchAll(/([A-Z][a-z]+) plan and above/g)) assert.ok(PLANS.includes(`"name": "${m[1]}"`), `${m[1]} is not a plan`);
-  assert.match(grid, /Every plan, including Free/);
+await check('home: module tabs keep all six panels in the HTML, each labelled with a plan that exists', async () => {
+  const tabs = home.slice(home.indexOf('id="modules"'), home.indexOf('id="compliance"'));
+  assert.match(tabs, /role="tablist"[^>]*aria-label="Modules"/);
+  assert.equal(count(tabs, /role="tabpanel"/g), 6, 'a panel left out of the HTML');
+  assert.equal(count(tabs, /data-plan/g), 6, 'a panel without its plan');
+  for (const m of tabs.matchAll(/([A-Z][a-z]+) plan and above/g)) assert.ok(PLANS.includes(`"name": "${m[1]}"`), `${m[1]} is not a plan`);
+  assert.match(tabs, /Every plan, including Free/);
+  assert.match(tabs, /id="payroll"/, 'the nav links to /#payroll');
 });
 
 await check('home: steps are named by their verbs, with no "Step 1" labels', async () => {
@@ -78,7 +81,7 @@ await check('home: pricing teaser shows the catalogue prices', async () => {
 });
 
 await check('home: the phone section shows five real app screens in a frame, with no store link', async () => {
-  const app = home.slice(home.indexOf('id="app"'), home.indexOf('id="modules"'));
+  const app = home.slice(home.indexOf('id="app"'), home.indexOf('From sign-up to payslips'));
   const imgs = app.match(/<img [^>]+>/g) ?? [];
   assert.equal(imgs.length, 5, `${imgs.length} app screens`);
   for (const img of imgs) assert.match(img, /src="\/marketing\/app-[a-z]+\.webp"/);

@@ -10,13 +10,13 @@ const LINKS: { label: string; href: string; icon: LucideIcon }[] = [
   { label: 'Raise a ticket', href: '/me/helpdesk', icon: HelpCircle },
 ];
 
-/** "Quick access" strip found on greytHR / Zoho People home pages. */
+/** Shortcuts under the Home banner: icon in a tinted circle, label under it. Six across from 640px, three on phones. */
 export function QuickLinks() {
   return (
     <nav aria-label="Quick access" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
       {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} className="flex flex-col items-center gap-1.5 rounded-md border bg-card px-2 py-3 text-center text-caption font-semibold transition-colors hover:border-primary/50 hover:text-primary">
-          <l.icon className="h-5 w-5 text-primary" aria-hidden />{l.label}
+        <Link key={l.href} href={l.href} className="group flex flex-col items-center gap-2 rounded-lg border bg-card px-2 py-4 text-center text-caption font-semibold transition-[transform,border-color] hover:border-primary/40 active:scale-[0.97]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><l.icon className="h-5 w-5" aria-hidden /></span>{l.label}
         </Link>
       ))}
     </nav>

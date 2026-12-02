@@ -51,7 +51,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, error, onRetry, e
       <TableHeader className="[&_tr]:border-0">
         <TableRow className="hover:bg-transparent">
           {columns.map((c, i) => (
-            <TableHead key={c.key} scope="col" className={cn(dense ? 'h-9' : 'h-10', 'whitespace-nowrap border-b border-border bg-card text-fine font-semibold lg:sticky lg:top-[96px] lg:z-10', align(c.align), pin(i), room(c, i), i === 0 && 'max-lg:z-[2]', c.hideOnMobile && 'hidden md:table-cell', c.className)}>{c.header}</TableHead>
+            <TableHead key={c.key} scope="col" className={cn(dense ? 'h-9' : 'h-10', 'whitespace-nowrap border-b border-border bg-card text-fine font-semibold lg:sticky lg:top-topbar lg:z-10', align(c.align), pin(i), room(c, i), i === 0 && 'max-lg:z-[2]', c.hideOnMobile && 'hidden md:table-cell', c.className)}>{c.header}</TableHead>
           ))}
         </TableRow>
       </TableHeader>

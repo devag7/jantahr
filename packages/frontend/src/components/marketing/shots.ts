@@ -11,7 +11,7 @@ export const SHOTS = {
   overview: shot('overview', 'JantaHR company overview: headcount, attendance today, pending approvals and statutory deadlines', 2880, 1800, [640, 1080, 1600]),
   payroll: shot('payroll', 'A payroll run with gross pay, deductions, net pay and employer contributions for each month', 2400, 1500, [640, 1080, 1600]),
   compliance: shot('compliance', 'Compliance calendar listing salary, TDS, EPF, ESI and return deadlines with their status', 2880, 1800, [640, 1080, 1600]),
-  mobile: shot('mobile', 'Employee home screen on a phone with attendance check-in and leave balance', 780, 1560, [390]),
+  mobile: shot('mobile', 'Employee home screen on a phone: a greeting, shortcuts to leave, attendance and payslips, and tasks waiting', 780, 1560, [390]),
   attendance: shot('attendance', 'An employee’s attendance page: web check-in, the month’s present, half-day and absent counts, and the calendar', 2400, 1500, [640, 1080, 1600]),
   recruitment: shot('recruitment', 'Recruitment pipeline with applicants in the applied, screening and interview stages', 2400, 1500, [640, 1080, 1600]),
 } satisfies Record<string, Shot>;

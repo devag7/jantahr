@@ -154,8 +154,8 @@ function ComparisonTable() {
         <caption className="sr-only">Features in each plan</caption>
         <thead>
           <tr>
-            <th scope="col" className="sticky top-[96px] z-10 border-b bg-card py-3 text-left font-semibold text-muted-foreground">Feature</th>
-            {PLANS.map((p) => <th key={p.key} scope="col" className="sticky top-[96px] z-10 w-[14%] border-b bg-card px-3 py-3 text-center font-semibold">{p.name}</th>)}
+            <th scope="col" className="sticky top-[68px] z-10 border-b bg-card py-3 text-left font-semibold text-muted-foreground">Feature</th>
+            {PLANS.map((p) => <th key={p.key} scope="col" className="sticky top-[68px] z-10 w-[14%] border-b bg-card px-3 py-3 text-center font-semibold">{p.name}</th>)}
           </tr>
         </thead>
         {GROUPS.map((g) => (

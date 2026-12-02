@@ -29,6 +29,13 @@ export function EssDashboard() {
             <QuickLinks />
             <div className="grid gap-4 xl:grid-cols-3">
               <div className="min-w-0 space-y-4 xl:col-span-2">
+                <SectionCard title="Waiting for you" flush>
+                  {todos.length === 0 ? <p className="px-6 py-3 text-caption text-muted-foreground">You&apos;re all caught up.</p> : (
+                    <ul className="divide-y">{todos.map((t) => (
+                      <li key={t.key}><Link href={t.href} className="flex items-center gap-2 px-6 py-2.5 hover:bg-accent/50"><span className="min-w-0 flex-1"><span className="block text-caption font-semibold">{t.text}</span>{t.meta && <span className="block text-fine text-muted-foreground">{t.meta}</span>}</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link></li>
+                    ))}</ul>
+                  )}
+                </SectionCard>
                 <PunchCard />
                 <SectionCard title="This month" flush action={<Link href="/me/attendance" className="hit text-fine font-semibold text-primary hover:underline">Attendance log</Link>}>
                   <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-5">
@@ -54,13 +61,6 @@ export function EssDashboard() {
                 </SectionCard>
               </div>
               <div className="min-w-0 space-y-4">
-                <SectionCard title="Pending actions" flush>
-                  {todos.length === 0 ? <p className="px-6 py-3 text-caption text-muted-foreground">You&apos;re all caught up.</p> : (
-                    <ul className="divide-y">{todos.map((t) => (
-                      <li key={t.key}><Link href={t.href} className="flex items-center gap-2 px-6 py-2.5 hover:bg-accent/50"><span className="min-w-0 flex-1"><span className="block text-caption font-semibold">{t.text}</span>{t.meta && <span className="block text-fine text-muted-foreground">{t.meta}</span>}</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link></li>
-                    ))}</ul>
-                  )}
-                </SectionCard>
                 <HolidaysCard items={d.upcomingHolidays} />
                 <AnnouncementsCard items={d.announcements} />
                 <CelebrationsCard data={d.celebrations} />

@@ -17,7 +17,7 @@ const SCREENS: { name: AppScreenName; who: 'Employees' | 'Managers'; title: stri
  */
 export function PhoneShowcase() {
   return (
-    <section id="app" aria-labelledby="app-title" className="bg-tile-2 px-4 py-20 text-white sm:py-24">
+    <section id="app" aria-labelledby="app-title" className="mx-auto max-w-[1400px] overflow-clip rounded-panel bg-tile-2 px-4 py-20 text-white sm:py-24">
       <div className="mx-auto max-w-[720px] text-center">
         <h2 id="app-title" className="text-display-sm font-semibold sm:text-display">Self-service on the phone.</h2>
         <p className="mx-auto mt-4 max-w-[600px] text-body text-on-dark-muted">Employees check in, apply for leave and open payslips from their phones, and managers answer requests. These are screens from the JantaHR Android app{ANDROID_PLAY_LIVE ? '.' : ', in closed testing on Google Play.'}</p>

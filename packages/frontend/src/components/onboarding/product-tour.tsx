@@ -23,9 +23,9 @@ const STEPS: TourStep[] = [
   { key: 'welcome', title: 'Welcome to JantaHR', body: 'A one-minute tour of where things are. Skip it any time; you can replay it from the account menu.' },
   { key: 'menu', target: 'nav-menu', title: 'Menu', body: 'Every area of JantaHR is in this menu: your own work, your team, people, payroll and settings.' },
   ...Object.entries(SECTION_COPY).map(([target, copy]) => ({ key: target, target, ...copy })),
-  { key: 'subnav', target: 'subnav', title: 'Pages in this area', body: 'Each area has its own pages. This bar changes as you move between areas.' },
+  { key: 'subnav', target: 'subnav', title: 'Pages in this area', body: 'Each area has its own pages. On a computer they open under the area in the sidebar; on a phone they are in this bar.' },
   { key: 'setup', target: 'setup-guide', title: 'Setup guide', body: 'Six steps to your first payroll. Each one ticks itself off, and you can do them in any order.' },
-  { key: 'search', target: 'search', title: 'Search', body: 'Find any employee by name, code or email. Press ⌘K or Ctrl K from anywhere.' },
+  { key: 'search', target: 'search', title: 'Search', body: 'Find a person or a page by name. Press ⌘K or Ctrl K from anywhere.' },
   { key: 'notifications', target: 'notifications', title: 'Notifications', body: 'Approvals waiting for you, and updates on your own requests.' },
   { key: 'help', target: 'assistant', title: 'Help', body: 'Ask how something works, for example “how do I run payroll?”, and get the steps.' },
   { key: 'account', target: 'account', title: 'Your account', body: 'Your profile, password, light or dark mode, and this tour whenever you want it again.' },
@@ -33,10 +33,9 @@ const STEPS: TourStep[] = [
 
 const PAD = 6;
 const GAP = 12;
-const find = (target: string) => {
-  const el = document.querySelector<HTMLElement>(`[data-tour="${target}"]`);
-  return el && el.getClientRects().length > 0 ? el : null;
-};
+// the first one on screen: phones and desktops render different bars with the same targets
+const find = (target: string) =>
+  Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)).find((el) => el.getClientRects().length > 0) ?? null;
 
 /**
  * Coach-mark tour: dims the page, spotlights one control at a time and explains it. Starts once for each new user
