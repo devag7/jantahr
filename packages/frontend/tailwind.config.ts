@@ -76,13 +76,18 @@ const config = {
         sm: "8px",
         md: "11px",
         lg: "18px",
+        /* the phone frame around Android app screens on the home page, and the screen inside it */
+        /* rounded panels on the marketing pages (module showcase, dark tiles, closing band) */
+        panel: "28px",
+        device: "32px",
+        "device-screen": "26px",
       },
       boxShadow: {
         /* the only shadow in the system: product imagery resting on a surface */
         product: "3px 5px 30px 0 rgba(0, 0, 0, 0.22)",
       },
       /* bar heights as spacing tokens, so `top-nav`, `pt-tabbar` and friends exist as well as `h-nav` */
-      spacing: { nav: "44px", subnav: "52px", tabbar: "56px" },
+      spacing: { nav: "44px", subnav: "52px", tabbar: "56px", topbar: "56px" },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },

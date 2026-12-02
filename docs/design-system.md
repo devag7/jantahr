@@ -26,6 +26,10 @@ premium-restraint language. Dials: marketing `DESIGN_VARIANCE 7 / MOTION_INTENSI
 Rules
 1. **One accent.** Action Blue is the only colour on interactive elements. *Test: does any button, link, toggle or
    selected state use a hue other than `--primary` (or `--destructive` for destroy actions)?*
+   One committed surface: the Home banner (`home-hero.tsx`) is filled with Action Blue (#0066cc, #0058b0 in dark mode,
+   white text above 4.5:1), the web twin of the Android app's cobalt Home hero (docs/PRODUCT.md principle 2). Elsewhere the
+   accent appears as a fill only as a 10% tint (icon circles, the directory and profile cover bands, the selected page in
+   the sidebar). *Test: grep for `bg-[#0066cc]` finds only `home-hero.tsx`.*
 2. **Status is not accent.** Workflow states (approved, pending, rejected) render as neutral pills with coloured text
    from four fixed semantic tokens (`--success #008009`, `--warning #b64400`, `--destructive #d70015`, `--info` = primary)
    at ≥ 4.5:1 on Parchment. *Test: is any status shown as a filled colour block?*
@@ -73,9 +77,12 @@ Rules
 | `rounded-sm` | 8px | compact utility buttons (icon buttons, table row actions, dark utility buttons) |
 | `rounded-md` | 11px | form inputs, selects, text areas, dropdown menus (the Pearl-capsule grammar) |
 | `rounded-lg` | 18px | cards, dialogs, sheets, image frames inside cards |
-| none | 0 | full-bleed marketing tiles |
+| `rounded-panel` | 28px | marketing panels: dark tiles inset from the page edges, the module showcase, person cards, the closing band |
+| `rounded-device` / `rounded-device-screen` | 32px / 26px | the phone frame around Android app screens |
+| none | 0 | full-bleed light marketing tiles |
 
-Rule 7. *Test: no `rounded-xl`, `rounded-2xl`, `rounded-[` other than the tokens; tiles are square-cornered.*
+Rule 7. *Test: no `rounded-xl`, `rounded-2xl`, `rounded-[` other than the tokens; light tiles are square-cornered, dark
+tiles are `rounded-panel`.*
 
 ## Elevation
 
@@ -97,22 +104,32 @@ control on every page, for four roles, at 360 and 412 px, and reports none misse
 
 ## Navigation
 
-Rule 12. **Two bars, one line each.** A 44px black global nav (brand, sections at 12px, search, notifications,
-account) and a 52px frosted sub-nav (section name in tagline type on the left, section pages at 14px, one primary CTA
-on the right when the page has one), pinned under the global nav. No sidebar. *Test: at 1024px neither bar wraps.*
-Below 834px (phones, the Android app, the iPhone web app) the sections leave the global nav for a **tab bar**: frosted,
-56px plus the home indicator, at the bottom in the thumb's reach (`tab-bar.tsx`). Home, then Approvals for approvers,
-then the viewer's Attendance, Leave and Payslips, four at most (a page outside the plan gives its slot to the next),
-and Menu, a sheet with every section and page. Icon and 12px label on each; the current page in Action Blue, the
-others in secondary ink; Menu is current on any page that is not a tab. The sub-nav scrolls with the page there, so
-the screen keeps the room between the two bars. Anything fixed to the bottom (Help, save bars) sits on `--tabbar`.
+Rule 12. **Sidebar on desktop, tab bar on phones.** From 834px the app has a left sidebar (`side-nav.tsx`, 248px, or a
+72px icon rail the person can choose; the rail is the default below 1280px, where wide tables need the room): brand, then every section the viewer may
+open with its icon; the current section opens to list its pages, and the current page is Action Blue on a 10% tint.
+Above the content sits a 56px frosted top bar (`top-bar.tsx`): the current section's pages as pills when the sidebar is a
+rail, a search field for people and pages in the middle (⌘K opens it; results in a frosted panel under it), and
+notifications and the account menu on the right. Left-side navigation was chosen over top bars because the app has 8
+sections and about 30 pages, and a visible vertical menu scales to that (NN/g, "Vertical navigation").
+*Test: at 834, 1024 and 1440 px the top bar does not wrap and the page does not scroll sideways.*
+Below 834px (phones, the Android app, the iPhone web app) the app keeps a 44px black bar (brand, search,
+notifications, account), a 52px frosted sub-nav with the section's pages that scrolls with the page, and a **tab bar**:
+frosted, 56px plus the home indicator, at the bottom in the thumb's reach (`tab-bar.tsx`). Home, then Approvals for
+approvers, then the viewer's Attendance, Leave and Payslips, four at most (a page outside the plan gives its slot to the
+next), and Menu, a sheet with every section and page. Icon and 12px label on each; the current page in Action Blue, the
+others in secondary ink. Anything fixed to the bottom (Help, save bars) sits on `--tabbar`. The shell mounts one set of
+bars or the other (`useDesktop`), never both, so live subscriptions run once.
 *Test: phone-audit; at 834px and wider the tab bar is not displayed.*
+The marketing pages have one floating bar instead (`marketing-nav.tsx`): frosted, fully rounded, 56px, inset 12px from
+the top and sides and pinned there, with the brand, the site links (Features, Pricing and Sign in from 640px; Payroll,
+Compliance and Self-hosting from 1024px; all of them in the menu below that) and the one primary action.
 
 ## Marketing rhythm
 
-Rule 13. Sections are full-bleed tiles that alternate Parchment / White / Tile-1 dark; the colour change is the divider
-(no borders between tiles). Each tile: headline (display-lg), one line of lead copy (≤ 20 words), at most two pill CTAs,
-and one real product screenshot with `shadow-product`. This is the reference's deliberate "colour block story" and
+Rule 13. Light sections are full-bleed tiles that alternate Parchment / White; dark sections are `rounded-panel` tiles
+inset 12px (16px from 640px) from the page edges, so the page reads as a stack of panels. The colour change is the
+divider (no borders between tiles). Each tile: headline (display-lg), one line of lead copy (≤ 20 words), at most two
+pill CTAs, and one real product screenshot with `shadow-product`. This is the deliberate "colour block story" and
 overrides the generic single-theme rule.
 Rule 14. No em dash or en dash anywhere in visible copy; no eyebrow on more than one section in three.
 
@@ -131,13 +148,30 @@ and alt text. *Test: `test/site-ui.mjs` ("scroll reveal never hides", "every scr
 - **Trust strip.** Plain facts with a lucide icon each, no cards, logos or numbers the product does not produce,
   directly under the hero on a white band. Rule: every claim is a fact the code or a constant backs
   (`RULES_CURRENT_TO` is shared with the law section). *Test: site-ui "trust strip has four plain facts".*
-- **Module cell (bento).** One cell per module in `nav.constants.ts`: icon, a 4 to 8 word title, one sentence, and
-  the first plan that includes the module, read from the plan catalogue. One large cell; at most two cells carry a
-  real screenshot. Rule: no invented badge; plan names come from `lowestPlanWith`. *Test: site-ui "one module cell
-  per gated module".*
+- **Module showcase** (`module-tabs.tsx`, `#modules`). Pill tabs, one per area of the product, over a `rounded-panel`
+  card: a title, one sentence, five points with a check in a tinted circle (each one a line of /features), the first
+  plan that includes the area (`lowestPlanWith`), "Start free trial" and a link to that group on /features, and a real
+  screenshot (or the phone frame for self-service). Every panel is in the HTML and only hidden when not selected, so
+  the Markdown copy and search engines read all six. This is the page's second tab list; the hero product tour stays
+  the only one with images loaded on demand. *Test: site-ui "module tabs keep all six panels in the HTML".*
+- **Person cards** (`#who`). One `rounded-panel` card per kind of user (owners, HR and payroll, managers,
+  employees): an icon in a tinted circle, a title, three things that person does in JantaHR, each a line of /features.
+  Four across from 1280px, two from 640px. Rule: no quotes, logos or numbers the product does not produce.
 - **Step row.** Three steps named by their verb ("Run payroll"), one sentence each, a row from 640 px and a column
   below, in an ordered list. No numbers, connecting lines or animation. *Test: site-ui "steps are named by their
   verbs".*
+- **Phone frame** (`phone-showcase.tsx`). Real Android app screens from the CI emulator journey
+  (`scripts/app-screens.sh`), each in a plain black bezel: `rounded-device` (32px) outside, `rounded-device-screen`
+  (26px) on the screen, `shadow-product` on the bezel. No drawn notch, buttons or status bar; the screenshot carries its
+  own. Five across from 1024 px; below that a strip that scrolls sideways inside a focusable, named region, so the page
+  never scrolls sideways. Each phone has a caption: who uses it, a verb title, one sentence. Rule: no store badge or
+  store link until `NEXT_PUBLIC_ANDROID_PLAY_LIVE` is `true`. *Test: site-ui "the phone section shows five real app
+  screens".*
+- **Feature index** (`features-page.tsx`, `/features`). One headed group per module with an anchor, a summary sentence,
+  then one row per feature: its name, one sentence of what it does, and the plan it is on, read from the catalogue and
+  written in the same sentence run ("On the Standard plan and above.") so the Markdown copy reads cleanly. Every row
+  has its own anchor. What the product does not do is listed plainly under "Not in JantaHR today". How-to answers are
+  open numbered steps with the menu path, never behind a disclosure. *Test: site-ui "features".*
 - **Long-form page** (`legal-page.tsx`). 70 character column at 17 px, headed sections with anchors, an "On this
   page" list when the text passes 1,500 words, underlined inline links (`INLINE_LINK`). *Test: site-ui "long-form
   pages".*

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const BASE = (process.env.BASE || 'http://localhost:3000').replace(/\/+$/, '');
-const PAGES = ['/', '/pricing', '/free-setup', '/payroll-software', '/free-hr-software', '/self-hosting', '/developers', '/about', '/contact', '/legal/terms', '/legal/privacy', '/legal/refunds', '/legal/shipping', '/legal/delete-account'];
+const PAGES = ['/', '/features', '/pricing', '/free-setup', '/payroll-software', '/free-hr-software', '/self-hosting', '/developers', '/about', '/contact', '/legal/terms', '/legal/privacy', '/legal/refunds', '/legal/shipping', '/legal/delete-account'];
 const PLANS = readFileSync(new URL('../src/lib/plans/plans.generated.ts', import.meta.url), 'utf8');
 let failed = 0;
 
@@ -45,18 +45,21 @@ await check('home: every screenshot below the fold is lazy and has a srcset and 
 });
 
 await check('home: trust strip has four plain facts and the rules date matches the law section', async () => {
-  const strip = home.slice(home.indexOf('aria-label="At a glance"'), home.indexOf('id="compliance"'));
+  const strip = home.slice(home.indexOf('aria-label="At a glance"'), home.indexOf('id="modules"'));
   assert.equal(count(strip, /<li /g), 4);
   const date = /Rules current to ([A-Z][a-z]+ \d{4})/.exec(strip)?.[1];
   assert.ok(date, 'no rules date');
   assert.ok(home.includes(`notified up to <!-- -->${date}`) || home.includes(`notified up to ${date}`), 'law section shows a different date');
 });
 
-await check('home: one module cell per gated module, labelled with a plan that exists', async () => {
-  const grid = home.slice(home.indexOf('id="modules"'), home.indexOf('From sign-up to payslips'));
-  assert.equal(count(grid, /<li /g), 6);
-  for (const m of grid.matchAll(/([A-Z][a-z]+) plan and above/g)) assert.ok(PLANS.includes(`"name": "${m[1]}"`), `${m[1]} is not a plan`);
-  assert.match(grid, /Every plan, including Free/);
+await check('home: module tabs keep all six panels in the HTML, each labelled with a plan that exists', async () => {
+  const tabs = home.slice(home.indexOf('id="modules"'), home.indexOf('id="compliance"'));
+  assert.match(tabs, /role="tablist"[^>]*aria-label="Modules"/);
+  assert.equal(count(tabs, /role="tabpanel"/g), 6, 'a panel left out of the HTML');
+  assert.equal(count(tabs, /data-plan/g), 6, 'a panel without its plan');
+  for (const m of tabs.matchAll(/([A-Z][a-z]+) plan and above/g)) assert.ok(PLANS.includes(`"name": "${m[1]}"`), `${m[1]} is not a plan`);
+  assert.match(tabs, /Every plan, including Free/);
+  assert.match(tabs, /id="payroll"/, 'the nav links to /#payroll');
 });
 
 await check('home: steps are named by their verbs, with no "Step 1" labels', async () => {
@@ -75,6 +78,32 @@ await check('home: pricing teaser shows the catalogue prices', async () => {
   for (const [name, paise] of [...PLANS.matchAll(/"name": "(\w+)"[\s\S]*?"ANNUAL": (\d+)/g)].map((m) => [m[1], Number(m[2])])) {
     if (paise > 0) assert.ok(home.includes(`₹${Math.round(paise / 100)}`), `${name} price missing`);
   }
+});
+
+await check('home: the phone section shows five real app screens in a frame, with no store link', async () => {
+  const app = home.slice(home.indexOf('id="app"'), home.indexOf('From sign-up to payslips'));
+  const imgs = app.match(/<img [^>]+>/g) ?? [];
+  assert.equal(imgs.length, 5, `${imgs.length} app screens`);
+  for (const img of imgs) assert.match(img, /src="\/marketing\/app-[a-z]+\.webp"/);
+  assert.match(app, /role="region"[^>]*aria-label="Android app screens"[^>]*tabindex="0"|tabindex="0"[^>]*aria-label="Android app screens"/i);
+  assert.doesNotMatch(home, /play\.google\.com|Get it on Google Play/i);
+});
+
+await check('features: every group has an anchor, every row a plan, and the how-to answers match their JSON-LD', async () => {
+  const { status, body } = await html('/features');
+  assert.equal(status, 200);
+  assert.equal(count(body, /<h1[ >]/g), 1);
+  for (const id of ['core-hr', 'payroll', 'compliance', 'attendance', 'leave', 'self-service', 'approvals', 'not-yet', 'how-to']) assert.match(body, new RegExp(`id="${id}"`), id);
+  const rows = count(body, /<dt /g);
+  assert.ok(rows >= 60, `${rows} feature rows`);
+  assert.ok(count(body, /On every plan\b|On the [A-Z][a-z]+ plan and above\.|In the self-hosted edition\./g) >= rows, 'a row without its plan');
+  const ld = jsonLd(body);
+  const faq = ld.find((d) => d['@type'] === 'FAQPage');
+  assert.ok(faq && faq.mainEntity.length >= 12, 'FAQPage');
+  for (const q of faq.mainEntity) assert.ok(unescape(body).includes(q.name), `"${q.name}" is not on the page`);
+  const app = ld.flatMap((d) => d['@graph'] ?? []).find((d) => d['@type'] === 'SoftwareApplication');
+  assert.equal(app?.featureList?.length, rows);
+  assert.match(home, /href="\/features"/);
 });
 
 await check('CSS: the scroll reveal never hides a screenshot (no opacity in its keyframes)', async () => {
