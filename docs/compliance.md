@@ -49,6 +49,6 @@ Not implemented — add before onboarding customers with DPDP obligations: Data 
 ## Not built yet
 
 Bank-API salary disbursement · SSO (SAML/OIDC) · Slack/Teams and Tally/Zoho Books integrations · custom workflow builder ·
-multi-language UI · push-notification service (FCM) · OCR for receipts · WebSocket push (the web app polls every 30 s) ·
+multi-language UI · iPhone app (the web app installs to the home screen instead) · OCR for receipts ·
 BullMQ job queue (cron jobs run in-process; if you run several API replicas, move them to a single worker) ·
 Excel (.xlsx) exports (CSV only) · 360° feedback and PIPs · SOC 2 / ISO 27001 controls.
