@@ -74,16 +74,16 @@ and sees compensation · `MANAGER` sees and approves their reporting tree · `EM
 ## Testing
 
 ```bash
-pnpm --filter jantahr-backend test:unit       # 126 unit tests: formula parser, PF/ESI/PT/LWF, tax, HRA, gratuity, LOP, leave days, attendance, crypto, billing/GST, Supabase JWT + auth guard, direct uploads
+pnpm --filter jantahr-backend test:unit       # unit tests: formula parser, PF/ESI/PT/LWF, tax, HRA, gratuity, LOP, leave days, attendance, crypto, billing/GST, Supabase JWT + auth guard, direct uploads
 pnpm --filter jantahr-backend build && PORT=3002 node packages/backend/dist/main.js &
-API=http://localhost:3002 pnpm --filter jantahr-backend test:e2e   # 246 assertions across every module + Supabase sign-in, 2FA, HR resets + RBAC + tenant isolation (needs a freshly seeded DB and the same Supabase Auth as the API)
+API=http://localhost:3002 pnpm --filter jantahr-backend test:e2e   # assertions across every module + Supabase sign-in, 2FA, HR resets + RBAC + tenant isolation (needs a freshly seeded DB and the same Supabase Auth as the API)
 
 # cloud edition: start the API with EDITION=cloud BILLING_PROVIDER=mock CRON_SECRET=<32+ chars> RAZORPAY_WEBHOOK_SECRET=<secret>
-API=http://localhost:3002 CRON_SECRET=… RAZORPAY_WEBHOOK_SECRET=… pnpm --filter jantahr-backend test:billing   # 36 assertions: plans, checkout, GST invoice, seat limits, webhooks, read-only fallback
+API=http://localhost:3002 CRON_SECRET=… RAZORPAY_WEBHOOK_SECRET=… pnpm --filter jantahr-backend test:billing   # plans, checkout, GST invoice, seat limits, webhooks, read-only fallback
 
 # against a real Supabase project (no emails sent, cleans up after itself; do not point the e2e suite at one:
 # its sign-ups send confirmation emails)
-node --env-file=packages/backend/.env packages/backend/test/live-supabase-check.mjs   # 16 checks: tokens, admin API, bans, TOTP
+node --env-file=packages/backend/.env packages/backend/test/live-supabase-check.mjs   # checks tokens, admin API, bans, TOTP
 ```
 
 CI (`.github/workflows/ci.yml`) runs migrations, a schema-drift check, type-checks, unit tests, the e2e suite,
