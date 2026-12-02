@@ -3,6 +3,24 @@ import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } fr
 
 const trim = ({ value }: TransformFnParams) => (typeof value === 'string' ? value.trim() : value);
 
+const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+/**
+ * The utm_* tags of the outreach link the sender first arrived through ("utm_source=linkedin&utm_medium=dm"). Only
+ * those five keys, each value up to 100 characters, survive; anything else or malformed is dropped, never a reason
+ * to refuse the message.
+ */
+export const campaignTags = ({ value }: TransformFnParams): string | undefined => {
+  if (typeof value !== 'string' || value.length > 1000) return undefined;
+  const from = new URLSearchParams(value);
+  const kept = new URLSearchParams();
+  for (const k of CAMPAIGN_KEYS) {
+    const v = from.get(k)?.trim();
+    if (v && v.length <= 100) kept.set(k, v);
+  }
+  return kept.toString() || undefined;
+};
+
 export const CONTACT_TOPICS = ['sales', 'setup', 'billing', 'support', 'privacy', 'other'] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
@@ -15,4 +33,6 @@ export class ContactDto {
   @IsIn(CONTACT_TOPICS) topic: ContactTopic;
   @Transform(trim) @IsString() @MinLength(10) @MaxLength(4000) message: string;
   @IsOptional() @IsString() @MaxLength(200) website?: string;
+  /** Where the sender came from, see campaignTags. */
+  @IsOptional() @Transform(campaignTags) @IsString() source?: string;
 }

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { rememberedCampaign } from '@/components/analytics/campaign-memo';
 import { useSendContact } from '@/hooks/contact/use-contact';
 import { trackConversion } from '@/components/analytics/site-analytics';
 import type { ContactTopic } from '@/types/contact';
@@ -46,7 +47,7 @@ export function ContactForm({ email }: { email: string }) {
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) { document.getElementById(`contact-${first}`)?.focus(); return; }
-    send.mutate({ ...f, topic: f.topic as ContactTopic, website: honeypot.current?.value ?? '' });
+    send.mutate({ ...f, topic: f.topic as ContactTopic, website: honeypot.current?.value ?? '', source: rememberedCampaign() || undefined });
   };
 
   if (send.isSuccess) {

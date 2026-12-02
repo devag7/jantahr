@@ -48,3 +48,17 @@ export function vercelPageUrl(url: string, publicPaths: readonly string[], insta
   if (!isMeasuredPage(u.pathname, publicPaths)) return null;
   return `${u.origin}${u.pathname}${campaignQuery(u.search)}`;
 }
+
+/** Where the tab keeps the campaign tags of the link that first brought the visitor (sessionStorage, this tab only). */
+export const FIRST_CAMPAIGN_KEY = 'jh-first-campaign';
+
+/**
+ * First link wins: the tags to keep for this tab ("utm_source=linkedin&..."), or null when there is nothing new to
+ * write (an earlier link's tags are already kept, or this address carries none). The contact form sends them with a
+ * message, so a lead says which outreach link it came from without any analytics account.
+ */
+export function firstCampaign(stored: string | null, search: string): string | null {
+  if (stored && campaignQuery(stored)) return null;
+  const q = campaignQuery(search);
+  return q ? q.slice(1) : null;
+}
