@@ -27,7 +27,8 @@ export const COMPLIANCE_FACTS = [
 /** The law chips, grouped so a reader can find their area. Every item is kept word for word. */
 export const LAW_CLUSTERS: { title: string; items: string[] }[] = [
   { title: 'Labour codes and wages', items: ['Four labour codes, 50% wage rule', 'EPF wage ceiling ₹25,000', 'Statutory bonus notifications of August 2026'] },
-  { title: 'Income tax', items: ['Income-tax Act 2025', 'Form 130 and Form 143', '8 metro cities for HRA'] },
+  // the code makes a yearly tax statement (a summary; the official Form 130 comes from TRACES) and a Form 143 CSV extract
+  { title: 'Income tax', items: ['Income-tax Act 2025', 'Yearly tax statement and quarterly TDS extract', '8 metro cities for HRA'] },
   { title: 'State rules', items: ['Half-yearly PT in Tamil Nadu and Kerala'] },
   { title: 'Privacy', items: ['DPDP Rules 2025'] },
 ];
