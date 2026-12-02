@@ -14,7 +14,7 @@ Everything you need to run, test and deploy JantaHR from source. For an overview
 
 ```bash
 pnpm install
-docker compose up -d postgres redis          # Postgres on :5439
+docker compose up -d postgres                # Postgres on :5439 (Redis in the compose file is not used yet)
 cp packages/backend/.env.example packages/backend/.env   # then set JWT_SECRET / ENCRYPTION_KEY and SUPABASE_*
 # sign-in is Supabase Auth: point SUPABASE_* at a Supabase project, or run the local test double
 GOTRUE_JWT_SECRET=local-gotrue-jwt-secret-0123456789abcdef GOTRUE_SERVICE_KEY=service-local-key pnpm --filter jantahr-backend gotrue:stub &
@@ -58,7 +58,7 @@ CTC structure, general shift, holiday lists).
 | **Statutory & bank** | EPFO ECR file, ESI CSV, PT report, bank advice, salary register, Form 24Q extract, statutory bonus, gratuity in F&F |
 | **Lifecycle** | Onboarding checklists (auto-started), resignation → approval → clearances → exit interview → full & final (last salary, encashment, gratuity, notice recovery, loans) → relieving / experience letters |
 | **Performance** | Cycles, goals with weightage, self → manager → HR appraisal, calibration, salary revision applied to CTC |
-| **Expenses / helpdesk** | Claims with receipts, per-line approval, reimbursement through payroll, travel requests, ticketing with comments |
+| **Expenses / helpdesk** | Claims with receipts, approval (per-line amounts through the API only), reimbursement through payroll, travel requests, ticketing with comments |
 | **Recruitment** | Jobs, public careers page + application form, pipeline board, interviews, offers, one-click hire → employee |
 | **Reports & insights** | Admin / manager / employee dashboards, 18 MIS reports, custom report builder (whitelisted, permission-aware), attendance anomaly detection, attrition-risk score (transparent heuristic) |
 | **Privacy (DPDP)** | Consent ledger enforced at check-in (selfie/GPS) and the AI assistant, versioned privacy notice, downloadable personal-data export, correction / erasure / grievance / nomination requests with the 90-day response window of the DPDP Rules 2025, breach register with employee notification, retention-aware erasure (partial while statutory records must be kept, full anonymisation afterwards), applicant consent + automatic 12-month anonymisation, nightly housekeeping |
@@ -91,8 +91,8 @@ frontend build, `terraform validate` and both Docker builds.
 
 ## Deployment
 
-- **Self-hosted (Supabase + OrioleDB, one command):** [`deploy/self-hosted/README.md`](deploy/self-hosted/README.md)
-- **Cloud (Supabase + Vercel, Razorpay billing):** [`docs/deploy-cloud.md`](docs/deploy-cloud.md)
+- **Self-hosted (Supabase + OrioleDB, one command):** [`deploy/self-hosted/README.md`](../deploy/self-hosted/README.md)
+- **Cloud (Supabase + Vercel, Razorpay billing):** [`docs/deploy-cloud.md`](deploy-cloud.md)
 - **Plain containers or AWS:**
 
 ```bash

@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { CookieSettingsButton } from '@/components/analytics/site-analytics';
 import { CHARGES_GST, OPERATOR } from '@/lib/operator';
+import { REPO_URL } from '@/lib/site/site';
 
 const COLS: { title: string; links: { label: string; href: string }[] }[] = [
-  { title: 'Product', links: [{ label: 'All features', href: '/features' }, { label: 'Payroll software', href: '/payroll-software' }, { label: 'Free plan', href: '/free-hr-software' }, { label: 'Free setup', href: '/free-setup' }, { label: 'Compliance calendar', href: '/#compliance' }, { label: 'Pricing', href: '/pricing' }, { label: 'Self-hosting', href: '/self-hosting' }, { label: 'Developers', href: '/developers' }] },
+  { title: 'Product', links: [{ label: 'All features', href: '/features' }, { label: 'Payroll software', href: '/payroll-software' }, { label: 'Free plan', href: '/free-hr-software' }, { label: 'Free setup', href: '/free-setup' }, { label: 'Compliance calendar', href: '/#compliance' }, { label: 'Pricing', href: '/pricing' }, { label: 'Self-hosting', href: '/self-hosting' }, { label: 'Developers', href: '/developers' }, { label: 'Source on GitHub', href: REPO_URL }] },
   { title: 'Account', links: [{ label: 'Sign in', href: '/login' }, { label: 'Start free trial', href: '/signup' }, { label: 'Reset password', href: '/forgot-password' }] },
   { title: 'Legal', links: [{ label: 'Terms of service', href: '/legal/terms' }, { label: 'Privacy notice', href: '/legal/privacy' }, { label: 'Cancellation and refunds', href: '/legal/refunds' }, { label: 'Shipping and delivery', href: '/legal/shipping' }, { label: 'Delete your account', href: '/legal/delete-account' }] },
 ];

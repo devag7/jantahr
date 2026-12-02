@@ -13,6 +13,13 @@ Thank you for helping build open-source HR and payroll for India. This guide get
   `services/<feature>`, `hooks/<feature>`, `types/<feature>`); components never call the HTTP client directly.
 - **No secrets in commits.** `.env` files are ignored; use the `*.example` templates.
 
+## Lockfiles
+
+The workspace uses pnpm (`pnpm-lock.yaml`), but Vercel installs the web app and the API with npm, so
+`packages/frontend/package-lock.json` and `packages/backend/package-lock.json` exist too (and `packages/mobile` is
+npm only). When you add or upgrade a dependency, update both lockfiles in the same pull request:
+`pnpm install --lockfile-only` at the root and `npm install --package-lock-only` in the package.
+
 ## Local setup
 
 ```bash

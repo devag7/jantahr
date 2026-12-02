@@ -4,7 +4,7 @@ import { INLINE_LINK, LegalPage } from '@/components/marketing/legal-page';
 import { OPERATOR } from '@/lib/operator';
 
 export const metadata: Metadata = {
-  title: 'Contact us',
+  title: 'Contact sales and support',
   description: 'Write to JantaHR about sales, billing, refunds, privacy requests or your account. We reply within 2 working days.',
   alternates: { canonical: '/contact' },
 };

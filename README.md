@@ -171,7 +171,7 @@ The complete list, with the plan each feature is on and what JantaHR does not do
 
 | | |
 |---|---|
-| **13** feature groups and **80+** features, each with its plan | [features page](https://jantahr.devshipit.com/features) |
+| **13** feature groups and **88** features, each with its plan | [features page](https://jantahr.devshipit.com/features) |
 | **18** ready-made MIS reports, plus a custom report builder | Reports |
 | Professional tax slabs for **11** states, labour welfare fund for **5** | seeded defaults your CA confirms |
 | **8** leave types and a salary structure created for every new company | India defaults |

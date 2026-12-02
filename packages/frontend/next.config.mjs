@@ -55,9 +55,18 @@ const nextConfig = {
   async headers() {
     // the service worker must be re-checked on every visit so an update reaches installed apps promptly
     const sw = [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }, { key: 'Service-Worker-Allowed', value: '/' }] }];
-    if (!isCloud) return sw;
+    // on every response: no framing (clickjacking on sign-in), no MIME sniffing, no full URLs to other sites, and
+    // only this site may ask for the camera (check-in selfie) and location (geo-fenced check-in)
+    const security = [{ source: '/:path*', headers: [
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=()' },
+    ] }];
+    if (!isCloud) return [...sw, ...security];
     // Next names its own request headers in Vary; they are repeated for hosts where this value replaces Next's
-    return [...sw, { source: PAGE, headers: [{ key: 'Vary', value: 'RSC, Next-Router-State-Tree, Next-Router-Prefetch, Accept' }] }];
+    return [...sw, ...security, { source: PAGE, headers: [{ key: 'Vary', value: 'RSC, Next-Router-State-Tree, Next-Router-Prefetch, Accept' }] }];
   },
   reactStrictMode: true,
   output: 'standalone',

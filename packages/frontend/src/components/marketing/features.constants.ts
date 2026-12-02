@@ -24,7 +24,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       { name: 'Directory and org chart', text: 'Every employee can find a colleague and see who reports to whom.', gate: 'core' },
       { name: 'Document vault', text: 'Employees and HR upload Aadhaar, PAN, certificates and letters up to 10 MB each, with an expiry date and a Verified mark.', gate: 'core' },
       { name: 'Policies with acknowledgement', text: 'Publish policies and see who has read them. Changing a policy asks everyone to acknowledge the new version.', gate: 'core' },
-      { name: 'Announcements', text: 'Post to the whole company, pin a post, and notify everyone in the app.', gate: 'core' },
+      { name: 'Announcements', text: 'Post to the whole company, pin a post, and notify everyone in the app and on Android phones.', gate: 'core' },
       { name: 'Home dashboards', text: 'A home page for admins, managers and employees: headcount, payroll cost trend, statutory deadlines, pending requests, birthdays and work anniversaries.', gate: 'core', plan: 'On every plan; the payroll and statutory widgets on Standard and above.' },
       { name: 'Setup guide', text: 'Six steps on the admin home take a new company from its details to the first payroll run.', gate: 'core' },
     ],
@@ -101,7 +101,8 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     features: [
       { name: 'Self-service on the web', text: 'Attendance, leave, payslips, tax declarations, expenses, helpdesk and documents from any browser. The site can be added to a phone’s home screen as an app.', gate: 'selfService', plan: 'On every plan; payslips, tax, expenses and the helpdesk on Standard and above.' },
       { name: 'JantaHR Android app', text: `Check-in with location and an optional selfie, attendance, leave and comp-off, payslips as PDF, expenses with receipt photos, documents, holidays and policies.${ANDROID_PLAY_LIVE ? '' : ' In closed testing on Google Play.'}`, gate: 'selfService', plan: 'On every plan; payslips and expenses on Standard and above.' },
-          { name: 'App lock', text: 'The Android app can be locked with a fingerprint, face or PIN.', gate: 'selfService' },
+          { name: 'Push notifications', text: 'Android phones are told when a request is approved, a request needs an answer, or an announcement is posted.', gate: 'selfService' },
+      { name: 'App lock', text: 'The Android app can be locked with a fingerprint, face or PIN.', gate: 'selfService' },
       { name: 'Profile and bank details', text: 'Employees edit their contact and emergency details. Bank and statutory details stay read-only and change through HR.', gate: 'selfService' },
       { name: 'HR assistant', text: 'Answers each person’s own questions from their data: leave balance, latest payslip, attendance this month, holidays, notice period and a tax regime estimate.', plan: 'On every plan; payslip answers on Standard and above.' },
       { name: 'Policy answers by AI', text: 'Employees ask about company policy and get an answer written by an AI model from the policy text, with their consent.', gate: 'aiAssistant' },
@@ -266,7 +267,7 @@ export const HOW_TO: HowTo[] = [
   { q: 'How do managers approve leave and other requests?', steps: [
     'On the web, go to Team > Approvals; in the Android app, open More > Approvals.',
     'Pick the tab (leave, attendance, comp-off, expenses, travel, goals, appraisals or resignations) and choose Approve or Reject, with a comment if you like.',
-    'The employee sees the decision in their notifications.',
+    'The employee sees the decision in their notifications and, on Android, as a push notification.',
   ] },
   { q: 'How do I process a full and final settlement?', steps: [
     'The employee resigns from Profile > Exit and the manager approves it, or HR goes to People > Onboarding & exits > Exits & F&F > Initiate separation.',

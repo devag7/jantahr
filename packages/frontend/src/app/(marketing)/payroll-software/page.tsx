@@ -6,7 +6,7 @@ import { PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
 
 export const metadata: Metadata = {
   title: 'Payroll software for India',
-  description: 'Monthly payroll with PF, ESI, TDS, professional tax and labour welfare fund worked out for you, payslips and bank advice from the same run, and every due date on one calendar.',
+  description: 'Monthly payroll with PF, ESI, TDS, professional tax and LWF worked out for you, payslips and bank advice from the same run, and every due date on one calendar.',
   alternates: { canonical: '/payroll-software' },
 };
 

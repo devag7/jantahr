@@ -29,7 +29,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         case 'P2002':
           status = HttpStatus.CONFLICT;
           error = 'Conflict';
-          message = `Duplicate value for ${((exception.meta?.target as string[]) || []).join(', ') || 'a unique field'}`;
+          // no column names: they describe the schema, not the problem
+          message = 'This value is already in use. Change it and try again.';
           break;
         case 'P2025':
           status = HttpStatus.NOT_FOUND;

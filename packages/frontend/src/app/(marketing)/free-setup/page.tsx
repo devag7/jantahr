@@ -3,7 +3,7 @@ import { SolutionPage } from '@/components/marketing/solution-page';
 import { PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
 
 export const metadata: Metadata = {
-  title: 'Free setup',
+  title: 'Free HR and payroll setup',
   description: 'Send us your employee list and salary details: we import your people, set up salaries, leave and attendance, and check your first payroll run with you. Setup is free.',
   alternates: { canonical: '/free-setup' },
 };

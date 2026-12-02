@@ -13,7 +13,7 @@ import { PrivacyHousekeepingService } from '../privacy/privacy-housekeeping.serv
 
 /**
  * Scheduled jobs over HTTP for serverless deployments. Callers:
- *  - Vercel Cron (GET with `Authorization: Bearer $CRON_SECRET`, see packages/backend/vercel.json)
+ *  - Vercel Cron (GET with `Authorization: Bearer $CRON_SECRET`, see the crons in vercel.json at the repo root)
  *  - Supabase pg_cron → Edge Function `jobs-dispatch` (POST, same header)
  * Every job is idempotent and takes a Postgres advisory lock, so overlapping triggers are harmless.
  */

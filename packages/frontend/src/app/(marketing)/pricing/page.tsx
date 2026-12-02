@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { MarketingNav } from '@/components/marketing/marketing-nav';
 import { PricingPlans } from '@/components/marketing/pricing-plans';
 import { Faq } from '@/components/marketing/faq';
-import { FAQ } from '@/components/marketing/faq.constants';
+import { FAQ, faqJsonLd } from '@/components/marketing/faq.constants';
+import { jsonLdScript } from '@/lib/agents/json-ld';
 
-export const metadata: Metadata = { title: 'Pricing', description: 'Per-employee pricing for JantaHR Cloud, and the free self-hosted edition.', alternates: { canonical: '/pricing' } };
+export const metadata: Metadata = { title: 'Pricing: HR and payroll per employee', description: 'JantaHR Cloud prices in rupees per employee a month: Free up to 20 employees, Standard, Professional and Enterprise, a 14-day trial and the free self-hosted edition.', alternates: { canonical: '/pricing' } };
 
 export default function PricingPage() {
   return (
@@ -22,6 +23,7 @@ export default function PricingPage() {
           <section className="mx-auto mt-24 max-w-[760px]">
             <h2 className="text-center text-display font-semibold">Questions</h2>
             <div className="mt-10"><Faq items={FAQ} /></div>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(FAQ)) }} />
           </section>
         </div>
       </main>
