@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '@/auth/auth';
 import { useAppLock } from '@/auth/lock';
 import { pushState, turnOffPush, turnOnPush, type PushState } from '@/features/push';
+import { reminderState, turnOffReminders, turnOnReminders, type ReminderState } from '@/features/reminders';
 import { webUrl } from '@/lib/config';
 import { Card, Page, Row, Section, Text } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
@@ -16,6 +17,15 @@ export default function Settings() {
   const lock = useAppLock();
   const [push, setPush] = React.useState<PushState>('unsupported');
   React.useEffect(() => { void pushState().then(setPush); }, []);
+  const [remind, setRemind] = React.useState<ReminderState>('unsupported');
+  React.useEffect(() => { void reminderState().then(setRemind); }, []);
+  const blocked = () => Alert.alert('Notifications are blocked', 'Allow notifications for JantaHR in Android settings.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Open settings', onPress: () => void Linking.openSettings() }]);
+  const toggleRemind = async (on: boolean) => {
+    if (!on) { await turnOffReminders(); return setRemind('off'); }
+    const s = await turnOnReminders();
+    if (s === 'blocked') blocked();
+    setRemind(s === 'blocked' ? 'off' : s);
+  };
   const togglePush = async (on: boolean) => {
     if (!on) { await turnOffPush(); return setPush('off'); }
     // once Android has blocked the prompt, only its own settings can allow notifications again
@@ -40,7 +50,11 @@ export default function Settings() {
         <Section title="Notifications">
           <Card padded={false}>
             <Row icon="notifications-outline" iconTone={colors.danger} title="Push notifications" subtitle="Approvals, decisions on your requests and payslips"
-              right={<Switch value={push === 'on'} onValueChange={(v) => void togglePush(v)} accessibilityLabel="Push notifications" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} last />
+              right={<Switch value={push === 'on'} onValueChange={(v) => void togglePush(v)} accessibilityLabel="Push notifications" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} last={!user?.employee} />
+            {!!user?.employee && (
+              <Row icon="alarm-outline" iconTone={colors.primary} title="Check-in reminders" subtitle="9:30 on working days, and 6:30 pm if you are still checked in"
+                right={<Switch value={remind === 'on'} onValueChange={(v) => void toggleRemind(v)} accessibilityLabel="Check-in reminders" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} last />
+            )}
           </Card>
         </Section>
       )}
