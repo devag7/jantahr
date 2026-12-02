@@ -27,6 +27,15 @@ describe('ContactDto', () => {
   it('accepts a free-setup request', () => {
     expect(errors({ ...valid, topic: 'setup' })).toEqual([]);
   });
+  it('keeps only the utm tags of the link the sender came from, and never refuses a message over them', () => {
+    const src = (source: unknown) => plainToInstance(ContactDto, { ...valid, source }).source;
+    expect(src('utm_source=linkedin&utm_medium=dm&utm_campaign=setup-dec26')).toBe('utm_source=linkedin&utm_medium=dm&utm_campaign=setup-dec26');
+    expect(src('utm_source=linkedin&email=asha%40example.in&next=%2Fadmin')).toBe('utm_source=linkedin');
+    expect(src('not a query')).toBeUndefined();
+    expect(src(`utm_source=${'x'.repeat(101)}`)).toBeUndefined();
+    expect(src(42)).toBeUndefined();
+    expect(errors({ ...valid, source: 'junk<script>' })).toEqual([]);
+  });
 });
 
 describe('contactEmail', () => {
@@ -36,6 +45,11 @@ describe('contactEmail', () => {
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; more');
     expect(html).not.toContain('<script>');
     expect(html).toContain('15 Oct 2026');
+    expect(html).not.toContain('Came from');
+  });
+  it('says which outreach link a lead came from, escaped', () => {
+    const { html } = contactEmail(plainToInstance(ContactDto, { ...valid, source: 'utm_source=linkedin&utm_medium=dm&utm_campaign=%3Cb%3Ex' }), new Date('2026-12-01T06:30:00Z'));
+    expect(html).toContain('<b>Came from</b></td><td>source: linkedin, medium: dm, campaign: &lt;b&gt;x</td>');
   });
 });
 

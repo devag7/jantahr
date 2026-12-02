@@ -7,10 +7,15 @@ const TOPIC_LABEL: Record<ContactTopic, string> = { sales: 'Sales', setup: 'Free
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** "linkedin / dm / setup-dec26" style: the kept utm values in their usual order, labelled. */
+export const describeSource = (source: string) =>
+  [...new URLSearchParams(source)].map(([k, v]) => `${k.replace(/^utm_/, '')}: ${v}`).join(', ');
+
 /** The email the business receives for one contact-form message. Pure, so the tests can read it. */
 export function contactEmail(dto: ContactDto, receivedAt: Date) {
   const rows: [string, string | undefined][] = [
     ['Name', dto.name], ['Email', dto.email], ['Company', dto.company], ['Phone', dto.phone], ['Topic', TOPIC_LABEL[dto.topic]],
+    ['Came from', dto.source ? describeSource(dto.source) : undefined],
     ['Received', receivedAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })],
   ];
   const subject = `[JantaHR contact] ${TOPIC_LABEL[dto.topic]}: ${dto.name}${dto.company ? `, ${dto.company}` : ''}`.slice(0, 200);

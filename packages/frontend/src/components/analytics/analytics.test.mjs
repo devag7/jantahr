@@ -1,7 +1,7 @@
 // Unit tests for where Google Analytics may run and the stored consent answer. `npm test`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asChoice, campaignQuery, isMeasuredPage, vercelPageUrl } from './analytics.rules.ts';
+import { asChoice, campaignQuery, firstCampaign, isMeasuredPage, vercelPageUrl } from './analytics.rules.ts';
 
 const PUBLIC = ['/', '/pricing', '/legal/privacy'];
 
@@ -45,4 +45,13 @@ test('campaignQuery: keeps only the utm tags of our own links', () => {
 test('vercelPageUrl: campaign tags survive, nothing else does', () => {
   assert.equal(vercelPageUrl('https://hr.example.in/pricing?utm_source=linkedin&utm_medium=dm&ref=abc#top', PUBLIC, false), 'https://hr.example.in/pricing?utm_source=linkedin&utm_medium=dm');
   assert.equal(vercelPageUrl('https://hr.example.in/signup?utm_source=email&next=%2Fhr', PUBLIC, false), 'https://hr.example.in/signup?utm_source=email');
+});
+
+test('firstCampaign: the first outreach link of a tab wins, other parameters never kept', () => {
+  assert.equal(firstCampaign(null, '?utm_source=linkedin&utm_medium=dm&next=/admin'), 'utm_source=linkedin&utm_medium=dm');
+  assert.equal(firstCampaign('utm_source=linkedin', '?utm_source=email'), null);
+  assert.equal(firstCampaign(null, '?topic=setup'), null);
+  assert.equal(firstCampaign('', ''), null);
+  // a stored value with no utm tags left (old or tampered) gives way to a real one
+  assert.equal(firstCampaign('next=/admin', '?utm_source=whatsapp'), 'utm_source=whatsapp');
 });
