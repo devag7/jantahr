@@ -3,6 +3,7 @@ import { BarChart3, Briefcase, CalendarDays, Receipt, Target, UserPlus, type Luc
 import { MarketingNav } from '@/components/marketing/marketing-nav';
 import { ProductShot } from '@/components/marketing/product-shot';
 import { ProductTour } from '@/components/marketing/product-tour';
+import { PhoneShowcase } from '@/components/marketing/phone-showcase';
 import { Faq } from '@/components/marketing/faq';
 import { FAQ } from '@/components/marketing/faq.constants';
 import { COMPLIANCE_FACTS, LAW_CLUSTERS, RULES_CURRENT_TO, STEPS, TRUST } from '@/components/marketing/landing.constants';
@@ -39,6 +40,10 @@ function planLabel(feature: FeatureKey) {
 /** Public landing page (cloud edition). Tiles alternate Parchment / White / near-black; the colour change is the divider. */
 export function Landing() {
   const free = PLANS.find((p) => p.key === 'FREE');
+  // the cheapest per-employee price any paid plan has (billed yearly), so the edition card cannot drift from the catalogue
+  const lowestPaid = Math.min(...PLANS.flatMap((p) => (p.pricePaise && p.pricePaise.ANNUAL > 0 ? [p.pricePaise.ANNUAL] : [])));
+  const paidFrom = `paid plans from ${formatRupees(lowestPaid)} per employee a month.`;
+  const cloudPrice = free?.maxEmployees ? `Free for up to ${free.maxEmployees} employees; ${paidFrom}` : `${paidFrom[0].toUpperCase()}${paidFrom.slice(1)}`;
   return (
     <>
       <MarketingNav />
@@ -47,7 +52,7 @@ export function Landing() {
         <section className="bg-background px-4 pb-16 pt-12 sm:pb-20 sm:pt-20">
           <div className="mx-auto max-w-[980px] text-center">
             <h1 className="rise text-display font-semibold sm:text-hero">Payroll that keeps up<br className="hidden sm:block" /> with Indian law.</h1>
-            <p className="rise-2 mx-auto mt-5 max-w-[640px] text-tagline font-normal text-secondary-foreground sm:text-lead">PF, ESI, TDS, professional tax and labour-code wages calculated every month, with every filing deadline on one calendar.</p>
+            <p className="rise-2 mx-auto mt-5 max-w-[720px] text-tagline font-normal text-secondary-foreground sm:text-lead">PF, ESI, TDS and professional tax worked out every month, for companies of 10 to 200 people.</p>
             <div className="rise-2 mt-8 flex flex-wrap items-center justify-center gap-4">
               <Pill href="/signup">Start free trial</Pill>
               <Pill href="/pricing" variant="outline">See pricing</Pill>
@@ -81,19 +86,17 @@ export function Landing() {
           <ProductShot name="compliance" className="mt-14 max-w-[1024px]" />
         </section>
 
-        {/* payroll + self-service: two tiles side by side */}
-        <section id="payroll" className="grid gap-3 bg-card p-3 md:grid-cols-[1.35fr_1fr]">
-          <div className="flex flex-col overflow-hidden bg-background px-6 pt-14 text-center sm:px-10">
+        {/* payroll: parchment tile, the run's screenshot resting on it */}
+        <section id="payroll" className="bg-background px-4 py-20 sm:py-24">
+          <div className="mx-auto max-w-[720px] text-center">
             <h2 className="text-display-sm font-semibold sm:text-display">Payroll in minutes.</h2>
-            <p className="mx-auto mt-3 max-w-[480px] text-body text-secondary-foreground">Mid-month joiners, loss of pay from attendance, arrears and loans, then payslips, bank advice and the EPF return from the same run.</p>
-            <ProductShot name="payroll" sizes="(max-width: 768px) 112vw, 760px" className="mt-10 w-[112%] max-w-none translate-x-[6%]" />
+            <p className="mx-auto mt-4 max-w-[600px] text-body text-secondary-foreground">Mid-month joiners, loss of pay from attendance, arrears and loans, then payslips, bank advice and the EPF return from the same run.</p>
           </div>
-          <div className="flex flex-col overflow-hidden bg-tile-2 px-6 pt-14 text-center text-white sm:px-10">
-            <h2 className="text-display-sm font-semibold sm:text-display">Self-service on any phone.</h2>
-            <p className="mx-auto mt-3 max-w-[380px] text-body text-on-dark-muted">Check in with location and a selfie, apply for leave, download payslips and declare investments.</p>
-            <ProductShot name="mobile" sizes="(max-width: 768px) 64vw, 300px" className="mt-10 w-[64%] max-w-[300px]" />
-          </div>
+          <ProductShot name="payroll" className="mt-12 max-w-[1024px]" />
         </section>
+
+        {/* the Android app: real screens in a device frame, dark tile */}
+        <PhoneShowcase />
 
         {/* everything around payroll: bento, one cell per module */}
         <section id="modules" className="bg-background px-4 py-20 sm:py-24">
@@ -122,6 +125,7 @@ export function Landing() {
                 );
               })}
             </ul>
+            <div className="mt-10 text-center"><Pill href="/features" variant="outline">See every feature</Pill></div>
           </div>
         </section>
 
@@ -198,7 +202,7 @@ export function Landing() {
             <div className="mt-12 grid gap-5 md:grid-cols-2">
               <article className="flex flex-col rounded-lg border bg-background p-8">
                 <h3 className="text-tagline font-semibold">JantaHR Cloud</h3>
-                <p className="mt-3 flex-1 text-body text-secondary-foreground">Hosted in India on Supabase and Vercel, with backups, updates and statutory changes handled for you. Free for up to 20 employees; paid plans from ₹49 per employee a month.</p>
+                <p className="mt-3 flex-1 text-body text-secondary-foreground">Hosted in India on Supabase and Vercel, with backups, updates and statutory changes handled for you. {cloudPrice}</p>
                 <div className="mt-8"><Pill href="/signup">Start free trial</Pill></div>
               </article>
               <article className="flex flex-col rounded-lg border bg-background p-8">

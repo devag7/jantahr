@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils';
 
 /** The global bar's links; `wide` ones only show from 640px (the menu has them all on phones). */
 const LINKS: { label: string; href: string; wide?: boolean }[] = [
-  { label: 'Payroll', href: '/#payroll' },
+  { label: 'Features', href: '/features' },
+  { label: 'Payroll', href: '/#payroll', wide: true },
   { label: 'Compliance', href: '/#compliance', wide: true },
   { label: 'Pricing', href: '/pricing' },
   { label: 'Self-hosting', href: '/self-hosting', wide: true },

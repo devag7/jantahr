@@ -18,5 +18,20 @@ export const SHOTS = {
 
 export type ShotName = keyof typeof SHOTS;
 
+/**
+ * Android app screens for the home page's phone section, from the CI emulator journey (scripts/app-screens.sh): the
+ * demo employee's Home, Attendance, Leave and Payslips tabs and the demo manager's Approvals, as 720 x 1600 WebP with a
+ * 360 px copy.
+ */
+export const APP_SCREENS = {
+  checkin: shot('app-checkin', 'JantaHR Android app home: a Check in button with hours today, an optional selfie, shortcuts and leave balances', 720, 1600, [360]),
+  attendance: shot('app-attendance', 'JantaHR Android app attendance: the month as a calendar with present, leave, late and half days and their totals', 720, 1600, [360]),
+  leave: shot('app-leave', 'JantaHR Android app leave: Apply for leave, the balance of each leave type and an approved request', 720, 1600, [360]),
+  payslips: shot('app-payslips', 'JantaHR Android app payslips: the latest take-home, six months of pay as a chart and the list of paid months', 720, 1600, [360]),
+  approvals: shot('app-approvals', 'JantaHR Android app approvals for a manager: a half-day casual leave request with Approve and Reject buttons', 720, 1600, [360]),
+} satisfies Record<string, Shot>;
+
+export type AppScreenName = keyof typeof APP_SCREENS;
+
 /** `srcset` for a shot: every narrower copy plus the original. */
 export const srcSetOf = (s: Shot) => [...s.widths.map((w) => `${s.src.replace(/\.webp$/, `-${w}.webp`)} ${w}w`), `${s.src} ${s.width}w`].join(', ');

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const BASE = (process.env.BASE || 'http://localhost:3000').replace(/\/+$/, '');
-const PAGES = ['/', '/pricing', '/free-setup', '/payroll-software', '/free-hr-software', '/self-hosting', '/developers', '/about', '/contact', '/legal/terms', '/legal/privacy', '/legal/refunds', '/legal/shipping', '/legal/delete-account'];
+const PAGES = ['/', '/features', '/pricing', '/free-setup', '/payroll-software', '/free-hr-software', '/self-hosting', '/developers', '/about', '/contact', '/legal/terms', '/legal/privacy', '/legal/refunds', '/legal/shipping', '/legal/delete-account'];
 const PLANS = readFileSync(new URL('../src/lib/plans/plans.generated.ts', import.meta.url), 'utf8');
 let failed = 0;
 
@@ -75,6 +75,32 @@ await check('home: pricing teaser shows the catalogue prices', async () => {
   for (const [name, paise] of [...PLANS.matchAll(/"name": "(\w+)"[\s\S]*?"ANNUAL": (\d+)/g)].map((m) => [m[1], Number(m[2])])) {
     if (paise > 0) assert.ok(home.includes(`₹${Math.round(paise / 100)}`), `${name} price missing`);
   }
+});
+
+await check('home: the phone section shows five real app screens in a frame, with no store link', async () => {
+  const app = home.slice(home.indexOf('id="app"'), home.indexOf('id="modules"'));
+  const imgs = app.match(/<img [^>]+>/g) ?? [];
+  assert.equal(imgs.length, 5, `${imgs.length} app screens`);
+  for (const img of imgs) assert.match(img, /src="\/marketing\/app-[a-z]+\.webp"/);
+  assert.match(app, /role="region"[^>]*aria-label="Android app screens"[^>]*tabindex="0"|tabindex="0"[^>]*aria-label="Android app screens"/i);
+  assert.doesNotMatch(home, /play\.google\.com|Get it on Google Play/i);
+});
+
+await check('features: every group has an anchor, every row a plan, and the how-to answers match their JSON-LD', async () => {
+  const { status, body } = await html('/features');
+  assert.equal(status, 200);
+  assert.equal(count(body, /<h1[ >]/g), 1);
+  for (const id of ['core-hr', 'payroll', 'compliance', 'attendance', 'leave', 'self-service', 'approvals', 'not-yet', 'how-to']) assert.match(body, new RegExp(`id="${id}"`), id);
+  const rows = count(body, /<dt /g);
+  assert.ok(rows >= 60, `${rows} feature rows`);
+  assert.ok(count(body, /On every plan\b|On the [A-Z][a-z]+ plan and above\.|In the self-hosted edition\./g) >= rows, 'a row without its plan');
+  const ld = jsonLd(body);
+  const faq = ld.find((d) => d['@type'] === 'FAQPage');
+  assert.ok(faq && faq.mainEntity.length >= 12, 'FAQPage');
+  for (const q of faq.mainEntity) assert.ok(unescape(body).includes(q.name), `"${q.name}" is not on the page`);
+  const app = ld.flatMap((d) => d['@graph'] ?? []).find((d) => d['@type'] === 'SoftwareApplication');
+  assert.equal(app?.featureList?.length, rows);
+  assert.match(home, /href="\/features"/);
 });
 
 await check('CSS: the scroll reveal never hides a screenshot (no opacity in its keyframes)', async () => {

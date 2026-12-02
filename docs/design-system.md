@@ -138,6 +138,18 @@ and alt text. *Test: `test/site-ui.mjs` ("scroll reveal never hides", "every scr
 - **Step row.** Three steps named by their verb ("Run payroll"), one sentence each, a row from 640 px and a column
   below, in an ordered list. No numbers, connecting lines or animation. *Test: site-ui "steps are named by their
   verbs".*
+- **Phone frame** (`phone-showcase.tsx`). Real Android app screens from the CI emulator journey
+  (`scripts/app-screens.sh`), each in a plain black bezel: `rounded-device` (32px) outside, `rounded-device-screen`
+  (26px) on the screen, `shadow-product` on the bezel. No drawn notch, buttons or status bar; the screenshot carries its
+  own. Five across from 1024 px; below that a strip that scrolls sideways inside a focusable, named region, so the page
+  never scrolls sideways. Each phone has a caption: who uses it, a verb title, one sentence. Rule: no store badge or
+  store link until `NEXT_PUBLIC_ANDROID_PLAY_LIVE` is `true`. *Test: site-ui "the phone section shows five real app
+  screens".*
+- **Feature index** (`features-page.tsx`, `/features`). One headed group per module with an anchor, a summary sentence,
+  then one row per feature: its name, one sentence of what it does, and the plan it is on, read from the catalogue and
+  written in the same sentence run ("On the Standard plan and above.") so the Markdown copy reads cleanly. Every row
+  has its own anchor. What the product does not do is listed plainly under "Not in JantaHR today". How-to answers are
+  open numbered steps with the menu path, never behind a disclosure. *Test: site-ui "features".*
 - **Long-form page** (`legal-page.tsx`). 70 character column at 17 px, headed sections with anchors, an "On this
   page" list when the text passes 1,500 words, underlined inline links (`INLINE_LINK`). *Test: site-ui "long-form
   pages".*

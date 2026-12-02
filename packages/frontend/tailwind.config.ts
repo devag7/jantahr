@@ -76,6 +76,9 @@ const config = {
         sm: "8px",
         md: "11px",
         lg: "18px",
+        /* the phone frame around Android app screens on the home page, and the screen inside it */
+        device: "32px",
+        "device-screen": "26px",
       },
       boxShadow: {
         /* the only shadow in the system: product imagery resting on a surface */

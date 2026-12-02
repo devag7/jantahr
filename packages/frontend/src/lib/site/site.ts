@@ -15,6 +15,7 @@ export interface PublicPage { path: string; title: string; description: string; 
 
 export const PUBLIC_PAGES: PublicPage[] = [
   { path: '/', title: 'JantaHR home', description: 'What JantaHR does: monthly payroll with PF, ESI, TDS and professional tax, a compliance calendar, and employee self-service.', group: 'product' },
+  { path: '/features', title: 'JantaHR features', description: 'Every JantaHR feature in one list: core HR, payroll and statutory filings, attendance, leave, the Android app, approvals, expenses, hiring, exits and reviews, with the plan each is on and how-to answers.', group: 'product' },
   { path: '/pricing', title: 'JantaHR pricing', description: 'Plans and per-employee prices in rupees, what each plan includes, the free plan and the trial.', group: 'product' },
   { path: '/free-setup', title: 'Free setup', description: 'We import your employees, set up salaries, leave and attendance, and go through your first payroll run with you, at no cost.', group: 'product' },
   { path: '/payroll-software', title: 'Payroll software for India', description: 'Monthly payroll with PF, ESI, TDS, professional tax and labour welfare fund, payslips, bank advice, filing files and a compliance calendar.', group: 'product' },
