@@ -152,7 +152,7 @@ export class StatutoryReportsService {
       company: { name: company.name, legalName: company.legalName, address: company.address, city: company.city, state: company.state, pincode: company.pincode },
       employee: {
         code: emp.employeeCode, name: `${emp.firstName} ${emp.lastName}`.trim(), department: s.employee.department?.name, designation: s.employee.designation?.name, doj: isoDate(emp.dateOfJoining),
-        pan: this.crypto.mask(pan), uan: emp.uanNumber, account: this.crypto.mask(acct),
+        pan: this.crypto.mask(pan), uan: emp.uanNumber, account: this.crypto.mask(acct), bank: emp.bankName, location: emp.workLocation,
       },
       month: s.month, year: s.year, paymentDays: num(s.paymentDays), totalDays: new Date(Date.UTC(s.year, s.month, 0)).getUTCDate(), lop: num(s.leaveWithoutPay) + num(s.absentDays),
       earnings: s.earnings.map((e) => ({ name: e.salaryComponent.name, amount: num(e.amount) })), deductions: s.deductions.map((e) => ({ name: e.salaryComponent.name, amount: num(e.amount) })),
@@ -188,7 +188,7 @@ export class StatutoryReportsService {
     const labels: Record<string, string> = { standardDeduction: 'Standard deduction', professionalTax: 'Professional tax', section80C: 'Section 80C (incl. PF)', section80CCD1B: 'Section 80CCD(1B)', section80D: 'Section 80D', homeLoanInterest: 'Home loan interest (24b)', hraExemption: 'HRA exemption (10(13A))', otherChapterVIA: 'Other Chapter VI-A', employerNps: 'Employer NPS 80CCD(2)' };
     const rows = Object.entries(result.deductionBreakup).filter(([, v]) => v > 0).map(([k, v]) => [labels[k] || k, Math.round(v)] as [string, number]);
     const buffer = await this.pdf.form16Summary({
-      company: { name: company.legalName, tan: company.tan, pan: company.pan }, employee: { code: emp.employeeCode, name: `${emp.firstName} ${emp.lastName}`.trim(), pan: this.crypto.decrypt(emp.panNumber) },
+      company: { name: company.legalName || company.name, tan: company.tan, pan: company.pan, address: [company.address, company.city, company.state, company.pincode].filter(Boolean).join(', ') }, employee: { code: emp.employeeCode, name: `${emp.firstName} ${emp.lastName}`.trim(), pan: this.crypto.decrypt(emp.panNumber) },
       fy: fiscalYearLabel(fyStartYear), regime, rows, grossSalary: result.grossIncome, taxable: result.taxableIncome, taxOnIncome: result.taxOnIncome, rebate: result.rebate, surcharge: result.surcharge, cess: result.cess,
       totalTax: result.totalTax, tdsDeducted: Math.round(sum('tds')),
     });
