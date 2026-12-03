@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { isApprover, useAuth } from '@/auth/auth';
 import { PunchCard } from '@/features/punch-card';
 import { PushPrompt } from '@/features/push-prompt';
+import { ReminderPrompt, useReminderOffer } from '@/features/reminder-prompt';
 import { useEss, useHasFeature, useNotifications } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { MONTH_SHORT, formatDate, formatINR, formatPayMonth, plural } from '@/lib/format';
@@ -24,6 +25,8 @@ export default function Home() {
   const ess = useEss();
   const notes = useNotifications();
   const hasExpenses = useHasFeature('expenses');
+  // one offer at a time: check-in reminders first (for people who check in), then push notifications
+  const [remind, setRemind] = useReminderOffer();
   const d = ess.data;
   const approvals = isApprover(user) ? d?.pendingApprovals?.total ?? 0 : 0;
   const name = user?.employee?.fullName ?? user?.email ?? '';
@@ -67,7 +70,8 @@ export default function Home() {
             : <QuickAction icon="sunny-outline" label="Holidays" color={dark ? '#F5A524' : '#B45309'} onPress={() => router.push('/holidays')} />}
         </View>
 
-        <PushPrompt manager={isApprover(user)} />
+        {user?.employee && remind ? <ReminderPrompt onDone={() => setRemind(false)} />
+          : remind === false || !user?.employee ? <PushPrompt manager={isApprover(user)} /> : null}
 
         {ess.isLoading ? <HomeSkeleton /> : ess.isError ? <ErrorState message={errorMessage(ess.error)} onRetry={() => void ess.refetch()} /> : d && (
           <>
