@@ -20,7 +20,7 @@ import type { MigrationFile, MigrationFileKind, MigrationOptions, MigrationPrevi
 
 type Files = Partial<Record<MigrationFileKind, MigrationFile>>;
 type Filter = 'errors' | 'notes' | 'all';
-const BATCH = 5; // people per request: each one is a sign-in account plus several writes
+const BATCH = 15; // people per request: each new one is a sign-in account plus several writes, well inside the 30 s timeout
 
 export default function GreythrImportPage() {
   const { user } = useAuth();
@@ -60,7 +60,7 @@ export default function GreythrImportPage() {
 
   const update = (f: Files, o: MigrationOptions) => { setFiles(f); setOptions(o); setRun(null); void check(f, o); };
   const pick = async (kind: MigrationFileKind, file: File) => {
-    const big = tooBig(file);
+    const big = tooBig(file, Object.values(files).filter((f) => f && f.kind !== kind).reduce((n, f) => n + (f?.contentBase64.length ?? 0), 0));
     if (big) { setProblem(big); return; }
     update({ ...files, [kind]: { kind, fileName: file.name, contentBase64: await readAsBase64(file) } }, options);
   };
@@ -117,7 +117,7 @@ export default function GreythrImportPage() {
 
   return (
     <>
-      <PageHeader title="Import from greytHR" description="Move people, reporting lines, salaries and leave balances from greytHR exports. Nothing is saved until you press Import, and running it again only updates what changed." actions={<Button variant="outline" asChild><Link href="/hr/settings">Back to settings</Link></Button>} />
+      <PageHeader title="Import from greytHR" description="Move people, reporting lines, salaries and leave balances from greytHR exports. Nothing is saved until you press Import. Running it again adds what is missing and only fills empty fields: it never overwrites what is already in JantaHR." actions={<Button variant="outline" asChild><Link href="/hr/settings">Back to settings</Link></Button>} />
       <div className="space-y-6">
         <Card>
           <CardHeader><CardTitle>1. Upload the greytHR exports</CardTitle></CardHeader>
@@ -197,7 +197,7 @@ export default function GreythrImportPage() {
                   <div className="space-y-2">
                     <Progress value={run.pct} tone={run.error || failed.length ? 'warning' : 'primary'} />
                     <p className="text-caption" aria-live="polite">
-                      {run.error ? `Stopped: ${run.error}. Run it again; finished rows are not repeated.` : run.done ? `Done. ${created} created, ${run.results.filter((r) => r.status === 'updated').length} updated, ${failed.length} failed.` : run.phase === 'employees' ? 'Adding people…' : 'Setting managers, salaries and leave balances…'}
+                      {run.error ? `Stopped: ${run.error}. Run it again: people already added are not added twice.` : run.done ? `Done. ${created} created, ${run.results.filter((r) => r.status === 'updated').length} filled in, ${run.results.filter((r) => r.status === 'unchanged').length} already complete, ${failed.length} failed.` : run.phase === 'employees' ? 'Adding people…' : 'Setting managers, salaries and leave balances…'}
                     </p>
                     {failed.length > 0 && <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border bg-muted p-3 text-fine">{failed.map((f, i) => <li key={i}>Row {f.row} ({f.employeeCode}): {f.messages.join('; ')}</li>)}</ul>}
                     {run.done && !run.error && <Button variant="outline" asChild><Link href="/hr/employees">Open employees</Link></Button>}
@@ -212,8 +212,8 @@ export default function GreythrImportPage() {
       <Modal open={confirm} onOpenChange={setConfirm} title={`Import ${importable} people?`} description="This writes to this company's JantaHR workspace.">
         <ul className="list-disc space-y-1 pl-5 text-caption">
           <li>{s?.create ?? 0} new people get JantaHR sign-ins{options.sendWelcomeEmail ? ' and a welcome email with a temporary password' : '; no emails are sent'}.</li>
-          <li>{s?.update ?? 0} people already in JantaHR are updated from the file.</li>
-          <li>{s?.managers ?? 0} reporting lines, {s?.salaries ?? 0} salary assignments and {s?.leaveBalances ?? 0} opening leave balances are set.</li>
+          <li>{s?.update ?? 0} people already in JantaHR get only their empty fields filled from the file; nothing there is overwritten.</li>
+          <li>{s?.managers ?? 0} reporting lines, {s?.salaries ?? 0} salaries and {s?.leaveBalances ?? 0} opening leave balances are set where JantaHR has none yet.</li>
         </ul>
         <div className="mt-4 flex justify-end gap-2"><Button variant="outline" onClick={() => setConfirm(false)}>Cancel</Button><Button onClick={() => void start()}>Import</Button></div>
       </Modal>

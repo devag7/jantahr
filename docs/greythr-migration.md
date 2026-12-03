@@ -28,7 +28,7 @@ It writes no raw SQL and only ever touches the signed-in admin's own company.
      - greytHR hides government IDs and bank details by default. Ask them to export with these fields visible. The tool refuses masked values such as `XXXXXX1234`.
    - **Salary / CTC** (optional). One row per person with employee number and CTC (annual or monthly). An "Effective From" column is used when present. A salary history export is fine: the latest revision per person is used.
    - **Leave balances** (optional). Use the Leave Transaction report (use **Closing Balance**) or Leave Balance As On A Day, run for the cutover date. The file can have one row per leave type (`Leave Type` + `Closing Balance`), or one column per leave type (`PL`, `CL`, `SL` …).
-4. **Size.** Each file can be up to 1.2 MB, which is a few thousand people. For more, split the people into two files and import them one after the other: managers in the first file are found from the second.
+4. **Size.** The files together can be about 3 MB (Vercel refuses larger requests), which is a few thousand people. For more, split the people into two files and import them one after the other: managers in the first file are found from the second. Excel files may have at most 5,000 rows and 500 columns.
 5. **Excel tips for the person exporting:**
    - Keep account numbers, UAN and Aadhaar columns as **Text**. Excel turns long numbers into `1.0E+11` and loses digits; the tool catches this and names the row.
    - Old binary `.xls` files are not read. Save them as `.xlsx` or `.csv`.
@@ -53,24 +53,28 @@ It writes no raw SQL and only ever touches the signed-in admin's own company.
      - a missing name, email or joining date;
      - a duplicate employee number or email;
      - a reporting manager who is not in the file or in JantaHR, matches two people, or forms a loop;
-     - an email that already signs in to another JantaHR company;
+     - an employee number that already belongs to a different person in JantaHR. Every new workspace's owner is **EMP001**: if greytHR's EMP001 is someone else, change the owner's employee number in JantaHR (their profile) to their greytHR number first;
+     - two rows that land on the same JantaHR person;
      - a state that is not an Indian state.
      A person whose manager row has errors waits for that row to be fixed.
    - **Notes** are imported anyway, for example "PT state taken from location Bengaluru" or "gender empty: set to Other".
    - Fix errors in the spreadsheet and upload it again (or correct the mapping). Rows with errors are left out of the import, so you can import the clean rows now and the rest later.
-6. **Import.** It runs in batches of 5 people, so the browser shows progress and no request runs long:
+   - The check does not say whether an email is already used by another JantaHR company (it would reveal other companies' users). Such a row fails at import with "A user with this email already exists"; ask the person for another email.
+   - Your own row (the signed-in admin) is matched so people can report to you, but the import never changes your record. Check your details on your profile.
+6. **Import.** It runs in batches of 15 people, so the browser shows progress and no request runs long:
    - first it creates departments, designations and people;
    - then it sets reporting lines, salary assignments and opening leave balances.
    Anyone who manages people is given the Manager role, so they can see their team. Nobody's role is ever lowered.
 
 ## Running it again
 
-Re-running is safe. It is also how you finish a migration that stopped part-way (closed tab, lost network).
+Running it again adds what is missing and **never overwrites** what is already in JantaHR, including anything HR changed after the first import. It is also how you finish a migration that stopped part-way (closed tab, lost network).
 
 - People are matched by **employee number**, then by **email**, within the company.
-  - A match is updated from the file. Blank cells never clear existing data and passwords are never changed. Roles change only to give managers the Manager role. A sign-in email that differs in JantaHR is kept (the row shows a note).
-  - If an employee number matches one person and the email another, that row is an error.
-- Salaries: when a person's latest assignment already has the same structure, CTC and regime, nothing is written. A re-run next month does not add a revision, and an approved payroll is never touched.
+  - For a match, only fields that are **empty in JantaHR** are filled from the file. A changed mobile, department, PAN or bank account in JantaHR stays as it is. Passwords and sign-in emails never change. Roles change only to give managers the Manager role.
+  - If the employee number belongs to someone with a different email, or the number and the email point at two people, that row is an error and nothing is changed.
+- Reporting manager: set only for people who have none in JantaHR yet.
+- Salaries: assigned only to people with no salary in JantaHR yet. When a later run's CTC differs from JantaHR, the row says so and JantaHR keeps its own.
 - Opening leave balances are set, not added. Running again with the same file changes nothing.
   - Once anything has happened to a balance since it was set (a monthly accrual, leave taken, an HR adjustment, a new leave year), it is left alone. The row says to adjust it by hand.
   - So an old export can be re-run safely without undoing real activity.

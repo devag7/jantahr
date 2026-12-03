@@ -112,10 +112,22 @@ export function parsePhone(raw: string): Parsed<string> {
   return /^\+?[0-9]{10,13}$/.test(d) ? { value: d } : { error: `Mobile ${maskId(s)} is not a phone number` };
 }
 
+/**
+ * name@domain.tld, checked with indexOf rather than a regex: a long crafted cell must not cost quadratic time.
+ * 254 characters is the longest address mail servers accept.
+ */
+export function isEmail(s: string): boolean {
+  if (s.length > 254 || /\s/.test(s)) return false;
+  const at = s.indexOf('@');
+  if (at < 1 || at !== s.lastIndexOf('@')) return false;
+  const dot = s.lastIndexOf('.');
+  return dot > at + 1 && dot < s.length - 1;
+}
+
 export function parseEmail(raw: string): Parsed<string> {
   const s = raw.trim().toLowerCase();
   if (!s) return {};
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? { value: s } : { error: `"${raw}" is not an email address` };
+  return isEmail(s) ? { value: s } : { error: `"${s.length > 60 ? `${s.slice(0, 60)}…` : raw}" is not an email address` };
 }
 
 export function parseGender(raw: string): Parsed<Gender> {

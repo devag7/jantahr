@@ -16,7 +16,9 @@ import { GreythrImportDto, GreythrPreviewDto } from './migration.dto';
 import { buildPlan, Plan, PlannedEmployee, SheetInput } from './plan';
 import { readSpreadsheet } from './spreadsheet';
 
-export interface RowResult { row: number; employeeCode: string; name: string; status: 'created' | 'updated' | 'linked' | 'failed' | 'skipped'; messages: string[] }
+export interface RowResult { row: number; employeeCode: string; name: string; status: 'created' | 'updated' | 'unchanged' | 'linked' | 'failed' | 'skipped'; messages: string[] }
+
+const MAX_TOTAL_BASE64 = 4_000_000; // about 3 MB of files; JSON around it must stay under Vercel's 4.5 MB
 
 /**
  * Moves a company from greytHR into JantaHR through the same services the app uses (employee create/update with
@@ -38,27 +40,28 @@ export class GreythrMigrationService {
   private sheets(dto: GreythrPreviewDto): SheetInput[] {
     const kinds = dto.files.map((f) => f.kind);
     if (new Set(kinds).size !== kinds.length) throw new BadRequestException('Upload at most one file of each kind');
+    // Vercel refuses request bodies over 4.5 MB, so the files together stay under about 3 MB
+    if (dto.files.reduce((n, f) => n + f.contentBase64.length, 0) > MAX_TOTAL_BASE64) throw new BadRequestException('The files together are over 3 MB. Remove columns JantaHR does not use, or import the people in two halves.');
     return dto.files.map((f) => ({ kind: f.kind as FileKind, fileName: f.fileName, rows: readSpreadsheet(f.fileName, Buffer.from(f.contentBase64, 'base64')), mapping: f.mapping }));
   }
 
   private async plan(actor: AuthUser, dto: GreythrPreviewDto): Promise<Plan> {
     const sheets = this.sheets(dto);
     const companyId = actor.companyId;
-    // every email-looking cell in the files, to find ones that already sign in to another company
-    const emails = [...new Set(sheets.flatMap((s) => s.rows.flat()).filter((c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)).map((c) => c.toLowerCase()))];
-    const [employees, departments, designations, leaveTypes, structures, others, ent, used] = await Promise.all([
+    // Emails used by other companies are not looked up here: the preview would reveal them in bulk. Creating such a
+    // person fails at import time, row by row, like any other sign-up with a taken email.
+    const [employees, departments, designations, leaveTypes, structures, ent, used] = await Promise.all([
       this.prisma.employee.findMany({ where: { companyId }, select: { id: true, employeeCode: true, email: true, firstName: true, middleName: true, lastName: true, status: true } }),
       this.prisma.department.findMany({ where: { companyId }, select: { name: true } }),
       this.prisma.designation.findMany({ where: { companyId }, select: { name: true } }),
       this.prisma.leaveType.findMany({ where: { companyId }, select: { id: true, name: true, isLWP: true, isEarnedLeave: true, isCompensatory: true } }),
       this.prisma.salaryStructure.findMany({ where: { companyId }, select: { id: true, name: true, isActive: true } }),
-      emails.length ? this.prisma.user.findMany({ where: { email: { in: emails }, NOT: { companyId } }, select: { email: true } }) : Promise.resolve([]),
       this.entitlements.for(companyId),
       this.prisma.employee.count({ where: { companyId, status: { not: 'LEFT' } } }),
     ]);
     return buildPlan(sheets, {
       today: isoDate(todayIST()), employees, departments: departments.map((d) => d.name), designations: designations.map((d) => d.name),
-      leaveTypes, structures, emailsInOtherCompanies: others.map((u) => u.email), seats: { limit: ent.seatLimit, used },
+      leaveTypes, structures, selfEmployeeId: actor.employeeId ?? undefined, seats: { limit: ent.seatLimit, used },
     }, dto.options ?? {});
   }
 
@@ -126,11 +129,18 @@ export class GreythrMigrationService {
           await this.check(dto);
           await this.employees.create(actor, dto, { welcomeEmail, onboarding: false });
           out.push({ ...base, status: 'created', messages: [] });
+        } else if (e.self) {
+          out.push({ ...base, status: 'unchanged', messages: ['Your own record is not changed by the import'] });
         } else {
-          const dto = plainToInstance(UpdateEmployeeDto, { ...e.data, ...refs });
+          // fill only what is still empty in JantaHR: a re-run never overwrites what HR has changed since
+          const current = (await this.prisma.employee.findUniqueOrThrow({ where: { id: e.existingId! } })) as unknown as Record<string, unknown>;
+          const blank = (k: string) => current[k] === null || current[k] === undefined || current[k] === '';
+          const fill = Object.fromEntries(Object.entries({ ...e.data, ...refs }).filter(([k, v]) => v !== undefined && k in current && blank(k)));
+          if (!Object.keys(fill).length) { out.push({ ...base, status: 'unchanged', messages: [] }); continue; }
+          const dto = plainToInstance(UpdateEmployeeDto, fill);
           await this.check(dto);
           await this.employees.update(actor, e.existingId!, dto);
-          out.push({ ...base, status: 'updated', messages: [] });
+          out.push({ ...base, status: 'updated', messages: [`Filled: ${Object.keys(fill).join(', ')}`] });
         }
       } catch (err) {
         out.push({ ...base, status: 'failed', messages: [errorMessage(err)] });
@@ -161,7 +171,8 @@ export class GreythrMigrationService {
         else {
           try {
             const current = await this.prisma.employee.findUniqueOrThrow({ where: { id: e.existingId }, select: { reportingManagerId: true } });
-            if (current.reportingManagerId !== e.manager.existingId) {
+            // only where JantaHR has no manager yet: a re-run never undoes a change HR made since
+            if (!current.reportingManagerId && !e.self) {
               await this.employees.update(actor, e.existingId, plainToInstance(UpdateEmployeeDto, { reportingManagerId: e.manager.existingId }));
               r.messages.push(`Reports to ${e.manager.employeeCode}`);
             }
@@ -181,13 +192,16 @@ export class GreythrMigrationService {
           // the same pay already in place: nothing to do (keeps re-runs in a later month from adding a revision,
           // and from tripping over an approved payroll)
           const latest = await this.prisma.salaryStructureAssignment.findFirst({ where: { employeeId: e.existingId }, orderBy: { fromDate: 'desc' } });
+          // and only for people with no salary yet: a revision HR made in JantaHR is never replaced by the old export
           const same = latest && latest.salaryStructureId === dto.options.salaryStructureId && Number(latest.base) === e.salary.ctc && (!e.salary.taxRegime || latest.taxRegime === e.salary.taxRegime);
-          if (!same) await this.salary.assign(actor, { employeeId: e.existingId, salaryStructureId: dto.options.salaryStructureId, fromDate: e.salary.fromDate, base: e.salary.ctc, taxRegime: e.salary.taxRegime });
-          if (!same) r.messages.push(`Salary ₹${e.salary.ctc.toLocaleString('en-IN')} a year from ${e.salary.fromDate}`);
+          if (!latest && !e.self) {
+            await this.salary.assign(actor, { employeeId: e.existingId, salaryStructureId: dto.options.salaryStructureId, fromDate: e.salary.fromDate, base: e.salary.ctc, taxRegime: e.salary.taxRegime });
+            r.messages.push(`Salary ₹${e.salary.ctc.toLocaleString('en-IN')} a year from ${e.salary.fromDate}`);
+          } else if (latest && !same) r.messages.push('Salary in JantaHR differs from the file; left as it is');
         } catch (err) { fail('Salary', err); }
       }
 
-      for (const l of e.leave) {
+      for (const l of e.self ? [] : e.leave) {
         try {
           const res = await this.leave.setOpeningBalance(actor.companyId, e.existingId, l.leaveTypeId, l.balance, year);
           if (res.status === 'skipped') r.messages.push(res.reason!);
