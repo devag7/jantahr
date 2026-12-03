@@ -16,12 +16,13 @@ const out = process.argv[2] || 'pdf-samples';
 mkdirSync(out, { recursive: true });
 const pdf = new PdfService();
 
-const company = { name: 'Sahyadri Softworks', legalName: 'Sahyadri Softworks Private Limited', address: '4th Floor, Kalpataru Tower, Bandra Kurla Complex', city: 'Mumbai', state: 'Maharashtra', pincode: '400051', pan: 'AAACS1234K' };
+const company = { name: 'Sahyadri Softworks', legalName: 'Sahyadri Softworks Private Limited', address: '4th Floor, Kalpataru Tower, Bandra Kurla Complex', city: 'Mumbai', state: 'Maharashtra', pincode: '400051', pan: 'AAACS1234K', pfCode: 'MHBAN0012345000' };
 const base: PayslipData = {
   company,
   employee: { code: 'EMP005', name: 'Vikram Singh', department: 'Engineering', designation: 'Senior Software Engineer', doj: '2023-08-16', pan: '******005E', uan: '100200300405', bank: 'HDFC Bank', account: '**********6005', location: 'Mumbai' },
   month: 11, year: 2026, paymentDays: 29.5, totalDays: 30, lop: 0.5,
-  earnings: [{ name: 'Basic Salary', amount: 100956 }, { name: 'House Rent Allowance', amount: 40383 }, { name: 'Special Allowance', amount: 52767 }],
+  // half a day of loss of pay: Rate is the monthly figure, Earned is 29.5/30 of it
+  earnings: [{ name: 'Basic Salary', amount: 100956, fullAmount: 102667 }, { name: 'House Rent Allowance', amount: 40383, fullAmount: 41067 }, { name: 'Conveyance Allowance', amount: 1573, fullAmount: 1600 }, { name: 'Special Allowance', amount: 51194, fullAmount: 52062 }],
   deductions: [{ name: 'Provident Fund (Employee)', amount: 3000 }, { name: 'Professional Tax', amount: 200 }, { name: 'Income Tax (TDS)', amount: 35797 }],
   gross: 194106, totalDeductions: 38997, net: 155109, employer: { pf: 3000, esi: 0 }, regime: 'OLD',
 };
@@ -32,6 +33,8 @@ const manyGross = many.reduce((t, e) => t + e.amount, 0);
 async function main() {
   const jobs: [string, Promise<Buffer>][] = [
     ['payslip', pdf.payslip(base)],
+    // a slip generated before monthly rates were stored: the old two-column layout
+    ['payslip-without-rates', pdf.payslip({ ...base, company: { ...company, pfCode: null }, earnings: base.earnings.map(({ name, amount }) => ({ name, amount })) })],
     ['payslip-edge-long-name-no-deductions', pdf.payslip({
       ...base,
       company: { name: 'Shri Venkateshwara Agro Processing and Cold Storage Industries Private Limited', legalName: null, address: null, city: null, state: null, pincode: null },

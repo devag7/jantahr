@@ -711,6 +711,8 @@ model SalarySlipEarning {
   salarySlipId      String
   salaryComponentId String
   amount            Decimal  @db.Decimal(15, 2)
+  /// The full-month rate from the salary structure (the payslip's "Rate" column); null for one-off lines such as bonus or reimbursement
+  fullAmount        Decimal? @db.Decimal(15, 2)
   createdAt         DateTime @default(now())
 
   salarySlip      SalarySlip      @relation(fields: [salarySlipId], references: [id], onDelete: Cascade)

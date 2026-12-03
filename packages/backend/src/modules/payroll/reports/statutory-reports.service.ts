@@ -10,6 +10,7 @@ import { PdfService } from './pdf.service';
 import { PayrollService } from '../runs/payroll.service';
 import { TdsService } from '../tax/tds.service';
 import { StorageService } from '../../../common/storage/storage.service';
+import { orderDeductions, orderEarnings } from '../runs/slip-order';
 
 import { PayrollStatus } from '@prisma/client';
 const DONE = ['GENERATED', 'APPROVED', 'PAID'] as const;
@@ -150,13 +151,14 @@ export class StatutoryReportsService {
     const acct = this.crypto.decrypt(emp.bankAccountNumber);
     const pan = this.crypto.decrypt(emp.panNumber);
     const buf = await this.pdf.payslip({
-      company: { name: company.name, legalName: company.legalName, address: company.address, city: company.city, state: company.state, pincode: company.pincode, logo: await this.storage.readOptional(company.logo) },
+      company: { name: company.name, legalName: company.legalName, address: company.address, city: company.city, state: company.state, pincode: company.pincode, logo: await this.storage.readOptional(company.logo), pfCode: company.pfEnabled ? company.pfNumber : null },
       employee: {
         code: emp.employeeCode, name: `${emp.firstName} ${emp.lastName}`.trim(), department: s.employee.department?.name, designation: s.employee.designation?.name, doj: isoDate(emp.dateOfJoining),
         pan: this.crypto.mask(pan), uan: emp.uanNumber, account: this.crypto.mask(acct), bank: emp.bankName, location: emp.workLocation,
       },
       month: s.month, year: s.year, paymentDays: num(s.paymentDays), totalDays: new Date(Date.UTC(s.year, s.month, 0)).getUTCDate(), lop: num(s.leaveWithoutPay) + num(s.absentDays),
-      earnings: s.earnings.map((e) => ({ name: e.salaryComponent.name, amount: num(e.amount) })), deductions: s.deductions.map((e) => ({ name: e.salaryComponent.name, amount: num(e.amount) })),
+      earnings: orderEarnings(s.earnings.map((e) => ({ ...e.salaryComponent, amount: num(e.amount), fullAmount: e.fullAmount === null ? null : num(e.fullAmount) }))),
+      deductions: orderDeductions(s.deductions.map((e) => ({ ...e.salaryComponent, amount: num(e.amount) }))),
       gross: num(s.grossPay), totalDeductions: num(s.totalDeductions), net: num(s.roundedTotal), employer: { pf: num(s.pfEmployerEpf) + num(s.pfEmployerEps), esi: num(s.esiEmployer) }, regime: s.taxRegime,
     });
     return { buffer: buf, filename: `Payslip_${emp.employeeCode}_${s.year}-${String(s.month).padStart(2, '0')}.pdf` };
