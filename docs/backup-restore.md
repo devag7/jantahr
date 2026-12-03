@@ -50,7 +50,7 @@ Do these in order. Nothing here needs to be shared with anyone; type every secre
 mkdir -p ~/Private/jantahr-backup && age-keygen -o ~/Private/jantahr-backup/age-key.txt
 ```
 
-It prints `Public key: age1...`. Copy that line's `age1...` value for step 4.
+It prints `Public key: age1...`. (Already done for you: the public key is saved as the GitHub secret in step 6.)
 
 - `~/Private/jantahr-backup/age-key.txt` is the **private key**. Keep it there and make **one offline copy** (a USB stick
   or a printed copy in a safe place). If it is lost, every backup is unreadable; nobody can recover it.
