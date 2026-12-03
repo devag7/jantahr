@@ -38,7 +38,7 @@ export class GreythrMigrationService {
   private sheets(dto: GreythrPreviewDto): SheetInput[] {
     const kinds = dto.files.map((f) => f.kind);
     if (new Set(kinds).size !== kinds.length) throw new BadRequestException('Upload at most one file of each kind');
-    return dto.files.map((f) => ({ kind: f.kind as FileKind, fileName: f.fileName, rows: readSpreadsheet(f.fileName, Buffer.from(f.content, 'base64')), mapping: f.mapping }));
+    return dto.files.map((f) => ({ kind: f.kind as FileKind, fileName: f.fileName, rows: readSpreadsheet(f.fileName, Buffer.from(f.contentBase64, 'base64')), mapping: f.mapping }));
   }
 
   private async plan(actor: AuthUser, dto: GreythrPreviewDto): Promise<Plan> {

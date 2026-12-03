@@ -1,0 +1,105 @@
+// End-to-end check of the greytHR migration against a LOCAL API and auth stub (never the real Supabase project).
+// Needs: seeded local DB, API running (API=http://localhost:3013), test/support/gotrue-stub.mjs as SUPABASE_URL.
+// Signs up a throw-away company, imports the made-up sample export from src/modules/migration/fixtures twice,
+// and checks people, reporting lines, salaries, leave balances, role guards, tenancy and that a re-run changes nothing.
+import { readFileSync } from 'fs';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+import { signIn, signUp } from './support/supabase-auth.mjs';
+
+const BASE = process.env.API || 'http://localhost:3013';
+const AUTH = process.env.SUPABASE_URL || 'http://localhost:9999';
+for (const u of [BASE, AUTH]) if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(u)) { console.error(`refusing: ${u} is not local`); process.exit(2); }
+
+const here = dirname(fileURLToPath(import.meta.url));
+// a fresh email domain per run, so the script can run again on the same database
+const RUN = Date.now().toString(36);
+const fixture = (name) => Buffer.from(readFileSync(join(here, '../src/modules/migration/fixtures', name), 'utf8').replaceAll('@nilgiri-demo.test', `@nilgiri-${RUN}.test`)).toString('base64');
+const FILES = [
+  { kind: 'employees', fileName: 'greythr-employees.csv', contentBase64: fixture('greythr-employees.csv') },
+  { kind: 'salary', fileName: 'greythr-salary.csv', contentBase64: fixture('greythr-salary.csv') },
+  { kind: 'leave', fileName: 'greythr-leave-balances.csv', contentBase64: fixture('greythr-leave-balances.csv') },
+];
+
+let failures = 0, passes = 0;
+const ok = (name, cond, extra) => { if (cond) { passes++; console.log(`  ✓ ${name}`); } else { failures++; console.log(`  ✗ ${name}`, extra !== undefined ? JSON.stringify(extra).slice(0, 600) : ''); } };
+async function call(method, path, token, body) {
+  const res = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  return { status: res.status, data: await res.json().catch(() => null) };
+}
+async function runImport(token, options) {
+  const results = [];
+  for (const phase of ['employees', 'links']) {
+    for (let start = 0, done = false; !done;) {
+      const r = await call('POST', '/migration/greythr/import', token, { files: FILES, options, phase, start, size: 4 });
+      if (r.status !== 200) throw new Error(`${phase} batch at ${start}: ${r.status} ${JSON.stringify(r.data)}`);
+      results.push(...r.data.results.map((x) => ({ ...x, phase })));
+      start = r.data.next; done = r.data.done;
+    }
+  }
+  return results;
+}
+
+// a brand-new company, as a new customer would have
+const email = `owner@nilgiri-${RUN}.test`;
+const s = await signUp(email, 'Owner12345');
+const prov = await call('POST', '/auth/provision', s.accessToken, { companyName: 'Nilgiri Demo Traders', firstName: 'Owner', lastName: 'Test' });
+ok('new company provisioned', prov.status === 201, prov.data);
+const A = (await signIn(email, 'Owner12345')).accessToken;
+
+// role guard: only Super Admin and HR Admin
+const payroll = (await signIn('payroll@jantahr.com', 'Demo@1234')).accessToken;
+const employee = (await signIn('employee@jantahr.com', 'Demo@1234')).accessToken;
+ok('Payroll Admin cannot preview', (await call('POST', '/migration/greythr/preview', payroll, { files: FILES })).status === 403);
+ok('Employee cannot import', (await call('POST', '/migration/greythr/import', employee, { files: FILES, phase: 'employees', start: 0, size: 5 })).status === 403);
+ok('no token -> 401', (await call('POST', '/migration/greythr/preview', null, { files: FILES })).status === 401);
+
+// dry-run
+const pre = await call('POST', '/migration/greythr/preview', A, { files: FILES });
+ok('preview 200', pre.status === 200, pre.data);
+const structureId = pre.data?.choices?.salaryStructures?.[0]?.id;
+ok('company has a salary structure to pick', !!structureId, pre.data?.choices);
+const options = { salaryStructureId: structureId };
+const dry = await call('POST', '/migration/greythr/preview', A, { files: FILES, options });
+const errs = [...(dry.data?.global ?? []), ...(dry.data?.employees ?? []).flatMap((e) => e.issues)].filter((i) => i.level === 'error');
+ok('dry-run: no errors on the sample', errs.length === 0, errs);
+ok('dry-run: 9 to create, 1 left skipped, 8 managers, 9 salaries, 27 balances', JSON.stringify(dry.data?.summary).includes('"create":9') && dry.data.summary.skipLeft === 1 && dry.data.summary.managers === 8 && dry.data.summary.salaries === 9 && dry.data.summary.leaveBalances === 27, dry.data?.summary);
+ok('dry-run answer carries no PAN or bank numbers', !JSON.stringify(dry.data).includes('ABCPR1234K') && !JSON.stringify(dry.data).includes('50100234567891'));
+ok('dry-run wrote nothing', (await call('GET', '/employees?limit=100', A)).data?.total === 1);
+
+// import
+const first = await runImport(A, options);
+const failed = first.filter((r) => r.status === 'failed');
+ok('import: no failed rows', failed.length === 0, failed);
+ok('import: 9 created', first.filter((r) => r.status === 'created').length === 9, first.map((r) => `${r.phase}:${r.employeeCode}:${r.status}`));
+const list = (await call('GET', '/employees?limit=100', A)).data;
+ok('10 people in the company (owner + 9)', list?.total === 10, list?.total);
+const by = Object.fromEntries((list?.items ?? []).map((e) => [e.employeeCode, e]));
+ok('resigned person not imported', !by.NDT009);
+ok('reporting lines: NDT004 -> NDT002, NDT005 -> NDT006, NDT008 -> NDT001', by.NDT004?.reportingManager?.employeeCode === 'NDT002' && by.NDT005?.reportingManager?.employeeCode === 'NDT006' && by.NDT008?.reportingManager?.employeeCode === 'NDT001', [by.NDT004?.reportingManager, by.NDT005?.reportingManager, by.NDT008?.reportingManager]);
+ok('departments and designations created', by.NDT007?.department?.name === 'Finance' && by.NDT007?.designation?.name === 'Accountant');
+ok('PAN readable by the admin (decrypted), PT state from location', by.NDT003?.panNumber === 'CDEPN3456M' && by.NDT003?.professionalTaxState === 'Karnataka' && by.NDT010?.professionalTaxState === 'Delhi', [by.NDT003?.panNumber, by.NDT003?.professionalTaxState]);
+ok('managers got the Manager role', by.NDT002?.user?.role === 'MANAGER' && by.NDT006?.user?.role === 'MANAGER' && by.NDT003?.user?.role === 'EMPLOYEE', [by.NDT002?.user, by.NDT003?.user]);
+const assignments = (await call('GET', '/payroll/assignments', A)).data ?? [];
+const priyaSal = assignments.filter((a) => a.employee?.employeeCode === 'NDT003');
+ok('salary assigned from 01-Apr-2026 with the old regime', priyaSal.length === 1 && Number(priyaSal[0].base) === 1200000 && priyaSal[0].fromDate.startsWith('2026-04-01') && priyaSal[0].taxRegime === 'OLD', priyaSal);
+const bal = (await call('GET', `/leave/balance?employeeId=${by.NDT003?.id}`, A)).data ?? [];
+const avail = (name) => bal.find((b) => b.leaveType === name)?.available;
+ok('opening balances: PL 12.5, CL 3, SL 8', avail('Privilege Leave') === 12.5 && avail('Casual Leave') === 3 && avail('Sick Leave') === 8, bal);
+
+// re-run: nothing new
+const second = await runImport(A, options);
+ok('re-run: nothing created, nothing failed', !second.some((r) => r.status === 'created' || r.status === 'failed'), second.filter((r) => r.status !== 'updated' && r.status !== 'linked'));
+ok('re-run: still 10 people', (await call('GET', '/employees?limit=100', A)).data?.total === 10);
+ok('re-run: still one salary assignment each', ((await call('GET', '/payroll/assignments', A)).data ?? []).length === assignments.length);
+const bal2 = (await call('GET', `/leave/balance?employeeId=${by.NDT003?.id}`, A)).data ?? [];
+ok('re-run: balances unchanged', JSON.stringify(bal2.map((b) => [b.leaveType, b.available])) === JSON.stringify(bal.map((b) => [b.leaveType, b.available])), bal2);
+ok('re-run: links phase reports no changes', second.filter((r) => r.phase === 'links').every((r) => r.messages.every((m) => m.startsWith('Salary'))), second.filter((r) => r.phase === 'links'));
+
+// tenancy: the same file in another company is refused, row by row
+const admin = (await signIn('admin@jantahr.com', 'Admin@123')).accessToken;
+const other = await call('POST', '/migration/greythr/preview', admin, { files: FILES });
+ok('another company sees these emails as taken', other.data?.summary?.create === 0 && other.data.employees.filter((e) => e.action !== 'skip').every((e) => e.issues.some((i) => /another JantaHR company/.test(i.message))), other.data?.summary);
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

@@ -3,7 +3,8 @@ import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 
-const SENSITIVE = /password|token|secret|aadhaar|pan|account|otp|mfa/i;
+// uploaded file contents (base64 spreadsheets, pasted CSV) never go into the audit trail either
+const SENSITIVE = /password|token|secret|aadhaar|pan|account|otp|mfa|base64|^csv$/i;
 const METHOD_ACTION: Record<string, string> = { POST: 'CREATE', PUT: 'UPDATE', PATCH: 'UPDATE', DELETE: 'DELETE' };
 
 /** Long strings are uploaded file contents (base64 spreadsheets, CSV): never copy them into the audit trail. */
