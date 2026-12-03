@@ -6,7 +6,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 const SENSITIVE = /password|token|secret|aadhaar|pan|account|otp|mfa/i;
 const METHOD_ACTION: Record<string, string> = { POST: 'CREATE', PUT: 'UPDATE', PATCH: 'UPDATE', DELETE: 'DELETE' };
 
-function redact(obj: unknown, depth = 0): unknown {
+/** Long strings are uploaded file contents (base64 spreadsheets, CSV): never copy them into the audit trail. */
+const MAX_LOGGED_STRING = 1000;
+
+export function redact(obj: unknown, depth = 0): unknown {
+  if (typeof obj === 'string' && obj.length > MAX_LOGGED_STRING) return `[${obj.length} characters]`;
   if (obj === null || typeof obj !== 'object' || depth > 3) return obj;
   if (Array.isArray(obj)) return obj.slice(0, 20).map((v) => redact(v, depth + 1));
   return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, SENSITIVE.test(k) ? '[REDACTED]' : redact(v, depth + 1)]));

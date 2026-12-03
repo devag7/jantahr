@@ -203,7 +203,11 @@ export class EmployeesService {
     return out;
   }
 
-  async create(actor: AuthUser, dto: CreateEmployeeDto) {
+  /**
+   * `opts.welcomeEmail: false` skips the temporary-password email (people sign in with Google or an email link, or HR sends
+   * a reset later); `opts.onboarding: false` skips the onboarding checklist. A migration of existing staff uses both.
+   */
+  async create(actor: AuthUser, dto: CreateEmployeeDto, opts: { welcomeEmail?: boolean; onboarding?: boolean } = {}) {
     this.assertCanAssignRole(actor, dto.role);
     await this.entitlements.assertSeats(actor.companyId);
     await this.validateRefs(actor.companyId, dto);
@@ -237,8 +241,8 @@ export class EmployeesService {
 
     // Post-create hooks must never fail employee creation
     await this.leave.onEmployeeJoined(employee.id).catch((e) => this.logger.warn(`leave allocation failed: ${e.message}`));
-    await this.onboarding.startFor(employee.id, actor.companyId).catch((e) => this.logger.warn(`onboarding start failed: ${e.message}`));
-    await this.mail.send(email, 'Welcome to JantaHR', `<p>Hi ${dto.firstName},</p><p>Your account has been created.</p><p>Login: ${email}<br/>Temporary password: <b>${tempPassword}</b></p><p>You will be asked to change it on first login.</p>`);
+    if (opts.onboarding !== false) await this.onboarding.startFor(employee.id, actor.companyId).catch((e) => this.logger.warn(`onboarding start failed: ${e.message}`));
+    if (opts.welcomeEmail !== false) await this.mail.send(email, 'Welcome to JantaHR', `<p>Hi ${dto.firstName},</p><p>Your account has been created.</p><p>Login: ${email}<br/>Temporary password: <b>${tempPassword}</b></p><p>You will be asked to change it on first login.</p>`);
 
     return { ...this.view(employee, actor), temporaryPassword: tempPassword };
   }

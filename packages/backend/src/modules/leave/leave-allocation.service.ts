@@ -168,6 +168,32 @@ export class LeaveAllocationService {
     return runExclusive(this.prisma, 'leave-yearly-rollover', () => this.rolloverYear(todayIST().getUTCFullYear()));
   }
 
+  /**
+   * Sets an employee's balance for a leave type in `year` to `balance` days (a migration's opening balance): the
+   * year's allocation is created or changed so that allocated minus used equals the balance, and the change is
+   * written to the ledger as OPENING_BALANCE. Running it again with the same balance changes nothing. Once leave
+   * has been taken in JantaHR the balance is left alone; HR adjusts it by hand.
+   */
+  async setOpeningBalance(companyId: string, employeeId: string, leaveTypeId: string, balance: number, year: number): Promise<{ status: 'created' | 'updated' | 'unchanged' | 'skipped'; reason?: string }> {
+    const lt = await this.prisma.leaveType.findFirstOrThrow({ where: { id: leaveTypeId, companyId } });
+    const { from, to } = this.yearBounds(year);
+    const allocs = await this.prisma.leaveAllocation.findMany({ where: { employeeId, leaveTypeId: lt.id, fromDate: from }, orderBy: { createdAt: 'asc' } });
+    const available = round2(allocs.reduce((n, a) => n + num(a.totalLeavesAllocated) - num(a.usedLeaves), 0));
+    if (available === round2(balance)) return { status: 'unchanged' };
+    if (allocs.some((a) => num(a.usedLeaves) > 0)) return { status: 'skipped', reason: `${lt.name}: leave already taken in JantaHR this year; adjust the balance by hand` };
+    if (allocs.length > 1) return { status: 'skipped', reason: `${lt.name}: more than one allocation this year; adjust the balance by hand` };
+    const delta = round2(balance - available);
+    return this.prisma.$transaction(async (tx) => {
+      if (allocs[0]) {
+        await tx.leaveAllocation.update({ where: { id: allocs[0].id }, data: { newLeavesAllocated: balance, carryForwardedLeaves: 0, totalLeavesAllocated: balance } });
+      } else {
+        await tx.leaveAllocation.create({ data: { employeeId, leaveTypeId: lt.id, companyId, fromDate: from, toDate: to, newLeavesAllocated: balance, totalLeavesAllocated: balance } });
+      }
+      await tx.leaveLedgerEntry.create({ data: { employeeId, leaveTypeId: lt.id, transactionType: 'OPENING_BALANCE', leaves: delta, fromDate: from, toDate: to } });
+      return { status: allocs[0] ? ('updated' as const) : ('created' as const) };
+    });
+  }
+
   /** Manual/one-off credit (e.g. comp-off, HR adjustment). */
   async manualAllocate(companyId: string, employeeId: string, leaveTypeId: string, days: number, fromDate: Date, toDate: Date, reason?: string) {
     const lt = await this.prisma.leaveType.findFirstOrThrow({ where: { id: leaveTypeId, companyId } });

@@ -9,8 +9,9 @@ export function toCsv(rows: Record<string, unknown>[], columns?: string[]): stri
   return [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n');
 }
 
-/** Minimal RFC-4180 CSV parser for bulk imports. */
-export function parseCsv(text: string): Record<string, string>[] {
+/** Minimal RFC-4180 CSV parser: every non-blank line as an array of cells (a leading BOM is dropped). */
+export function parseCsvRows(input: string): string[][] {
+  const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -39,6 +40,12 @@ export function parseCsv(text: string): Record<string, string>[] {
     row.push(cell);
     if (row.some((x) => x.trim() !== '')) rows.push(row);
   }
+  return rows;
+}
+
+/** CSV with a header row as objects keyed by the trimmed header, for bulk imports. */
+export function parseCsv(text: string): Record<string, string>[] {
+  const rows = parseCsvRows(text);
   if (!rows.length) return [];
   const header = rows[0].map((h) => h.trim());
   return rows.slice(1).map((r) => Object.fromEntries(header.map((h, i) => [h, (r[i] ?? '').trim()])));

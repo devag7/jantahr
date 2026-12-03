@@ -33,6 +33,7 @@ import { RecruitmentModule } from './modules/recruitment/recruitment.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ContactModule } from './modules/contact/contact.module';
+import { MigrationModule } from './modules/migration/migration.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { ContactModule } from './modules/contact/contact.module';
     BillingModule,
     JobsModule,
     ContactModule,
+    MigrationModule,
   ],
   controllers: [HealthController],
   providers: [
