@@ -482,7 +482,8 @@ ok('auditor can view overview', (await call('GET', '/privacy/overview', aud)).da
 ok('employee cannot view retention', (await call('GET', '/privacy/retention', emp)).status === 403);
 ok('applicant anonymise validates months', (await call('POST', '/privacy/applicants/anonymise', hr, { olderThanMonths: 1 })).status === 400);
 ok('applicant anonymise skips recent', (await call('POST', '/privacy/applicants/anonymise', hr, { olderThanMonths: 12 })).data?.anonymised === 0);
-ok('housekeeping: super admin only', (await call('POST', '/privacy/housekeeping/run', hr)).status === 403 && typeof (await call('POST', '/privacy/housekeeping/run', A)).data?.applicants === 'number');
+// the sweep covers every tenant, so a company's own Super Admin may not trigger it (platform operators only)
+ok('housekeeping: platform operators only', (await call('POST', '/privacy/housekeeping/run', hr)).status === 403 && (await call('POST', '/privacy/housekeeping/run', A)).status === 403);
 
 // breach register
 const br = await call('POST', '/privacy/breaches', hr, { title: 'Misdirected payslip email', description: 'A batch of payslips was emailed to the wrong distribution list.', severity: 'HIGH', affectedCount: 12, dataCategories: 'Name, salary' });
