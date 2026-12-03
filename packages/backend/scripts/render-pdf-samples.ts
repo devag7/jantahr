@@ -52,7 +52,7 @@ async function main() {
     })],
   ];
   const inv = (o: Partial<BillingInvoice>) => ({
-    id: 'x', companyId: 'c', number: 'JHR/2026-27/0042', plan: 'GROWTH', cycle: 'ANNUAL', seats: 48, buyerName: 'Sahyadri Softworks Private Limited',
+    id: 'x', companyId: 'c', number: 'JHR/2026-27/0042', plan: 'STANDARD', cycle: 'ANNUAL', seats: 48, buyerName: 'Sahyadri Softworks Private Limited',
     buyerGstin: '27AAACS1234K1Z5', buyerState: 'Maharashtra', taxablePaise: 4790400, igstPaise: 0, cgstPaise: 431136, sgstPaise: 431136, totalPaise: 5652672,
     provider: 'razorpay', providerPaymentId: 'pay_Q1w2E3r4T5y6U7', issuedAt: new Date('2026-12-03'), periodStart: new Date('2026-12-03'), periodEnd: new Date('2027-12-02'),
     createdAt: new Date(), ...o,

@@ -79,8 +79,8 @@ const PEOPLE: Seed[] = [
 function assertSeedTarget() {
   const url = process.env.DATABASE_URL || '';
   let host = '';
-  try { host = new URL(url).hostname; } catch { /* not a URL: let Prisma report it */ }
-  const local = !host || ['localhost', '127.0.0.1', '::1', '[::1]'].includes(host) || !host.includes('.');
+  try { host = new URL(url).hostname; } catch { host = '(unparseable DATABASE_URL)'; }
+  const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(host) || !host.includes('.');
   if (!local && process.env.ALLOW_REMOTE_SEED !== 'yes') {
     console.error(`Refusing to seed demo data into ${host}: it is not a local database. Set ALLOW_REMOTE_SEED=yes if you really mean it.`);
     process.exit(1);

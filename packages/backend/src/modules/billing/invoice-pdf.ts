@@ -1,6 +1,6 @@
 import { BillingInvoice } from '@prisma/client';
 import { PLANS, PlanKey } from './plans';
-import { amountInWords } from '../../common/utils/money';
+import { paiseInWords } from '../../common/utils/money';
 import { amountBox, createDoc, detailGrid, footer, header, longDate, money, note, table } from '../../common/pdf/layout';
 
 const rs = (paise: number) => money(paise / 100);
@@ -45,7 +45,7 @@ export function invoicePdf(inv: BillingInvoice, seller: Seller): Promise<Buffer>
     { label: 'Description', width: 0.52 }, { label: 'SAC', width: 0.14 }, { label: 'Employees', width: 0.14, align: 'right' }, { label: 'Amount (Rs.)', width: 0.2, align: 'right' },
   ], rows);
 
-  y = amountBox(doc, y, 'Amount paid', `Rs. ${rs(inv.totalPaise)}`, amountInWords(Math.round(inv.totalPaise / 100)));
+  y = amountBox(doc, y, 'Amount paid', `Rs. ${rs(inv.totalPaise)}`, paiseInWords(inv.totalPaise));
   const lines = [
     `Paid via ${inv.provider}${inv.providerPaymentId ? ` (payment ${inv.providerPaymentId})` : ''}.`,
     seller.gstin ? 'Tax payable on reverse charge: No.' : 'GST not charged: the supplier is not registered under GST.',
