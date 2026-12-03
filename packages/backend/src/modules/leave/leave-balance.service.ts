@@ -83,7 +83,8 @@ export class LeaveBalanceService {
   }
 
   /**
-   * Usage in a leave year changes what carries into the next one. Next year's allocation is created on 1 January, so a December
+   * Usage in a leave year changes what carries into the next one. Next year's allocation is created at the yearly rollover
+   * (1 January) or when a new joiner or policy is set up, so a December
    * leave approved, cancelled or encashed after that would leave the carried days wrong: recompute them from scratch here, in the
    * same transaction, and record the difference in the ledger. Days already taken next year are kept even if the balance goes negative.
    */
@@ -94,7 +95,10 @@ export class LeaveBalanceService {
     const next = await tx.leaveAllocation.findFirst({ where: { employeeId, leaveTypeId, fromDate: new Date(Date.UTC(year + 1, 0, 1)) } });
     if (!next) return;
     const cur = await tx.leaveAllocation.findFirst({ where: { employeeId, leaveTypeId, fromDate: new Date(Date.UTC(year, 0, 1)) } });
-    const balance = cur ? num(cur.totalLeavesAllocated) - num(cur.usedLeaves) : 0;
+    if (!cur) return; // nothing in JantaHR for this year to carry from: leave next year's figure as it was set
+    // an imported opening balance already includes whatever the old system carried: never add to it
+    if (await tx.leaveLedgerEntry.findFirst({ where: { employeeId, leaveTypeId, transactionType: 'OPENING_BALANCE', fromDate: next.fromDate } })) return;
+    const balance = num(cur.totalLeavesAllocated) - num(cur.usedLeaves);
     const cap = lt.maxCarryForwardDays === null ? Infinity : num(lt.maxCarryForwardDays);
     const carry = round2(Math.max(0, Math.min(balance, cap)));
     const delta = round2(carry - num(next.carryForwardedLeaves));

@@ -3,6 +3,7 @@ import { Transform, Type, TransformFnParams } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
+import { logoKind, logoProblem } from '../../../common/pdf/layout';
 
 const upper = ({ value }: TransformFnParams) => (typeof value === 'string' ? value.trim().toUpperCase() : value);
 
@@ -40,12 +41,7 @@ export class CompanyLogoDto {
 /** Largest logo accepted: plenty for a sharp print header, small enough to load into every PDF. */
 export const MAX_LOGO_BYTES = 512 * 1024;
 
-/** Checks the bytes, not just the declared type: PDFs can only draw PNG and JPEG. */
-export function logoKind(buf: Buffer): 'png' | 'jpeg' | null {
-  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
-  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
-  return null;
-}
+export { logoKind } from '../../../common/pdf/layout';
 
 @Injectable()
 export class CompanyService {
@@ -59,6 +55,8 @@ export class CompanyService {
     if (buf.length > MAX_LOGO_BYTES) throw new BadRequestException('The logo must be 512 KB or smaller');
     const kind = logoKind(buf);
     if (!kind || kind !== m[1]) throw new BadRequestException('That file is not a PNG or JPEG image');
+    const problem = logoProblem(buf);
+    if (problem) throw new BadRequestException(problem);
     const old = (await this.get(companyId)).logo;
     const key = await this.storage.saveDataUrl(`company-logos/${companyId}`, `data:image/${kind};base64,${m[2]}`);
     await this.prisma.company.update({ where: { id: companyId }, data: { logo: key } });

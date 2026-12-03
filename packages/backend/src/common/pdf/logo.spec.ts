@@ -2,8 +2,8 @@ import { deflateSync } from 'node:zlib';
 import { PdfService } from '../../modules/payroll/reports/pdf.service';
 import { CompanyService, logoKind } from '../../modules/core-hr/company/company.service';
 
-/** A real 2 x 2 PNG, built here so the test needs no fixture file. */
-function png(): Buffer {
+/** A real 2 x 2 PNG (RGB, or RGBA with `alpha`), built here so the test needs no fixture file. Options make broken ones. */
+function png(o: { alpha?: boolean; idat?: Buffer; size?: number; interlace?: boolean } = {}): Buffer {
   const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
   const crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
   const chunk = (type: string, data: Buffer) => {
@@ -12,9 +12,12 @@ function png(): Buffer {
     const sum = Buffer.alloc(4); sum.writeUInt32BE(crc(body));
     return Buffer.concat([len, body, sum]);
   };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(2, 0); ihdr.writeUInt32BE(2, 4); ihdr[8] = 8; ihdr[9] = 2;
-  const raw = Buffer.from([0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255]);
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  const side = o.size ?? 2;
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(side, 0); ihdr.writeUInt32BE(side, 4); ihdr[8] = 8; ihdr[9] = o.alpha ? 6 : 2; ihdr[12] = o.interlace ? 1 : 0;
+  const px = o.alpha ? 4 : 3;
+  const raw = Buffer.alloc((side * px + 1) * side, 0x80);
+  for (let r = 0; r < side; r++) raw[r * (side * px + 1)] = 0;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', o.idat ?? deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
 const slip = (logo: Buffer | null) => ({
@@ -32,6 +35,17 @@ describe('company logo on PDFs', () => {
     const out = (await pdf.payslip(slip(png()))).toString('latin1');
     expect(out.startsWith('%PDF')).toBe(true);
     expect(out).toMatch(/\/Subtype \/Image/);
+  });
+
+  it('draws a transparent (RGBA) PNG', async () => {
+    const out = (await pdf.payslip(slip(png({ alpha: true })))).toString('latin1');
+    expect(out).toMatch(/\/Subtype \/Image/);
+  });
+
+  it('a PNG with damaged image data is left out instead of failing the PDF later', async () => {
+    const out = (await pdf.payslip(slip(png({ idat: Buffer.from('garbage, not zlib data') })))).toString('latin1');
+    expect(out.startsWith('%PDF')).toBe(true);
+    expect(out).not.toMatch(/\/Subtype \/Image/);
   });
 
   it('a broken logo is left out and the payslip still renders', async () => {
@@ -69,6 +83,14 @@ describe('logo upload checks', () => {
   it('refuses a file whose bytes do not match the declared type', async () => {
     const { s } = svc();
     await expect(s.setLogo('c1', `data:image/png;base64,${Buffer.from('GIF89a....').toString('base64')}`)).rejects.toThrow(/not a PNG or JPEG/);
+  });
+
+  it('refuses damaged, interlaced and oversized PNGs', async () => {
+    const { s } = svc();
+    const up = (b: Buffer) => s.setLogo('c1', `data:image/png;base64,${b.toString('base64')}`);
+    await expect(up(png({ idat: Buffer.from('garbage') }))).rejects.toThrow(/damaged/);
+    await expect(up(png({ interlace: true }))).rejects.toThrow(/non-interlaced/);
+    await expect(up(png({ size: 30000, idat: deflateSync(Buffer.alloc(10)) }))).rejects.toThrow(/3000 pixels/);
   });
 
   it('refuses other image types and oversize files', async () => {

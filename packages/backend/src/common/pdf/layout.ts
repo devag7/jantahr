@@ -1,3 +1,4 @@
+import { inflateSync } from 'node:zlib';
 import PDFDocument = require('pdfkit');
 
 /**
@@ -18,6 +19,63 @@ export const MARGIN = 40;
 const FOOTER_SPACE = 56;
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** Largest logo side, in pixels: sharp in a 96 x 44 point header many times over, and cheap to embed in every PDF. */
+export const MAX_LOGO_SIDE = 3000;
+
+/** PNG or JPEG, judged by the file's bytes rather than its name or declared type. */
+export function logoKind(buf: Buffer): 'png' | 'jpeg' | null {
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
+  return null;
+}
+
+/**
+ * Why a logo cannot go on a PDF, or null when it can. pdfkit decodes PNG data only when the document is written, after any
+ * try/catch around `doc.image` has returned, so a damaged file would fail the whole PDF: check the size and decode it here first.
+ */
+export function logoProblem(buf: Buffer): string | null {
+  return logoInfo(buf).problem;
+}
+
+/** The logo's pixel size, or the reason it cannot be used. */
+export function logoInfo(buf: Buffer): { problem: string | null; width: number; height: number } {
+  const bad = (problem: string) => ({ problem, width: 0, height: 0 });
+  const kind = logoKind(buf);
+  if (!kind) return bad('That file is not a PNG or JPEG image');
+  let w = 0, h = 0;
+  if (kind === 'png') {
+    if (buf.length < 33 || buf.toString('latin1', 12, 16) !== 'IHDR') return bad('That PNG file is damaged');
+    w = buf.readUInt32BE(16); h = buf.readUInt32BE(20);
+    if (buf[28] !== 0) return bad('Save the logo as a non-interlaced PNG');
+    const idat: Buffer[] = [];
+    for (let i = 8; i + 8 <= buf.length;) {
+      const len = buf.readUInt32BE(i);
+      const type = buf.toString('latin1', i + 4, i + 8);
+      if (i + 12 + len > buf.length) return bad('That PNG file is damaged');
+      if (type === 'IDAT') idat.push(buf.subarray(i + 8, i + 8 + len));
+      if (type === 'IEND') break;
+      i += 12 + len;
+    }
+    if (w < 1 || h < 1 || w > MAX_LOGO_SIDE || h > MAX_LOGO_SIDE) return bad(`The logo must be at most ${MAX_LOGO_SIDE} pixels on each side`);
+    try { inflateSync(Buffer.concat(idat), { maxOutputLength: 4 * (w * 8 + 1) * h }); } catch { return bad('That PNG file is damaged'); }
+    return { problem: null, width: w, height: h };
+  }
+  // JPEG: find the frame header (SOFn) for the size; pdfkit embeds JPEG data as it is, without decoding it
+  for (let i = 2; i + 9 < buf.length;) {
+    if (buf[i] !== 0xff) return bad('That JPEG file is damaged');
+    const marker = buf[i + 1];
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { i += 2; continue; }
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      h = buf.readUInt16BE(i + 5); w = buf.readUInt16BE(i + 7);
+      if (w < 1 || h < 1 || w > MAX_LOGO_SIDE || h > MAX_LOGO_SIDE) return bad(`The logo must be at most ${MAX_LOGO_SIDE} pixels on each side`);
+      return { problem: null, width: w, height: h };
+    }
+    i += 2 + len;
+  }
+  return bad('That JPEG file is damaged');
+}
 
 export function createDoc(title: string, margin = MARGIN): { doc: Doc; done: Promise<Buffer> } {
   const doc = new PDFDocument({ size: 'A4', margin, bufferPages: true, info: { Title: title, Producer: 'JantaHR', Creator: 'JantaHR' } });
@@ -85,13 +143,15 @@ export function header(doc: Doc, h: HeaderInfo): number {
   const rightW = h.title ? 190 : 0;
   let tx = x;
   let logoBottom = top;
-  if (h.logo?.length) {
+  const logo = h.logo?.length ? logoInfo(h.logo) : null;
+  if (h.logo && logo && !logo.problem) {
     try {
       // fit inside a 96 x 44 box, so wide wordmarks and square marks both read at a sensible size
-      doc.image(h.logo, x, top, { fit: [96, 44] });
-      tx = x + 108;
-      logoBottom = top + 44;
-    } catch { /* not an image pdfkit can draw: leave it out */ }
+      const scale = Math.min(96 / logo.width, 44 / logo.height);
+      doc.image(h.logo, x, top, { width: logo.width * scale, height: logo.height * scale });
+      tx = x + logo.width * scale + 12;
+      logoBottom = top + logo.height * scale;
+    } catch { /* pdfkit could not read it after all: leave it out */ }
   }
   const leftW = W - rightW - 16 - (tx - x);
 
