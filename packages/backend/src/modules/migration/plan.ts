@@ -78,6 +78,7 @@ export interface Plan {
 }
 
 const lc = (s: string) => s.trim().toLowerCase();
+const labelled = <T>(label: string, p: Parsed<T>): Parsed<T> => (p.error ? { error: `${label}: ${p.error}` } : p);
 const err = (field: string | undefined, message: string): Issue => ({ level: 'error', field, message });
 const warn = (field: string | undefined, message: string): Issue => ({ level: 'warning', field, message });
 
@@ -184,10 +185,10 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
     } else issues.push(err('email', 'No email: JantaHR needs one per person to create their sign-in'));
 
     // dates
-    take('dateOfJoining', parseDate(v('dateOfJoining')));
+    take('dateOfJoining', labelled('Date of joining', parseDate(v('dateOfJoining'))));
     if (!data.dateOfJoining && !issues.some((i) => i.field === 'dateOfJoining')) issues.push(err('dateOfJoining', 'Date of joining is empty'));
-    take('dateOfBirth', parseDate(v('dateOfBirth')));
-    take('dateOfConfirmation', parseDate(v('dateOfConfirmation')), 'warning');
+    take('dateOfBirth', labelled('Date of birth', parseDate(v('dateOfBirth'))));
+    take('dateOfConfirmation', labelled('Confirmation date', parseDate(v('dateOfConfirmation'))), 'warning');
     if (data.dateOfBirth && data.dateOfJoining && data.dateOfBirth >= data.dateOfJoining) issues.push(err('dateOfBirth', `Date of birth ${data.dateOfBirth} is not before the joining date ${data.dateOfJoining}`));
     if (data.dateOfBirth && data.dateOfBirth > `${Number(ctx.today.slice(0, 4)) - 14}${ctx.today.slice(4)}`) issues.push(err('dateOfBirth', `Date of birth ${data.dateOfBirth} makes this person younger than 14`));
     if (data.dateOfJoining && data.dateOfJoining > ctx.today) issues.push(warn('dateOfJoining', `Joins in the future (${data.dateOfJoining})`));
