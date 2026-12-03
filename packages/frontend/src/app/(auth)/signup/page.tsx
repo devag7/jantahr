@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Field, FormGrid } from '@/components/common/field';
 import { AuthHeading, FormError, PASSWORD_HINT, PasswordInput, SubmitButton, validPassword } from '@/components/auth/auth-form';
+import { FinishWorkspace } from '@/components/auth/finish-workspace';
+import { GoogleSignIn } from '@/components/auth/supabase-sign-in';
+import { useAuth } from '@/hooks/auth/use-auth';
 import { useSignup } from '@/hooks/auth/use-login';
 import { useStates } from '@/hooks/org/use-org';
 import { errorMessage } from '@/lib/api/client';
@@ -18,6 +21,7 @@ import { trackConversion } from '@/components/analytics/site-analytics';
 export default function SignupPage() {
   const router = useRouter();
   const signup = useSignup();
+  const { status } = useAuth();
   const states = useStates();
   const [f, setF] = React.useState({ companyName: '', state: 'Maharashtra', firstName: '', lastName: '', email: '', password: '' });
   const [error, setError] = React.useState<string | null>(null);
@@ -51,9 +55,13 @@ export default function SignupPage() {
     );
   }
 
+  // signed in with Google but no JantaHR account yet: name the company to finish
+  if (status === 'no-account') return <FinishWorkspace />;
+
   return (
     <>
       <AuthHeading title="Create your workspace" subtitle="Set up your company: leave types, salary structure and holidays are pre-configured for India." />
+      <GoogleSignIn signup divider="or sign up with email" />
       <form onSubmit={submit} className="space-y-4">
         <FormError message={error} />
         <Field label="Company name" htmlFor="company" required><Input id="company" required value={f.companyName} onChange={set('companyName')} /></Field>

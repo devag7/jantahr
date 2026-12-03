@@ -7,7 +7,7 @@ import { TotpStep } from '@/components/auth/totp-step';
 import { Spinner } from '@/components/common/states';
 import { errorMessage } from '@/lib/api/client';
 import { ROUTES } from '@/lib/constants';
-import { authService, EMAIL_LINK_TYPES, type EmailLinkType } from '@/services/auth/auth.service';
+import { authService, EMAIL_LINK_TYPES, signupIntent, type EmailLinkType } from '@/services/auth/auth.service';
 import { useAuthStore } from '@/stores/auth/auth-store';
 
 /**
@@ -17,6 +17,9 @@ import { useAuthStore } from '@/stores/auth/auth-store';
  * `next` (the password reset form) or resolves the JantaHR account like a normal sign-in (creating the workspace a
  * new owner started before confirming their email).
  */
+/** The sign-up page to return to from Google, with the plan the person came for; null when they started elsewhere. */
+const signupPath = (intent: ReturnType<typeof signupIntent.take>) => (intent ? (intent.plan ? `/signup?plan=${intent.plan}` : '/signup') : null);
+
 export default function AuthCallbackPage() {
   const router = useRouter();
   const bootstrap = useAuthStore((s) => s.bootstrap);
@@ -35,7 +38,8 @@ export default function AuthCallbackPage() {
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     // Google answers #error=access_denied when the person backs out of its account chooser: back to sign in, no error
     if (hash.get('error') && hash.get('state')) {
-      if (hash.get('error') === 'access_denied') router.replace(ROUTES.LOGIN);
+      // back out of Google: return to the page the person started on
+      if (hash.get('error') === 'access_denied') router.replace(signupPath(signupIntent.take()) ?? ROUTES.LOGIN);
       else setError(`Google sign-in did not complete (${hash.get('error')}). Please try again.`);
       return;
     }
@@ -69,13 +73,17 @@ export default function AuthCallbackPage() {
       if (next === '/reset-password' || type === 'recovery' || hash.get('type') === 'recovery') { router.replace('/reset-password'); return; }
       await bootstrap();
       setReady(true);
-    })().catch((e) => setError(errorMessage(e)));
+    })().catch((e) => { signupIntent.clear(); setError(errorMessage(e)); });
   }, [bootstrap, router]);
 
   React.useEffect(() => {
     if (!ready) return;
+    // read (and clear) the sign-up flag on every exit, so it never outlives this round trip
+    const intent = signupIntent.take();
     if (status === 'authenticated' && user) router.replace(user.mustChangePassword ? ROUTES.CHANGE_PASSWORD : ROUTES.DASHBOARD);
-    else if (status === 'no-account' || status === 'anonymous') router.replace(ROUTES.LOGIN);
+    // a Google account with no JantaHR account that started on /signup goes back there to name its company
+    else if (status === 'no-account') router.replace(signupPath(intent) ?? ROUTES.LOGIN);
+    else if (status === 'anonymous') router.replace(ROUTES.LOGIN);
   }, [ready, status, user, router]);
 
   if (otherBrowser) {
