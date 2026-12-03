@@ -65,9 +65,9 @@ export const PLANS: Record<PlanKey, PlanDef> = {
     highlights: ['Everything in Standard', 'Performance and appraisals', 'Recruitment and careers page', 'Analytics and custom reports', 'AI policy answers and biometric devices'],
   },
   ENTERPRISE: {
-    key: 'ENTERPRISE', name: 'Enterprise', summary: 'Dedicated database, SLA and assisted rollout.',
+    key: 'ENTERPRISE', name: 'Enterprise', summary: 'Dedicated database and assisted rollout.',
     pricePaise: null, maxEmployees: null, minSeats: 250, features: PROFESSIONAL_FEATURES,
-    highlights: ['Everything in Professional', 'Dedicated Supabase project in India', '99.9% uptime SLA', 'Assisted payroll migration'],
+    highlights: ['Everything in Professional', 'Dedicated Supabase project in India', 'Assisted payroll migration'],
   },
 };
 

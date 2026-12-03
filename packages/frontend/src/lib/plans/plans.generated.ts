@@ -98,7 +98,7 @@ export const PLANS: PlanDef[] = [
   {
     "key": "ENTERPRISE",
     "name": "Enterprise",
-    "summary": "Dedicated database, SLA and assisted rollout.",
+    "summary": "Dedicated database and assisted rollout.",
     "pricePaise": null,
     "maxEmployees": null,
     "minSeats": 250,
@@ -123,7 +123,6 @@ export const PLANS: PlanDef[] = [
     "highlights": [
       "Everything in Professional",
       "Dedicated Supabase project in India",
-      "99.9% uptime SLA",
       "Assisted payroll migration"
     ]
   }
