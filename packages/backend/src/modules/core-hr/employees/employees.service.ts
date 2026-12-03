@@ -224,7 +224,9 @@ export class EmployeesService {
     const authId = await this.identity.createUser(email, tempPassword);
     const employee = await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { authId, email, role: role || Role.EMPLOYEE, companyId: actor.companyId, mustChangePassword: true },
+        // with no welcome email nobody knows the random password: forcing a change would strand people who sign in
+        // with Google or an email link (the change form asks for the current password)
+        data: { authId, email, role: role || Role.EMPLOYEE, companyId: actor.companyId, mustChangePassword: opts.welcomeEmail !== false || !!dto.password },
       });
       return tx.employee.create({
         data: this.encryptPii({

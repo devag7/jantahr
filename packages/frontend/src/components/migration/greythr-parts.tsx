@@ -13,7 +13,8 @@ export const FILE_SLOTS: { kind: MigrationFileKind; title: string; hint: string;
   { kind: 'leave', title: 'Leave balances', hint: 'Optional. Leave Transaction or Leave Balance report: one row per leave type (Leave Type + Closing Balance) or one column per leave type (PL, CL, SL).' },
 ];
 
-const MAX_BYTES = 3_500_000;
+/** The API takes JSON up to 6 MB and files travel base64 (a third bigger): 1.2 MB each keeps three files well under it. */
+const MAX_BYTES = 1_200_000;
 
 /** A file as base64, for the JSON API (the server reads .xlsx and .csv). */
 export function readAsBase64(file: File): Promise<string> {
@@ -53,7 +54,7 @@ export function FileSlot({ slot, file, onPick, onClear }: { slot: (typeof FILE_S
 }
 
 export function tooBig(f: File) {
-  return f.size > MAX_BYTES ? `${f.name} is ${(f.size / 1e6).toFixed(1)} MB; split it into files under 3.5 MB` : null;
+  return f.size > MAX_BYTES ? `${f.name} is ${(f.size / 1e6).toFixed(1)} MB; the limit is 1.2 MB. Remove columns JantaHR does not use, or split the people into two files and import them one after the other.` : null;
 }
 
 /** One select per JantaHR field: which column of the file holds it. */

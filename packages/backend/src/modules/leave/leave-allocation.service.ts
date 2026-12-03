@@ -171,8 +171,10 @@ export class LeaveAllocationService {
   /**
    * Sets an employee's balance for a leave type in `year` to `balance` days (a migration's opening balance): the
    * year's allocation is created or changed so that allocated minus used equals the balance, and the change is
-   * written to the ledger as OPENING_BALANCE. Running it again with the same balance changes nothing. Once leave
-   * has been taken in JantaHR the balance is left alone; HR adjusts it by hand.
+   * written to the ledger as OPENING_BALANCE. Safe to repeat:
+   * - the same balance again changes nothing;
+   * - once anything else has happened to the balance since it was set (a monthly accrual, leave taken, a new
+   *   leave year), it is left alone, so re-running an old export never undoes real activity. HR adjusts by hand.
    */
   async setOpeningBalance(companyId: string, employeeId: string, leaveTypeId: string, balance: number, year: number): Promise<{ status: 'created' | 'updated' | 'unchanged' | 'skipped'; reason?: string }> {
     const lt = await this.prisma.leaveType.findFirstOrThrow({ where: { id: leaveTypeId, companyId } });
@@ -180,6 +182,12 @@ export class LeaveAllocationService {
     const allocs = await this.prisma.leaveAllocation.findMany({ where: { employeeId, leaveTypeId: lt.id, fromDate: from }, orderBy: { createdAt: 'asc' } });
     const available = round2(allocs.reduce((n, a) => n + num(a.totalLeavesAllocated) - num(a.usedLeaves), 0));
     if (available === round2(balance)) return { status: 'unchanged' };
+    const opening = await this.prisma.leaveLedgerEntry.findFirst({ where: { employeeId, leaveTypeId: lt.id, transactionType: 'OPENING_BALANCE' }, orderBy: { createdAt: 'desc' } });
+    if (opening) {
+      if (opening.fromDate && opening.fromDate.getTime() !== from.getTime()) return { status: 'skipped', reason: `${lt.name}: the opening balance was set for ${opening.fromDate.getUTCFullYear()}; adjust ${year} by hand` };
+      const since = await this.prisma.leaveLedgerEntry.count({ where: { employeeId, leaveTypeId: lt.id, transactionType: { not: 'OPENING_BALANCE' }, createdAt: { gt: opening.createdAt } } });
+      if (since) return { status: 'skipped', reason: `${lt.name}: the balance has changed since the opening balance was set (accrual or leave); adjust it by hand` };
+    }
     if (allocs.some((a) => num(a.usedLeaves) > 0)) return { status: 'skipped', reason: `${lt.name}: leave already taken in JantaHR this year; adjust the balance by hand` };
     if (allocs.length > 1) return { status: 'skipped', reason: `${lt.name}: more than one allocation this year; adjust the balance by hand` };
     const delta = round2(balance - available);

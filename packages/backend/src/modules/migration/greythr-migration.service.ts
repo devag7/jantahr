@@ -169,7 +169,7 @@ export class GreythrMigrationService {
             const mgr = await this.prisma.employee.findUniqueOrThrow({ where: { id: e.manager.existingId }, select: { userId: true, employeeCode: true } });
             const account = await this.prisma.user.findUniqueOrThrow({ where: { id: mgr.userId }, select: { role: true } });
             if (account.role === Role.EMPLOYEE) {
-              await this.prisma.user.update({ where: { id: mgr.userId }, data: { role: Role.MANAGER } });
+              await this.employees.update(actor, e.manager.existingId, plainToInstance(UpdateEmployeeDto, { role: Role.MANAGER }));
               r.messages.push(`${mgr.employeeCode} now has the Manager role`);
             }
           } catch (err) { fail('Reporting manager', err); }
@@ -178,8 +178,12 @@ export class GreythrMigrationService {
 
       if (e.salary && dto.options?.salaryStructureId) {
         try {
-          await this.salary.assign(actor, { employeeId: e.existingId, salaryStructureId: dto.options.salaryStructureId, fromDate: e.salary.fromDate, base: e.salary.ctc, taxRegime: e.salary.taxRegime });
-          r.messages.push(`Salary ₹${e.salary.ctc.toLocaleString('en-IN')} a year from ${e.salary.fromDate}`);
+          // the same pay already in place: nothing to do (keeps re-runs in a later month from adding a revision,
+          // and from tripping over an approved payroll)
+          const latest = await this.prisma.salaryStructureAssignment.findFirst({ where: { employeeId: e.existingId }, orderBy: { fromDate: 'desc' } });
+          const same = latest && latest.salaryStructureId === dto.options.salaryStructureId && Number(latest.base) === e.salary.ctc && (!e.salary.taxRegime || latest.taxRegime === e.salary.taxRegime);
+          if (!same) await this.salary.assign(actor, { employeeId: e.existingId, salaryStructureId: dto.options.salaryStructureId, fromDate: e.salary.fromDate, base: e.salary.ctc, taxRegime: e.salary.taxRegime });
+          if (!same) r.messages.push(`Salary ₹${e.salary.ctc.toLocaleString('en-IN')} a year from ${e.salary.fromDate}`);
         } catch (err) { fail('Salary', err); }
       }
 

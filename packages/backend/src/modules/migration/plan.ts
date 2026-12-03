@@ -1,8 +1,8 @@
 import { Gender, MaritalStatus, TaxRegime } from '@prisma/client';
 import { ColumnMap, FIELDS, FileKind, findHeaderRow, mapColumns, normaliseHeader } from './columns';
 import {
-  hasLeft, nameKey, parseAadhaar, parseBankAccount, parseDate, parseDays, parseEmail, parseEsi, parseGender, parseIfsc, parseManagerRef, parseMarital,
-  parseMoney, parsePan, parsePhone, parseRegime, parseState, parseUan, Parsed, splitName, stateFromLocation,
+  fromExponent, hasLeft, nameKey, parseAadhaar, parseBankAccount, parseDate, parseDays, parseEmail, parseEsi, parseGender, parseIfsc, parseManagerRef, parseMarital,
+  parseMoney, parsePan, parsePhone, parseRegime, parseState, parseUan, Parsed, scientific, splitName, stateFromLocation,
 } from './normalise';
 
 /**
@@ -78,6 +78,8 @@ export interface Plan {
 }
 
 const lc = (s: string) => s.trim().toLowerCase();
+/** Employee numbers as typed, or as a number cell gives them ("1001.0", "1.001E3" when exact). */
+const cleanCode = (s: string) => (scientific(s) ? fromExponent(s).value ?? s : s).trim().replace(/\.0+$/, '');
 const labelled = <T>(label: string, p: Parsed<T>): Parsed<T> => (p.error ? { error: `${label}: ${p.error}` } : p);
 const err = (field: string | undefined, message: string): Issue => ({ level: 'error', field, message });
 const warn = (field: string | undefined, message: string): Issue => ({ level: 'warning', field, message });
@@ -160,9 +162,13 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
       else if (p.value !== undefined && p.value !== '') (data as Record<string, unknown>)[field] = p.value;
     };
 
-    const code = v('employeeCode');
+    let code = v('employeeCode');
     if (!code) issues.push(err('employeeCode', 'Employee number is empty'));
-    else if (/^\d+(\.\d+)?e\+?\d+$/i.test(code)) issues.push(err('employeeCode', `Employee number "${code}" was turned into a rounded number by Excel`));
+    else if (scientific(code)) {
+      const x = fromExponent(code);
+      if (x.value) code = x.value;
+      else issues.push(err('employeeCode', `Employee number "${code}" was turned into a rounded number by Excel`));
+    }
     data.employeeCode = code.replace(/\.0+$/, '');
 
     // names
@@ -290,7 +296,7 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
     else if (!s.mapping.ctc && !s.mapping.ctcMonthly) global.push(err('ctc', `${salarySheet.fileName}: no CTC column found. Pick "Annual CTC" or "Monthly CTC" in the column mapping.`));
     else {
       for (const { row, cells } of s.body) {
-        const code = lc(s.get(cells, 'employeeCode').replace(/\.0+$/, ''));
+        const code = lc(cleanCode(s.get(cells, 'employeeCode')));
         if (!code) continue;
         const issues: Issue[] = [];
         const a = parseMoney(s.get(cells, 'ctc'));
@@ -341,7 +347,7 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
       // one row per person per leave type
       if (!s.mapping.balance) global.push(err('balance', `${leaveSheet.fileName}: no balance column found. Pick "Closing balance" in the column mapping.`));
       else for (const { row, cells } of s.body) {
-        const code = lc(s.get(cells, 'employeeCode').replace(/\.0+$/, ''));
+        const code = lc(cleanCode(s.get(cells, 'employeeCode')));
         const label = s.get(cells, 'leaveType');
         if (!code || !label) continue;
         register(label);
@@ -357,7 +363,7 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
       }
       if (!leaveColumns.length) global.push(err(undefined, `${leaveSheet.fileName}: no leave balance columns found. Use one row per leave type ("Leave Type" + "Closing Balance") or one column per leave type.`));
       for (const { row, cells } of s.body) {
-        const code = lc(s.get(cells, 'employeeCode').replace(/\.0+$/, ''));
+        const code = lc(cleanCode(s.get(cells, 'employeeCode')));
         if (!code) continue;
         for (const c of leaveColumns) addBalance(code, c.source, (cells[s.headers.indexOf(c.source)] ?? '').trim(), row);
       }

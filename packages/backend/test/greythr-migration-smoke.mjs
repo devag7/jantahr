@@ -53,6 +53,8 @@ const employee = (await signIn('employee@jantahr.com', 'Demo@1234')).accessToken
 ok('Payroll Admin cannot preview', (await call('POST', '/migration/greythr/preview', payroll, { files: FILES })).status === 403);
 ok('Employee cannot import', (await call('POST', '/migration/greythr/import', employee, { files: FILES, phase: 'employees', start: 0, size: 5 })).status === 403);
 ok('no token -> 401', (await call('POST', '/migration/greythr/preview', null, { files: FILES })).status === 401);
+const hrAdmin = (await signIn('hr@jantahr.com', 'Demo@1234')).accessToken;
+ok('HR Admin may preview (in their own company)', (await call('POST', '/migration/greythr/preview', hrAdmin, { files: FILES })).status === 200);
 
 // dry-run
 const pre = await call('POST', '/migration/greythr/preview', A, { files: FILES });
@@ -60,6 +62,13 @@ ok('preview 200', pre.status === 200, pre.data);
 const structureId = pre.data?.choices?.salaryStructures?.[0]?.id;
 ok('company has a salary structure to pick', !!structureId, pre.data?.choices);
 const options = { salaryStructureId: structureId };
+
+// the "fix" step: a column mapping correction and a leave-type override travel through the API
+const casual = pre.data?.choices?.leaveTypes?.find((t) => t.name === 'Casual Leave')?.id;
+const fixedFiles = FILES.map((f) => (f.kind === 'employees' ? { ...f, mapping: { phone: '', location: '' } } : f));
+const fixed = await call('POST', '/migration/greythr/preview', A, { files: fixedFiles, options: { ...options, leaveTypeMap: { CL: '', SL: casual } } });
+ok('mapping override: mobile and location columns dropped', fixed.data?.files?.[0]?.mapping?.phone === undefined && fixed.data.files[0].unmapped.includes('Mobile') && fixed.data.employees.every((e) => !/taken from location/.test(e.issues.map((i) => i.message).join())), fixed.data?.files?.[0]?.mapping);
+ok('leave override: CL ignored, SL sent to Casual Leave', fixed.data?.summary?.leaveBalances === 18 && fixed.data.employees.find((e) => e.employeeCode === 'NDT003')?.leave.some((l) => l.leaveType === 'Casual Leave' && l.balance === 8), fixed.data?.employees?.find((e) => e.employeeCode === 'NDT003')?.leave);
 const dry = await call('POST', '/migration/greythr/preview', A, { files: FILES, options });
 const errs = [...(dry.data?.global ?? []), ...(dry.data?.employees ?? []).flatMap((e) => e.issues)].filter((i) => i.level === 'error');
 ok('dry-run: no errors on the sample', errs.length === 0, errs);
@@ -87,14 +96,20 @@ const bal = (await call('GET', `/leave/balance?employeeId=${by.NDT003?.id}`, A))
 const avail = (name) => bal.find((b) => b.leaveType === name)?.available;
 ok('opening balances: PL 12.5, CL 3, SL 8', avail('Privilege Leave') === 12.5 && avail('Casual Leave') === 3 && avail('Sick Leave') === 8, bal);
 
-// re-run: nothing new
+// later, something happens to a balance in JantaHR (here an HR adjustment of one day of Casual Leave)
+const casualAdj = await call('POST', '/leave/allocations', A, { employeeId: by.NDT003?.id, leaveTypeId: casual, days: 1, fromDate: `${new Date().getFullYear()}-01-01`, toDate: `${new Date().getFullYear()}-12-31`, reason: 'adjustment after import' });
+ok('HR adjusts a balance after the import', casualAdj.status === 201, casualAdj.data);
+
+// re-run: nothing new, and the later adjustment survives
 const second = await runImport(A, options);
 ok('re-run: nothing created, nothing failed', !second.some((r) => r.status === 'created' || r.status === 'failed'), second.filter((r) => r.status !== 'updated' && r.status !== 'linked'));
 ok('re-run: still 10 people', (await call('GET', '/employees?limit=100', A)).data?.total === 10);
 ok('re-run: still one salary assignment each', ((await call('GET', '/payroll/assignments', A)).data ?? []).length === assignments.length);
 const bal2 = (await call('GET', `/leave/balance?employeeId=${by.NDT003?.id}`, A)).data ?? [];
-ok('re-run: balances unchanged', JSON.stringify(bal2.map((b) => [b.leaveType, b.available])) === JSON.stringify(bal.map((b) => [b.leaveType, b.available])), bal2);
-ok('re-run: links phase reports no changes', second.filter((r) => r.phase === 'links').every((r) => r.messages.every((m) => m.startsWith('Salary'))), second.filter((r) => r.phase === 'links'));
+const avail2 = (name) => bal2.find((b) => b.leaveType === name)?.available;
+ok('re-run: PL and SL unchanged, the later Casual Leave adjustment kept (3 + 1)', avail2('Privilege Leave') === 12.5 && avail2('Sick Leave') === 8 && avail2('Casual Leave') === 4, bal2);
+const links2 = second.filter((r) => r.phase === 'links');
+ok('re-run: links phase changes nothing; NDT003 Casual Leave says to adjust by hand', links2.filter((r) => r.employeeCode !== 'NDT003').every((r) => r.messages.length === 0) && links2.find((r) => r.employeeCode === 'NDT003')?.messages.join() .includes('adjust it by hand'), links2);
 
 // tenancy: the same file in another company is refused, row by row
 const admin = (await signIn('admin@jantahr.com', 'Admin@123')).accessToken;

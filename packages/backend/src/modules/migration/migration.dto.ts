@@ -5,7 +5,7 @@ export class SheetFileDto {
   @IsIn(['employees', 'salary', 'leave']) kind: 'employees' | 'salary' | 'leave';
   @IsString() @MaxLength(200) fileName: string;
   /** The file's bytes, base64 encoded (.xlsx or .csv). */
-  @IsString() @MaxLength(5_000_000) contentBase64: string;
+  @IsString() @MaxLength(1_700_000) contentBase64: string; // 1.2 MB file; three fit in the 6 MB JSON limit
   /** Column mapping corrections: JantaHR field -> header in this file ('' = do not use the field). */
   @IsOptional() @IsObject() mapping?: Record<string, string>;
 }

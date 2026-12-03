@@ -100,10 +100,12 @@ const aliasIndex = (kind: FileKind) => {
  * greytHR reports can carry a company name and report title above the real header.
  */
 export function findHeaderRow(rows: string[][], kind: FileKind): number {
-  const idx = aliasIndex(kind);
+  // salary and leave files also carry employee columns (name, department); a leave file's own columns are leave codes
+  const idx = new Map([...aliasIndex('employees'), ...aliasIndex(kind)]);
+  const known = (c: string) => idx.has(normaliseHeader(c)) || (kind === 'leave' && /^([a-z]{1,3}l|lop|lwp)( balance| closing balance)?$|\bleave\b/.test(normaliseHeader(c)));
   const need = kind === 'employees' ? 3 : 2;
   for (let i = 0; i < Math.min(rows.length, 15); i++) {
-    if (rows[i].filter((c) => idx.has(normaliseHeader(c))).length >= need) return i;
+    if (rows[i].filter((c) => c.trim() && known(c)).length >= need) return i;
   }
   return 0;
 }

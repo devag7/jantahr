@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { deflateRawSync } from 'zlib';
 import { findHeaderRow, mapColumns, normaliseHeader } from './columns';
-import { parseDate, parseEsi, parseIfsc, parseManagerRef, parsePan, parsePhone, parseState, parseUan, splitName, stateFromLocation } from './normalise';
+import { fromExponent, parseAadhaar, parseBankAccount, parseDate, parseEsi, parseIfsc, parseManagerRef, parsePan, parsePhone, parseState, parseUan, splitName, stateFromLocation } from './normalise';
 import { buildPlan, PlanContext, resolveLeaveType, SheetInput } from './plan';
 import { readSpreadsheet } from './spreadsheet';
 
@@ -97,6 +97,20 @@ describe('value parsers', () => {
     expect(parseEsi('1234567890').value).toBe('1234567890');
     expect(parseUan('NA').value).toBeUndefined();
   });
+  it('expands exact exponent-form integers and refuses rounded ones', () => {
+    expect(fromExponent('1.00200300401E11')).toEqual({ value: '100200300401' });
+    expect(fromExponent('1.002E+11')).toEqual({ rounded: true });
+    expect(parseUan('1.00200300401E+11').value).toBe('100200300401');
+    expect(parsePhone('9.876500001E9').value).toBe('9876500001');
+  });
+  it('never echoes a full ID number in a message', () => {
+    const a = parseAadhaar('2345 6789 01');
+    expect(a.error).toMatch(/12 digits/);
+    expect(a.error).not.toContain('2345');
+    expect(parseBankAccount('5.01002E+13').error).not.toContain('5.01002');
+    expect(parsePan('ABCPR12345').error).toContain('2345');
+    expect(parsePan('ABCPR12345').error).not.toContain('ABCPR');
+  });
   it('cleans phone numbers, states, names and manager references', () => {
     expect(parsePhone('+91 98765 00002').value).toBe('9876500002');
     expect(parsePhone('09876500002').value).toBe('9876500002');
@@ -124,6 +138,10 @@ describe('column mapping', () => {
     expect(h).toBe(2);
     const map = mapColumns(rows[h], 'employees');
     expect(map).toMatchObject({ employeeCode: 'Employee Number', fullName: 'Employee Name', dateOfJoining: 'Joined On', email: 'Email', panNumber: 'PAN', uanNumber: 'UAN', esicNumber: 'ESI Number', bankAccountNumber: 'Bank Account No', ifscCode: 'IFSC Code', reportingManager: 'Reporting Manager', location: 'Location' });
+  });
+  it('finds a leave file header under title rows', () => {
+    const rows = readSpreadsheet('l.csv', Buffer.from('Leave Balance As On A Day,,,\nAs on 01-Dec-2026,,,\nEmployee No,Employee Name,PL,CL\nE1,Asha Rao,4,2\n'));
+    expect(findHeaderRow(rows, 'leave')).toBe(2);
   });
   it('maps the usual variants and honours corrections', () => {
     const map = mapColumns(['Emp Code', 'DOJ', 'Official Email ID', 'Aadhar No', 'Reports To', 'Remarks'], 'employees', { email: '', phone: 'Remarks' });

@@ -61,21 +61,39 @@ export function parseDate(raw: string): Parsed<string> {
   return { error: `"${raw}" is not a date JantaHR can read; use DD-MMM-YYYY, for example 15-Mar-2021` };
 }
 
-/** Excel shows long numbers as 1.23457E+11 and the digits after the 15th are lost for good. */
-const scientific = (s: string) => /^\d+(\.\d+)?e\+?\d+$/i.test(s.trim());
+/**
+ * Long numbers written in exponent form. Some tools store exact integers that way (1.00200300401E11 is exactly
+ * 100200300401) and those are expanded; Excel's display form (1.002E+11) has lost digits for good, so it is refused.
+ */
+export function fromExponent(s: string): { value?: string; rounded?: boolean } {
+  const m = s.trim().match(/^(\d+)(?:\.(\d+))?e\+?(\d+)$/i);
+  if (!m) return {};
+  const mantissa = m[1] + (m[2] ?? '');
+  const digits = m[1].length + Number(m[3]);
+  if (mantissa.replace(/0+$/, '').length > digits || mantissa.length < digits || digits > 20) return { rounded: true };
+  return { value: mantissa.padEnd(digits, '0') };
+}
+export const scientific = (s: string) => /^\d+(\.\d+)?e\+?\d+$/i.test(s.trim());
 const digitsOnly = (s: string) => s.replace(/[\s-]/g, '');
+/** ID numbers are never echoed in full in messages: last four characters only. */
+export const maskId = (s: string) => { const t = s.trim(); return t.length <= 4 ? t : `${'•'.repeat(Math.min(8, t.length - 4))}${t.slice(-4)}`; };
 
-function idNumber(raw: string, label: string, re: RegExp, shape: string): Parsed<string> {
-  const s = raw.trim();
+function idNumber(raw: string, label: string, re: RegExp, shape: string, secret = true): Parsed<string> {
+  let s = raw.trim();
   if (!s || /^(na|n\/a|nil|none|-|0)$/i.test(s)) return {};
-  if (scientific(s)) return { error: `${label} "${raw}" was turned into a rounded number by Excel; format that column as Text and export again` };
+  const shown = secret ? maskId(s) : s;
+  if (scientific(s)) {
+    const x = fromExponent(s);
+    if (!x.value) return { error: `${label} ${shown} was turned into a rounded number by Excel; format that column as Text and export again` };
+    s = x.value;
+  }
   const v = digitsOnly(s).toUpperCase().replace(/\.0+$/, '');
-  if (/^X{4,}|\*/.test(v)) return { error: `${label} is masked ("${raw}"); export it with sensitive fields shown` };
-  return re.test(v) ? { value: v } : { error: `${label} "${raw}" should be ${shape}` };
+  if (/^X{4,}|\*/.test(v)) return { error: `${label} is masked (${shown}); export it with sensitive fields shown` };
+  return re.test(v) ? { value: v } : { error: `${label} ${shown} should be ${shape}` };
 }
 
 export const parsePan = (raw: string) => idNumber(raw, 'PAN', /^[A-Z]{5}[0-9]{4}[A-Z]$/, '5 letters, 4 digits and a letter (ABCDE1234F)');
-export const parseIfsc = (raw: string) => idNumber(raw, 'IFSC', /^[A-Z]{4}0[A-Z0-9]{6}$/, '11 characters: 4 letters, a zero, then 6 letters or digits (SBIN0001234)');
+export const parseIfsc = (raw: string) => idNumber(raw, 'IFSC', /^[A-Z]{4}0[A-Z0-9]{6}$/, '11 characters: 4 letters, a zero, then 6 letters or digits (SBIN0001234)', false);
 export const parseUan = (raw: string) => idNumber(raw, 'UAN', /^[0-9]{12}$/, '12 digits');
 export const parseAadhaar = (raw: string) => idNumber(raw, 'Aadhaar', /^[2-9][0-9]{11}$/, '12 digits, not starting with 0 or 1');
 /** ESIC insurance (IP) numbers are 10 digits; some payroll tools store the 17-digit employer code with them. */
@@ -85,12 +103,13 @@ export const parseBankAccount = (raw: string) => idNumber(raw, 'Bank account num
 export function parsePhone(raw: string): Parsed<string> {
   const s = raw.trim();
   if (!s) return {};
-  if (scientific(s)) return { error: `Mobile "${raw}" was turned into a rounded number by Excel` };
-  let d = s.replace(/[^\d+]/g, '');
+  const exact = scientific(s) ? fromExponent(s) : {};
+  if (scientific(s) && !exact.value) return { error: `Mobile ${maskId(s)} was turned into a rounded number by Excel` };
+  let d = (exact.value ?? s).replace(/[^\d+]/g, '');
   if (d.startsWith('+91')) d = d.slice(3);
   else if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
   else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
-  return /^[6-9][0-9]{9}$/.test(d) ? { value: d } : /^\+?[0-9]{10,13}$/.test(d) ? { value: d } : { error: `Mobile "${raw}" is not a phone number` };
+  return /^\+?[0-9]{10,13}$/.test(d) ? { value: d } : { error: `Mobile ${maskId(s)} is not a phone number` };
 }
 
 export function parseEmail(raw: string): Parsed<string> {
