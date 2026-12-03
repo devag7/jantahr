@@ -4,13 +4,14 @@ import type { FeatureKey } from '@/types/billing';
 
 /**
  * Two-level navigation (docs/design-system.md rule 12): sections in the black global nav, pages in the frosted sub-nav.
- * `feature` gates a page by plan in the cloud edition; the self-hosted edition has every feature.
+ * `feature` gates a page by plan in the cloud edition (the self-hosted edition has every feature), and hides it on either
+ * edition when a Super Admin switched that module off (Settings > Modules).
  * `audience` gates by reporting line instead of role: 'approvers' = admins or anyone with reportees, 'managers' = anyone with reportees.
  */
 type Audience = 'approvers' | 'managers';
 export interface NavItem { label: string; href: string; roles?: Role[]; audience?: Audience; feature?: FeatureKey }
 export interface NavSection { key: string; label: string; items: NavItem[]; roles?: Role[]; audience?: Audience }
-export type NavViewer = Pick<SessionUser, 'role' | 'hasReportees'> | null | undefined;
+export type NavViewer = (Pick<SessionUser, 'role' | 'hasReportees'> & Partial<Pick<SessionUser, 'disabledModules'>>) | null | undefined;
 
 const PEOPLE_VIEW: Role[] = [...ADMIN, 'AUDITOR', 'PAYROLL_ADMIN'];
 
@@ -19,7 +20,7 @@ export const NAV: NavSection[] = [
   {
     key: 'me', label: 'My work',
     items: [
-      { label: 'Attendance', href: '/me/attendance' },
+      { label: 'Attendance', href: '/me/attendance', feature: 'attendance' },
       { label: 'Leave', href: '/me/leave' },
       { label: 'Payslips', href: '/me/payslips', feature: 'payroll' },
       { label: 'Tax', href: '/me/tax', feature: 'payroll' },
@@ -40,7 +41,7 @@ export const NAV: NavSection[] = [
     key: 'people', label: 'People', roles: PEOPLE_VIEW,
     items: [
       { label: 'Employees', href: '/hr/employees' },
-      { label: 'Attendance', href: '/hr/attendance' },
+      { label: 'Attendance', href: '/hr/attendance', feature: 'attendance' },
       { label: 'Leave', href: '/hr/leave' },
       { label: 'Onboarding & exits', href: '/hr/lifecycle', feature: 'lifecycle' },
       { label: 'Performance', href: '/hr/performance', feature: 'performance' },
@@ -75,8 +76,10 @@ export const NAV: NavSection[] = [
 
 const inAudience = (audience: Audience | undefined, viewer: NavViewer) =>
   !audience || (audience === 'approvers' ? canApprove(viewer) : !!viewer?.hasReportees && viewer.role !== 'AUDITOR');
-const allowed = (entry: { roles?: Role[]; audience?: Audience }, viewer: NavViewer) =>
-  (!entry.roles || (!!viewer?.role && entry.roles.includes(viewer.role))) && inAudience(entry.audience, viewer);
+// a module the Super Admin switched off disappears (plan-locked pages stay, with their upgrade panel)
+const switchedOff = (entry: { feature?: FeatureKey }, viewer: NavViewer) => !!entry.feature && !!viewer?.disabledModules?.includes(entry.feature);
+const allowed = (entry: { roles?: Role[]; audience?: Audience; feature?: FeatureKey }, viewer: NavViewer) =>
+  (!entry.roles || (!!viewer?.role && entry.roles.includes(viewer.role))) && inAudience(entry.audience, viewer) && !switchedOff(entry, viewer);
 
 export function navFor(viewer: NavViewer): NavSection[] {
   return NAV.filter((s) => allowed(s, viewer))

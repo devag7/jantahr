@@ -92,7 +92,8 @@ export class AttendanceService {
   async nightlyFinalise(): Promise<boolean> {
     const yesterday = addDays(todayIST(), -1);
     const ran = await runExclusive(this.prisma, 'attendance-nightly-finalise', async () => {
-      const companies = await this.prisma.company.findMany({ select: { id: true } });
+      // a company that switched attendance off is never auto-marked absent
+      const companies = await this.prisma.company.findMany({ where: { NOT: { disabledModules: { has: 'attendance' } } }, select: { id: true } });
       for (const c of companies) await this.processRange(c.id, yesterday, yesterday);
     });
     if (ran) this.logger.log(`Attendance finalised for ${isoDate(yesterday)}`);

@@ -1,6 +1,6 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { isApprover, useAuth } from '@/auth/auth';
-import { useEss, useNotifications } from '@/features/queries';
+import { useEss, useHasFeature, useNotifications } from '@/features/queries';
 import { font, useTheme } from '@/ui/theme';
 
 /**
@@ -12,6 +12,9 @@ export default function TabsLayout() {
   const { user } = useAuth();
   const ess = useEss();
   const notes = useNotifications();
+  // modules switched off for the company (web: Settings > Modules) lose their tab
+  const attendanceOn = useHasFeature('attendance');
+  const payrollOn = useHasFeature('payroll');
   const pending = (isApprover(user) ? ess.data?.pendingApprovals?.total ?? 0 : 0) + (notes.data?.unreadCount ?? 0);
   return (
     <NativeTabs
@@ -28,7 +31,7 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="home" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="attendance">
+      <NativeTabs.Trigger name="attendance" hidden={!attendanceOn}>
         <NativeTabs.Trigger.Label>Attendance</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="schedule" />
       </NativeTabs.Trigger>
@@ -36,7 +39,7 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Leave</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="event" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="payslips">
+      <NativeTabs.Trigger name="payslips" hidden={!payrollOn}>
         <NativeTabs.Trigger.Label>Payslips</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="payments" />
       </NativeTabs.Trigger>

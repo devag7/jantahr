@@ -21,19 +21,21 @@ export interface Entitlements {
   seatLimit: number | null;
   trialEndsAt: Date | null;
   notice: string | null;
+  /** Modules a Super Admin switched off for the company (Settings > Modules); never in `features`. */
+  disabledModules: FeatureKey[];
 }
 
 const ALL = Object.keys(FEATURES) as FeatureKey[];
 
 export function selfHostedEntitlements(): Entitlements {
-  return { edition: 'self_hosted', plan: 'SELF_HOSTED', status: 'SELF_HOSTED', features: ALL, readOnlyFeatures: [], seatLimit: null, trialEndsAt: null, notice: null };
+  return { edition: 'self_hosted', plan: 'SELF_HOSTED', status: 'SELF_HOSTED', features: ALL, readOnlyFeatures: [], seatLimit: null, trialEndsAt: null, notice: null, disabledModules: [] };
 }
 
 const days = (n: number) => n * 86_400_000;
 
 /** What a cloud tenant may use right now. Pure: every branch is unit tested. */
 export function resolveEntitlements(sub: SubscriptionLike | null, now = new Date()): Entitlements {
-  const base = { edition: 'cloud' as const, trialEndsAt: sub?.trialEndsAt ?? null };
+  const base = { edition: 'cloud' as const, trialEndsAt: sub?.trialEndsAt ?? null, disabledModules: [] as FeatureKey[] };
   const free = (lapsed: PlanKey | null, notice: string | null): Entitlements => ({
     ...base, plan: 'FREE', status: sub?.status ?? 'ACTIVE', features: CORE_FEATURES,
     readOnlyFeatures: lapsed ? PLANS[lapsed].features.filter((f) => !CORE_FEATURES.includes(f)) : [],
@@ -66,4 +68,10 @@ export function resolveEntitlements(sub: SubscriptionLike | null, now = new Date
     default:
       return free(sub.lapsedPlan ?? (sub.plan === 'FREE' ? null : sub.plan), 'Your subscription is inactive. Paid modules are read-only.');
   }
+}
+
+/** Removes switched-off modules from what the company may use (and from what stays readable after a lapse). */
+export function withDisabledModules(e: Entitlements, disabled: FeatureKey[]): Entitlements {
+  if (!disabled.length) return e;
+  return { ...e, features: e.features.filter((f) => !disabled.includes(f)), readOnlyFeatures: e.readOnlyFeatures.filter((f) => !disabled.includes(f)), disabledModules: disabled };
 }

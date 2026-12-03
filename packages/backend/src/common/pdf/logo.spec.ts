@@ -71,7 +71,7 @@ describe('logo upload checks', () => {
     const saved: string[] = [];
     const prisma = { company: { findUnique: async () => ({ id: 'c1', logo: null }), update: async () => ({}) } };
     const storage = { saveDataUrl: async (_f: string, d: string) => { saved.push(d); return 'company-logos/c1/x.png'; }, remove: async () => undefined };
-    return { s: new CompanyService(prisma as any, storage as any), saved };
+    return { s: new CompanyService(prisma as any, storage as any, {} as any), saved };
   };
 
   it('accepts a PNG data URL and stores it', async () => {

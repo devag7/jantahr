@@ -3,6 +3,8 @@ import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { UserAvatar } from '@/components/common/user-avatar';
+import { LeaveKind } from '@/components/leave/leave-kind';
 import { DecisionButtons } from '@/components/approvals/decision-buttons';
 import { ReceiptLinks } from '@/components/expenses/receipt-links';
 import { DataTable } from '@/components/common/data-table';
@@ -18,7 +20,10 @@ import { useDecideSeparation, useSeparations } from '@/hooks/lifecycle/use-lifec
 import { useDecideGoal, usePendingAppraisals, usePendingGoals } from '@/hooks/performance/use-performance';
 import { formatDate, formatINR } from '@/lib/format';
 
-const who = (e: { firstName: string; lastName: string; employeeCode?: string }) => <div><p className="font-semibold">{e.firstName} {e.lastName}</p>{e.employeeCode && <p className="text-fine text-muted-foreground">{e.employeeCode}</p>}</div>;
+// the person first: a face (initials on their own hue, as in the Android app), name and employee code
+const who = (e: { firstName: string; lastName: string; employeeCode?: string }) => (
+  <div className="flex items-center gap-3"><UserAvatar name={`${e.firstName} ${e.lastName}`} className="h-9 w-9" /><div className="min-w-0"><p className="truncate font-semibold">{e.firstName} {e.lastName}</p>{e.employeeCode && <p className="text-fine text-muted-foreground">{e.employeeCode}</p>}</div></div>
+);
 const Count = ({ n }: { n: number }) => (n > 0 ? <Badge variant="warning" className="ml-2 px-1.5 py-0">{n}</Badge> : null);
 
 export default function ApprovalsPage() {
@@ -45,7 +50,12 @@ export default function ApprovalsPage() {
   // the list also holds the viewer's own resignation, which someone else decides
   const pendingSeps = seps.data?.filter((x) => x.status === 'PENDING' && x.employee.id !== user?.employee?.id);
   // plan-gated areas only show a tab when the company's plan has them (the API answers 402 otherwise)
-  const has = { expenses: useFeatureAccess('expenses') !== 'none', performance: useFeatureAccess('performance') !== 'none', lifecycle: useFeatureAccess('lifecycle') !== 'none' };
+  // plan-locked or switched off (Settings > Modules): the tab is not shown
+  const visible = (a: ReturnType<typeof useFeatureAccess>) => a !== 'none' && a !== 'off';
+  const has = {
+    attendance: visible(useFeatureAccess('attendance')), expenses: visible(useFeatureAccess('expenses')),
+    performance: visible(useFeatureAccess('performance')), lifecycle: visible(useFeatureAccess('lifecycle')),
+  };
 
   return (
     <>
@@ -53,7 +63,7 @@ export default function ApprovalsPage() {
       <Tabs defaultValue="leave">
         <TabsList className="justify-start">
           <TabsTrigger value="leave">Leave<Count n={leave.data?.length ?? 0} /></TabsTrigger>
-          <TabsTrigger value="attendance">Attendance<Count n={att.data?.length ?? 0} /></TabsTrigger>
+          {has.attendance && <TabsTrigger value="attendance">Attendance<Count n={att.data?.length ?? 0} /></TabsTrigger>}
           {has.expenses && <TabsTrigger value="expenses">Expenses<Count n={claims.data?.length ?? 0} /></TabsTrigger>}
           {has.expenses && <TabsTrigger value="travel">Travel<Count n={pendingTravel?.length ?? 0} /></TabsTrigger>}
           <TabsTrigger value="comp">Comp-off<Count n={pendingComp?.length ?? 0} /></TabsTrigger>
@@ -65,7 +75,7 @@ export default function ApprovalsPage() {
         <TabsContent value="leave" className="mt-4">
           <DataTable stackOnMobile rows={leave.data} loading={leave.isLoading} error={leave.error} rowKey={(l) => l.id} emptyTitle="No leave requests to approve" columns={[
             { key: 'e', header: 'Employee', cell: (l) => who(l.employee) },
-            { key: 't', header: 'Leave', cell: (l) => l.leaveType.name },
+            { key: 't', header: 'Leave', cell: (l) => <LeaveKind name={l.leaveType.name} /> },
             { key: 'd', header: 'Dates', cell: (l) => `${formatDate(l.fromDate, false)}${l.fromDate !== l.toDate ? ` → ${formatDate(l.toDate, false)}` : ''}${l.halfDay ? ' (half)' : ''}` },
             { key: 'n', header: 'Days', cell: (l) => l.totalLeaveDays, align: 'right' },
             { key: 'r', header: 'Reason', cell: (l) => <span className="line-clamp-2 max-w-56 text-muted-foreground">{l.reason ?? '-'}</span>, hideOnMobile: true },

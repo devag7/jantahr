@@ -1,20 +1,37 @@
 import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+import { HUE, leaveHue } from '@/lib/hues';
+import { cn } from '@/lib/utils';
 import type { LeaveBalance } from '@/types/leave';
 
+/** Share of the allocation still available, for the bar (0 when nothing is allocated). */
+const left = (b: LeaveBalance) => (b.allocated ? Math.max(0, Math.min(100, (b.available / b.allocated) * 100)) : 0);
+
+function Bar({ b, className }: { b: LeaveBalance; className?: string }) {
+  const h = HUE[leaveHue(b.leaveType)];
+  return (
+    <div className={cn('h-1.5 overflow-hidden rounded-full', h.soft, className)} role="img" aria-label={`${b.available} of ${b.allocated} days available`}>
+      <div className={cn('h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none', h.fill)} style={{ width: `${left(b)}%` }} />
+    </div>
+  );
+}
+
+/**
+ * Leave page: one card per leave kind, its hue on the dot, the number and the bar (the same hue as in the Android app),
+ * so a balance is recognised at a glance. The bar shows what is left, not what was used.
+ */
 export function LeaveBalanceCards({ balances }: { balances: LeaveBalance[] }) {
   const visible = balances.filter((b) => !b.isLWP);
   if (!visible.length) return <p className="text-caption text-muted-foreground">No leave allocated yet.</p>;
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {visible.map((b) => {
-        const pct = b.allocated ? (b.used / b.allocated) * 100 : 0;
+        const h = HUE[leaveHue(b.leaveType)];
         return (
-          <Card key={b.leaveTypeId} className="px-4 py-3">
-            <p className="text-caption font-semibold">{b.leaveType}</p>
-            <p className="mt-1 text-tagline font-semibold leading-tight tabular-nums">{b.available}<span className="ml-1 text-fine font-normal text-muted-foreground">available</span></p>
-            <Progress value={pct} className="mt-2 h-1" tone={pct > 85 ? 'warning' : 'primary'} />
-            <p className="mt-1.5 text-fine text-muted-foreground">{b.used} used of {b.allocated}{b.pending ? ` · ${b.pending} pending` : ''}{b.carryForwarded ? ` · ${b.carryForwarded} carried` : ''}</p>
+          <Card key={b.leaveTypeId} className="px-5 py-4">
+            <p className="flex items-center gap-2 text-caption font-semibold"><span className={cn('h-2 w-2 rounded-full', h.fill)} aria-hidden />{b.leaveType}</p>
+            <p className="mt-2 flex items-baseline gap-1.5"><span className={cn('text-tagline font-semibold leading-none tabular-nums', h.text)}>{b.available}</span><span className="text-fine text-muted-foreground">of {b.allocated} days left</span></p>
+            <Bar b={b} className="mt-3" />
+            <p className="mt-2 text-fine text-muted-foreground">{b.used} used{b.pending ? ` · ${b.pending} pending` : ''}{b.carryForwarded ? ` · ${b.carryForwarded} carried over` : ''}</p>
           </Card>
         );
       })}
@@ -22,18 +39,22 @@ export function LeaveBalanceCards({ balances }: { balances: LeaveBalance[] }) {
   );
 }
 
-/** Compact table for dashboards. */
+/** Compact list for Home: a row per leave kind with its hue, a short bar and the days left. */
 export function LeaveBalanceTable({ balances }: { balances: LeaveBalance[] }) {
   const visible = balances.filter((b) => !b.isLWP);
-  if (!visible.length) return <p className="px-4 py-3 text-caption text-muted-foreground">No leave allocated yet.</p>;
+  if (!visible.length) return <p className="px-6 py-3 text-caption text-muted-foreground">No leave allocated yet.</p>;
   return (
-    <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-caption">
-      <thead className="bg-table-head text-fine text-muted-foreground"><tr><th className="px-4 py-2 text-left font-semibold">Leave type</th><th className="px-4 py-2 text-right font-semibold">Granted</th><th className="px-4 py-2 text-right font-semibold">Used</th><th className="px-4 py-2 text-right font-semibold">Pending</th><th className="px-4 py-2 text-right font-semibold">Available</th></tr></thead>
-      <tbody className="divide-y">
-        {visible.map((b) => (
-          <tr key={b.leaveTypeId}><td className="px-4 py-2">{b.leaveType}</td><td className="px-4 py-2 text-right tabular-nums">{b.allocated}</td><td className="px-4 py-2 text-right tabular-nums">{b.used}</td><td className="px-4 py-2 text-right tabular-nums">{b.pending || '-'}</td><td className="px-4 py-2 text-right font-semibold tabular-nums">{b.available}</td></tr>
-        ))}
-      </tbody>
-    </table></div>
+    <ul className="divide-y">
+      {visible.map((b) => {
+        const h = HUE[leaveHue(b.leaveType)];
+        return (
+          <li key={b.leaveTypeId} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-4 px-6 py-2.5 text-caption">
+            <span className="flex min-w-0 items-center gap-2"><span className={cn('h-2 w-2 shrink-0 rounded-full', h.fill)} aria-hidden /><span className="truncate">{b.leaveType}</span>{b.pending ? <span className="shrink-0 text-fine text-muted-foreground">{b.pending} pending</span> : null}</span>
+            <Bar b={b} />
+            <span className="w-16 text-right tabular-nums"><span className="font-semibold">{b.available}</span><span className="text-fine text-muted-foreground"> / {b.allocated}</span></span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -33,6 +33,8 @@ const config = {
         success: { DEFAULT: "hsl(var(--success))", foreground: "hsl(var(--success-foreground))" },
         warning: { DEFAULT: "hsl(var(--warning))", foreground: "hsl(var(--warning-foreground))" },
         info: { DEFAULT: "hsl(var(--info))", foreground: "hsl(var(--info-foreground))" },
+        // identity hues: leave kinds, module icons, initials avatars (marks only, see docs/design-system.md)
+        hue: { cobalt: "hsl(var(--hue-cobalt))", rose: "hsl(var(--hue-rose))", emerald: "hsl(var(--hue-emerald))", violet: "hsl(var(--hue-violet))", teal: "hsl(var(--hue-teal))", amber: "hsl(var(--hue-amber))" },
         muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
         accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
         popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },

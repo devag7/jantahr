@@ -2,7 +2,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Lock } from 'lucide-react';
+import { Lock, PowerOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { featureFor } from '@/components/layout/nav.constants';
 import { useFeatureAccess } from '@/hooks/billing/use-billing';
@@ -14,7 +14,10 @@ const PLAN_FOR: Record<string, string> = {
   performance: 'Professional', recruitment: 'Professional', analytics: 'Professional', aiAssistant: 'Professional', biometric: 'Professional',
 };
 
-/** Cloud edition: pages outside the plan show an upgrade panel; lapsed plans show a read-only notice. */
+/**
+ * Pages outside the plan show an upgrade panel (cloud), lapsed plans a read-only notice, and modules a Super Admin
+ * switched off (either edition) say so instead of offering an upgrade.
+ */
 export function PlanGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const feature = featureFor(pathname);
@@ -23,6 +26,20 @@ export function PlanGate({ children }: { children: React.ReactNode }) {
   const androidApp = useInAndroidApp();
   const canBuy = user?.role === 'SUPER_ADMIN' && !androidApp;
   if (!feature || access === 'full' || access === undefined) return <>{children}</>;
+  if (access === 'off') {
+    const superAdmin = user?.role === 'SUPER_ADMIN';
+    return (
+      <div className="mx-auto flex max-w-xl flex-col items-center py-24 text-center">
+        <PowerOff className="h-8 w-8 text-muted-foreground" aria-hidden />
+        <h1 className="mt-5 text-title font-semibold">Switched off for your company</h1>
+        <p className="mt-3 text-body text-muted-foreground">{superAdmin ? 'You switched this module off. Turn it back on in Settings and everything comes back as it was.' : 'Your administrator has switched this part of JantaHR off.'}</p>
+        <div className="mt-8 flex gap-3">
+          {superAdmin && <Button asChild><Link href="/hr/settings/modules">Open modules</Link></Button>}
+          <Button asChild variant="outline"><Link href="/dashboard">Back to overview</Link></Button>
+        </div>
+      </div>
+    );
+  }
   if (access === 'read') {
     return (
       <>
