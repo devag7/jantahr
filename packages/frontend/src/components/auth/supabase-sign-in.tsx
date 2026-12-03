@@ -7,6 +7,7 @@ import { Field } from '@/components/common/field';
 import { Spinner } from '@/components/common/states';
 import { useMagicLink } from '@/hooks/auth/use-login';
 import { errorMessage } from '@/lib/api/client';
+import { isCloudWeb } from '@/lib/edition';
 import { authService } from '@/services/auth/auth.service';
 
 /** Google's four-colour "G", which Google's sign-in branding rules require on the button. */
@@ -19,21 +20,40 @@ const GoogleG = () => (
   </svg>
 );
 
-/** Other Supabase Auth sign-in methods: Google (when enabled in the project) and a one-time email link. */
-export function SupabaseSignIn() {
-  const magic = useMagicLink();
-  const [google, setGoogle] = React.useState(false);
-  const [mode, setMode] = React.useState<'idle' | 'email' | 'sent'>('idle');
-  const [email, setEmail] = React.useState('');
-  const [error, setError] = React.useState<string | null>(null);
-
+/**
+ * Whether Google sign-in is switched on in the Supabase project. The cloud edition always has it, so it starts true there
+ * and the form below does not jump when the answer arrives; a self-hosted install shows it only once Supabase says so.
+ */
+function useGoogleEnabled() {
+  const [google, setGoogle] = React.useState(isCloudWeb && !!process.env.NEXT_PUBLIC_SUPABASE_URL);
   React.useEffect(() => {
-    // show Google only when the provider is switched on in the Supabase project
     fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! } })
       .then((r) => r.json()).then((s) => setGoogle(!!s?.external?.google)).catch(() => undefined);
   }, []);
+  return google;
+}
 
+/** Google first: most people sign in with their Google Workspace account. Then a divider before email and password. */
+export function GoogleSignIn() {
+  const google = useGoogleEnabled();
+  const [error, setError] = React.useState<string | null>(null);
+  if (!google) return null;
   const withGoogle = () => { setError(null); authService.signInWithGoogle().catch((e) => setError(errorMessage(e))); };
+  return (
+    <div className="mb-6">
+      <Button type="button" variant="outline" size="lg" className="w-full" onClick={withGoogle}><GoogleG />Continue with Google</Button>
+      {error && <p role="alert" className="mt-3 text-fine text-destructive">{error}</p>}
+      <div className="mt-6 flex items-center gap-3 text-fine text-muted-foreground"><span className="h-px flex-1 bg-border" />or sign in with email<span className="h-px flex-1 bg-border" /></div>
+    </div>
+  );
+}
+
+/** A one-time sign-in link by email, for people without a password at hand. */
+export function EmailLinkSignIn() {
+  const magic = useMagicLink();
+  const [mode, setMode] = React.useState<'idle' | 'email' | 'sent'>('idle');
+  const [email, setEmail] = React.useState('');
+  const [error, setError] = React.useState<string | null>(null);
   const sendLink = (ev: React.FormEvent) => {
     ev.preventDefault();
     setError(null);
@@ -41,20 +61,16 @@ export function SupabaseSignIn() {
   };
 
   return (
-    <div className="mt-6">
-      <div className="flex items-center gap-3 text-fine text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
-      <div className="mt-5 space-y-3">
-        {google && <Button type="button" variant="outline" className="w-full" onClick={withGoogle}><GoogleG />Continue with Google</Button>}
-        {mode === 'idle' && <Button type="button" variant="outline" className="w-full" onClick={() => setMode('email')}><Mail className="h-4 w-4" />Email me a sign-in link</Button>}
-        {mode === 'email' && (
-          <form onSubmit={sendLink} className="space-y-3">
-            <Field label="Work email" htmlFor="link-email"><Input id="link-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-            <Button type="submit" className="w-full" disabled={magic.isPending}>{magic.isPending && <Spinner />}Send link</Button>
-          </form>
-        )}
-        {mode === 'sent' && <p role="status" className="rounded-md bg-muted px-4 py-3 text-caption">If {email} has a JantaHR account, a sign-in link is on its way. It works once and expires in an hour.</p>}
-        {error && <p role="alert" className="text-fine text-destructive">{error}</p>}
-      </div>
+    <div className="mt-4 space-y-3">
+      {mode === 'idle' && <Button type="button" variant="ghost" className="w-full text-primary" onClick={() => setMode('email')}><Mail className="h-4 w-4" />Email me a sign-in link</Button>}
+      {mode === 'email' && (
+        <form onSubmit={sendLink} className="space-y-3 pt-2">
+          <Field label="Work email" htmlFor="link-email"><Input id="link-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          <Button type="submit" variant="outline" className="w-full" disabled={magic.isPending}>{magic.isPending && <Spinner />}Send link</Button>
+        </form>
+      )}
+      {mode === 'sent' && <p role="status" className="rounded-md bg-muted px-4 py-3 text-caption">If {email} has a JantaHR account, a sign-in link is on its way. It works once and expires in an hour.</p>}
+      {error && <p role="alert" className="text-fine text-destructive">{error}</p>}
     </div>
   );
 }

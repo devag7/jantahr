@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Field } from '@/components/common/field';
 import { AuthHeading, FormError, PasswordInput, SubmitButton } from '@/components/auth/auth-form';
 import { DEMO_LOGINS } from '@/components/auth/demo-logins.constants';
-import { SupabaseSignIn } from '@/components/auth/supabase-sign-in';
+import { EmailLinkSignIn, GoogleSignIn } from '@/components/auth/supabase-sign-in';
 import { TotpStep } from '@/components/auth/totp-step';
 import { useLogin } from '@/hooks/auth/use-login';
 import { useAuth } from '@/hooks/auth/use-auth';
@@ -55,7 +55,8 @@ function LoginForm() {
 
   return (
     <>
-      <AuthHeading title="Sign in" subtitle="Sign in to your JantaHR workspace." />
+      <AuthHeading title="Sign in" subtitle="Welcome back to your JantaHR workspace." />
+      <GoogleSignIn />
       <form onSubmit={submit} className="space-y-5" noValidate>
         <FormError message={error ?? notice} />
         <Field label="Work email" htmlFor="email"><Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" /></Field>
@@ -63,7 +64,7 @@ function LoginForm() {
         <div className="flex justify-end text-caption"><Link href="/forgot-password" className="text-primary hover:underline">Forgot password?</Link></div>
         <SubmitButton loading={login.isPending || status === 'loading'}>Sign in</SubmitButton>
       </form>
-      <SupabaseSignIn />
+      <EmailLinkSignIn />
       <p className="mt-6 text-caption text-muted-foreground">New company? <Link href="/signup" className="font-semibold text-primary hover:underline">Create a workspace</Link></p>
       {SHOW_DEMO && (
         <div className="mt-8 rounded-lg bg-muted p-4">
