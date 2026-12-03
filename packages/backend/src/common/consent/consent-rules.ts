@@ -66,10 +66,13 @@ export const DEFAULT_RETENTION_YEARS = 8;
  *  - left, inside the retention window: PARTIAL — remove everything not needed for payroll/tax/PF records
  *  - left, past the retention window: FULL — anonymise, keeping only non-identifying payroll figures
  */
-export function planErasure(o: { status: string; lastWorkingDate: Date | null; now: Date; retentionYears: number }): ErasurePlan {
+export function planErasure(o: { status: string; lastWorkingDate: Date | null; now: Date; retentionYears: number; lastPaidOn?: Date | null }): ErasurePlan {
   if (o.status !== 'LEFT') return { allowed: false, reason: 'Only employees who have left can be erased. Data of current staff is processed for employment under DPDP s.7.' };
   if (!o.lastWorkingDate) return { allowed: true, level: 'PARTIAL', reason: 'Last working date is not recorded, so statutory records are kept until it is set.' };
-  const retainUntil = new Date(o.lastWorkingDate);
+  // the retention clock starts at the later of the last working day and the last salary paid: a mistyped (back-dated)
+  // last working day must not make a recent employee's payroll, PF and tax identifiers erasable at once
+  const from = o.lastPaidOn && o.lastPaidOn.getTime() > o.lastWorkingDate.getTime() ? o.lastPaidOn : o.lastWorkingDate;
+  const retainUntil = new Date(from);
   retainUntil.setUTCFullYear(retainUntil.getUTCFullYear() + o.retentionYears);
   if (o.now.getTime() < retainUntil.getTime()) {
     return { allowed: true, level: 'PARTIAL', retainUntil, reason: `Payroll, PF and tax records must be kept until ${retainUntil.toISOString().slice(0, 10)}; other personal data can be erased now.` };

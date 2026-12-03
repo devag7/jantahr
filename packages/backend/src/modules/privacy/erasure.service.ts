@@ -22,8 +22,15 @@ export class ErasureService {
     this.applicantRetentionMonths = Number.isFinite(m) && m >= 1 ? m : 12;
   }
 
-  private plan(e: { status: string; lastWorkingDate: Date | null }, years = this.retentionYears): ErasurePlan {
-    return planErasure({ status: e.status, lastWorkingDate: e.lastWorkingDate, now: new Date(), retentionYears: years });
+  private plan(e: { status: string; lastWorkingDate: Date | null; lastPaidOn?: Date | null }, years = this.retentionYears): ErasurePlan {
+    return planErasure({ status: e.status, lastWorkingDate: e.lastWorkingDate, lastPaidOn: e.lastPaidOn, now: new Date(), retentionYears: years });
+  }
+
+  /** End date of each employee's latest processed salary slip (the retention clock runs from it too). */
+  private async lastPaid(employeeIds: string[]): Promise<Map<string, Date>> {
+    if (!employeeIds.length) return new Map();
+    const rows = await this.prisma.salarySlip.groupBy({ by: ['employeeId'], where: { employeeId: { in: employeeIds }, status: { in: ['APPROVED', 'PAID'] } }, _max: { endDate: true } });
+    return new Map(rows.filter((r) => r._max.endDate).map((r) => [r.employeeId, r._max.endDate as Date]));
   }
 
   /** Employees who have left, with what an erasure request could do for each today. */
@@ -33,7 +40,8 @@ export class ErasureService {
       where: { companyId, status: 'LEFT' }, orderBy: { lastWorkingDate: 'asc' },
       select: { id: true, employeeCode: true, firstName: true, lastName: true, lastWorkingDate: true, erasedAt: true, anonymizedAt: true },
     });
-    const employees = left.map((e) => ({ ...e, plan: this.plan({ status: 'LEFT', lastWorkingDate: e.lastWorkingDate }, y) }));
+    const paid = await this.lastPaid(left.map((e) => e.id));
+    const employees = left.map((e) => ({ ...e, plan: this.plan({ status: 'LEFT', lastWorkingDate: e.lastWorkingDate, lastPaidOn: paid.get(e.id) }, y) }));
     return {
       retentionYears: y,
       employees,
@@ -53,7 +61,7 @@ export class ErasureService {
     const authId = (await this.prisma.user.findUnique({ where: { id: e.userId }, select: { authId: true } }))?.authId ?? null;
     if (dto.confirmEmployeeCode.trim() !== e.employeeCode) throw new BadRequestException('Employee code does not match: nothing was erased');
     if (e.anonymizedAt) throw new BadRequestException('This record is already fully anonymised');
-    const plan = this.plan(e);
+    const plan = this.plan({ ...e, lastPaidOn: (await this.lastPaid([e.id])).get(e.id) });
     if (!plan.allowed) throw new BadRequestException(plan.reason);
     const full = plan.level === 'FULL';
 

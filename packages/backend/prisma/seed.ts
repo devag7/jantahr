@@ -71,13 +71,30 @@ const PEOPLE: Seed[] = [
   { code: 'EMP015', first: 'Tanvi', last: 'Bhatt', email: 'auditor@jantahr.com', gender: 'FEMALE', dept: 'Finance', desig: 'External Auditor', ctc: 1200000, yearsAgo: 0.2, manager: 'EMP003', role: 'AUDITOR', dob: '1991-09-15', pan: 'OOBPB1515O', uan: '100200300415', phone: '9820000015' },
 ];
 
+/**
+ * The seed creates a demo company whose logins are published in the repo, and it re-claims Supabase Auth accounts with
+ * the same e-mails (resetting their passwords). It must never run against a live database by accident: it runs only on
+ * a local host (localhost or a container name such as `db`) unless ALLOW_REMOTE_SEED=yes is set.
+ */
+function assertSeedTarget() {
+  const url = process.env.DATABASE_URL || '';
+  let host = '';
+  try { host = new URL(url).hostname; } catch { /* not a URL: let Prisma report it */ }
+  const local = !host || ['localhost', '127.0.0.1', '::1', '[::1]'].includes(host) || !host.includes('.');
+  if (!local && process.env.ALLOW_REMOTE_SEED !== 'yes') {
+    console.error(`Refusing to seed demo data into ${host}: it is not a local database. Set ALLOW_REMOTE_SEED=yes if you really mean it.`);
+    process.exit(1);
+  }
+}
+
 async function main() {
+  assertSeedTarget();
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
   const prisma = app.get(PrismaService);
   const log = (m: string) => console.log(`  ${m}`);
 
   if (await prisma.user.findUnique({ where: { email: 'admin@jantahr.com' } })) {
-    console.log('Demo data already present, nothing to do. (Run `pnpm --filter jantahr-backend exec prisma migrate reset` to start over.)');
+    console.log('Demo data already present, nothing to do. (To start over, seed a new empty local database.)');
     await app.close();
     return;
   }
