@@ -6,7 +6,7 @@ import { REPO_URL } from '@/lib/site/site';
 const COLS: { title: string; links: { label: string; href: string }[] }[] = [
   { title: 'Product', links: [{ label: 'All features', href: '/features' }, { label: 'Payroll software', href: '/payroll-software' }, { label: 'Free plan', href: '/free-hr-software' }, { label: 'Free setup', href: '/free-setup' }, { label: 'Compliance calendar', href: '/#compliance' }, { label: 'Pricing', href: '/pricing' }, { label: 'Self-hosting', href: '/self-hosting' }, { label: 'Developers', href: '/developers' }, { label: 'Source on GitHub', href: REPO_URL }] },
   { title: 'Account', links: [{ label: 'Sign in', href: '/login' }, { label: 'Start free trial', href: '/signup' }, { label: 'Reset password', href: '/forgot-password' }] },
-  { title: 'Legal', links: [{ label: 'Terms of service', href: '/legal/terms' }, { label: 'Privacy notice', href: '/legal/privacy' }, { label: 'Cancellation and refunds', href: '/legal/refunds' }, { label: 'Shipping and delivery', href: '/legal/shipping' }, { label: 'Delete your account', href: '/legal/delete-account' }] },
+  { title: 'Legal', links: [{ label: 'Terms of service', href: '/legal/terms' }, { label: 'Privacy notice', href: '/legal/privacy' }, { label: 'Cancellation and refunds', href: '/legal/refunds' }, { label: 'Service level agreement', href: '/legal/sla' }, { label: 'Shipping and delivery', href: '/legal/shipping' }, { label: 'Delete your account', href: '/legal/delete-account' }] },
 ];
 
 // Phones: a wrapped label keeps normal leading (2.41 leading would leave a blank line inside one link) and padding
@@ -31,6 +31,7 @@ export function MarketingFooter() {
             <ul className="mt-2">
               <li><Link href="/about" className={LINK}>About</Link></li>
               <li><Link href="/contact" className={LINK}>Contact us</Link></li>
+              <li><Link href="/status" className={LINK}>Status</Link></li>
               <li><a href={`mailto:${OPERATOR.email}`} className={`${LINK} [overflow-wrap:anywhere]`}>{OPERATOR.email}</a></li>
               <li><CookieSettingsButton className={`${LINK} text-left`} /></li>
             </ul>

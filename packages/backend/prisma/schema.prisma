@@ -1746,3 +1746,19 @@ model BillingEvent {
 
   @@index([processedAt])
 }
+
+/// One availability check of the hosted service, written by Supabase pg_cron + pg_net (supabase/sql/uptime-probe.sql),
+/// never by the API. `ok` is null while the request is in flight; a check whose answer never arrives is deleted, so it
+/// reads as "no data", never as up. Rows older than 120 days are deleted by the same SQL. Feeds GET /status (/status).
+model UptimeCheck {
+  id         BigInt   @id @default(autoincrement())
+  target     String   @db.VarChar(10) // 'api' (GET /api/health, touches the database) or 'web' (GET /)
+  checkedAt  DateTime @default(now()) @db.Timestamptz(3) // when the request was sent
+  requestId  BigInt? // pg_net request id, cleared once the answer is recorded
+  ok         Boolean?
+  statusCode Int?
+  ms         Int? // approximate: when pg_net stored the answer minus checkedAt
+  error      String?  @db.VarChar(300)
+
+  @@index([checkedAt])
+}

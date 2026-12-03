@@ -39,6 +39,8 @@ Rules
    `bg-(warning|destructive|success|info)/` finds only the two calendar grids and the destructive button's hover.*
    Exception: attendance and leave **calendar cells** are a data visualisation and use 15% tints of the status colour,
    the way Calendar tints events.
+   The daily uptime bars on `/status` are a chart too and are filled with `--success`, `--warning` and `--destructive`;
+   the page's text and the current-state dots follow rule 2.
 
 ### Identity hues
 

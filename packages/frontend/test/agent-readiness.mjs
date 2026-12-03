@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 
 const BASE = (process.env.BASE || 'http://localhost:3000').replace(/\/+$/, '');
-const PAGES = ['/', '/features', '/pricing', '/free-setup', '/payroll-software', '/free-hr-software', '/self-hosting', '/developers', '/about', '/contact', '/legal/terms', '/legal/privacy', '/legal/refunds', '/legal/shipping', '/legal/delete-account'];
+const PAGES = ['/', '/features', '/pricing', '/free-setup', '/payroll-software', '/free-hr-software', '/self-hosting', '/developers', '/about', '/status', '/contact', '/legal/terms', '/legal/privacy', '/legal/refunds', '/legal/sla', '/legal/shipping', '/legal/delete-account'];
 let failed = 0;
 
 async function check(name, fn) {
