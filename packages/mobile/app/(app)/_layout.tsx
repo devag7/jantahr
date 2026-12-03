@@ -1,11 +1,15 @@
 import { Stack } from 'expo-router';
+import { useAuth } from '@/auth/auth';
 import { usePushNotifications } from '@/features/push';
+import { useReminders } from '@/features/reminders';
 import { font, type, useTheme } from '@/ui/theme';
 
 /** Signed-in screens: the tabs, then details and forms pushed over them (forms slide up as sheets). */
 export default function AppLayout() {
   const { colors } = useTheme();
   usePushNotifications();
+  const { user } = useAuth();
+  useReminders(!!user?.employee);
   const sheet = { presentation: 'modal' as const, animation: 'slide_from_bottom' as const };
   return (
     <Stack

@@ -1,5 +1,5 @@
 import { ExemptionCode, totalAllowanceExemption } from '../engine/allowances';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AccessService } from '../../../common/access/access.service';
 import { AuthUser } from '../../../common/types';
 import { fiscalYearRange, fiscalYearStartYear, todayIST } from '../../../common/utils/dates';
@@ -92,6 +92,7 @@ export class TaxDeclarationService {
   async decide(user: AuthUser, id: string, approve: boolean) {
     const d = await this.prisma.employeeTaxDeclaration.findFirst({ where: { id, companyId: user.companyId } });
     if (!d) throw new NotFoundException('Declaration not found');
+    if (d.employeeId === user.employeeId) throw new ForbiddenException('You cannot approve your own declaration');
     const updated = await this.prisma.employeeTaxDeclaration.update({ where: { id }, data: { status: approve ? 'APPROVED' : 'REJECTED', ...(approve ? {} : { isSubmitted: false }) } });
     await this.notifications.notifyEmployee(d.employeeId, { title: `Tax declaration ${approve ? 'approved' : 'needs changes'}`, message: approve ? 'Your investment declaration was approved' : 'HR rejected your declaration. Please review and resubmit.', type: 'TAX', link: '/me/tax' });
     return updated;

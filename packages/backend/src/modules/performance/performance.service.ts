@@ -161,6 +161,7 @@ export class PerformanceService {
   async finalize(user: AuthUser, id: string, dto: HrFinalizeDto) {
     const a = await this.getAppraisal(user, id);
     if (a.status !== 'HR_REVIEW') throw new BadRequestException('Appraisal is not with HR');
+    if (a.employeeId === user.employeeId) throw new ForbiddenException('You cannot finalise your own appraisal');
     const updated = await this.prisma.appraisal.update({
       where: { id }, data: { finalRating: dto.finalRating, hrComment: dto.hrComment, promotionRecommended: dto.promotionRecommended ?? a.promotionRecommended, salaryRevisionPercent: dto.salaryRevisionPercent, status: 'COMPLETED', completedAt: new Date() },
     });

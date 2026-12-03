@@ -41,7 +41,7 @@ export function useHasFeature(feature: FeatureKey) {
 }
 
 // ---------- attendance ----------
-export const usePunchStatus = () => useQuery({ queryKey: ['punch'], queryFn: () => api.get<PunchStatus>('/attendance/status'), refetchInterval: 60_000 });
+export const usePunchStatus = (enabled = true) => useQuery({ queryKey: ['punch'], queryFn: () => api.get<PunchStatus>('/attendance/status'), refetchInterval: 60_000, enabled });
 export const usePunch = () => useAction((d: PunchInput) => api.post<PunchStatus>('/attendance/punch', d), {
   invalidate: [['punch'], ['ess'], ['attendance']], success: (s) => (s.checkedIn ? 'Checked in' : 'Checked out'),
 });

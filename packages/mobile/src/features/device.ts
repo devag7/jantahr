@@ -12,10 +12,15 @@ const askSettings = (what: string) => Alert.alert(`${what} is off for JantaHR`, 
  * The phone's position for a check-in, or null (permission refused, location off, or no fix in 10 s). Offices with
  * a geo-fence refuse a check-in without it; the API says so in its error.
  */
+let settingsOffered = false;
 export async function currentPosition(): Promise<{ latitude: number; longitude: number } | null> {
-  const perm = await Location.requestForegroundPermissionsAsync();
-  if (!perm.granted) return null;
   try {
+    const perm = await Location.requestForegroundPermissionsAsync();
+    if (!perm.granted) {
+      // Android stops asking after two refusals: point to Settings once per app start, or geo-fenced check-ins stay blocked
+      if (!perm.canAskAgain && !settingsOffered) { settingsOffered = true; askSettings('Location'); }
+      return null;
+    }
     const fix = await Promise.race([
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
       new Promise<null>((r) => setTimeout(() => r(null), 10_000)),

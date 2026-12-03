@@ -14,8 +14,9 @@ Everything you need to run, test and deploy JantaHR from source. For an overview
 
 ```bash
 pnpm install
-docker compose up -d postgres                # Postgres on :5439 (Redis in the compose file is not used yet)
-cp packages/backend/.env.example packages/backend/.env   # then set JWT_SECRET / ENCRYPTION_KEY and SUPABASE_*
+cp .env.example .env                         # compose variables: set every value (git-ignored)
+docker compose up -d postgres                # Postgres on 127.0.0.1:5439 (Redis in the compose file is not used yet)
+cp packages/backend/.env.example packages/backend/.env   # then set DATABASE_URL's password to POSTGRES_PASSWORD, JWT_SECRET / ENCRYPTION_KEY and SUPABASE_*
 # sign-in is Supabase Auth: point SUPABASE_* at a Supabase project, or run the local test double
 GOTRUE_JWT_SECRET=local-gotrue-jwt-secret-0123456789abcdef GOTRUE_SERVICE_KEY=service-local-key pnpm --filter jantahr-backend gotrue:stub &
 pnpm --filter jantahr-backend prisma:generate
@@ -97,7 +98,7 @@ frontend build, `terraform validate` and both Docker builds.
 
 ```bash
 # containers
-JWT_SECRET=… ENCRYPTION_KEY=… docker compose --profile app up -d --build
+docker compose --profile app up -d --build    # reads POSTGRES_PASSWORD, JWT_SECRET, ENCRYPTION_KEY from .env
 
 # AWS (Mumbai): VPC, RDS (KMS), S3 documents bucket, Secrets Manager, ECR, ECS Fargate + autoscaling, ALB host routing, WAF
 cd infra && cp terraform.tfvars.example terraform.tfvars && terraform init && terraform apply

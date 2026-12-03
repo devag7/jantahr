@@ -166,6 +166,15 @@ export class EmployeesService {
     }
   }
 
+  /** Only a Super Admin may change the sign-in, role or status of a Super Admin or HR Admin (other than themselves). */
+  private async assertCanManageAccount(actor: AuthUser, targetUserId: string) {
+    if (actor.role === Role.SUPER_ADMIN || targetUserId === actor.userId) return;
+    const target = await this.prisma.user.findUnique({ where: { id: targetUserId }, select: { role: true } });
+    if (target && (target.role === Role.SUPER_ADMIN || target.role === Role.HR_ADMIN)) {
+      throw new ForbiddenException('Only a Super Admin can change the account of a Super Admin or HR Admin');
+    }
+  }
+
   private async nextCode(companyId: string): Promise<string> {
     const codes = await this.prisma.employee.findMany({ where: { companyId }, select: { employeeCode: true } });
     const max = codes.reduce((m, c) => Math.max(m, parseInt(c.employeeCode.replace(/\D/g, '') || '0', 10)), 0);
@@ -247,8 +256,10 @@ export class EmployeesService {
     const existing = await this.prisma.employee.findFirst({ where: { id, companyId: actor.companyId } });
     if (!existing) throw new NotFoundException('Employee not found');
     this.assertCanAssignRole(actor, dto.role);
+    // status changes go through setStatus (sign-in ban, session revocation); ignore it here
+    const { role, password, email, status: _status, ...rest } = dto;
+    if (role || password || (email && email.toLowerCase() !== existing.email.toLowerCase())) await this.assertCanManageAccount(actor, existing.userId);
     await this.validateRefs(actor.companyId, dto, id);
-    const { role, password, email, ...rest } = dto;
 
     if (email && email.toLowerCase() !== existing.email.toLowerCase()) {
       if (await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } })) throw new BadRequestException('A user with this email already exists');
@@ -290,6 +301,7 @@ export class EmployeesService {
     const emp = await this.prisma.employee.findFirst({ where: { id, companyId: actor.companyId } });
     if (!emp) throw new NotFoundException('Employee not found');
     if (emp.userId === actor.userId) throw new BadRequestException('You cannot change your own status');
+    await this.assertCanManageAccount(actor, emp.userId);
     const active = status === 'ACTIVE';
     const account = await this.prisma.user.findUniqueOrThrow({ where: { id: emp.userId } });
     if (account.authId) {
@@ -307,6 +319,7 @@ export class EmployeesService {
   async resetPassword(actor: AuthUser, id: string) {
     const emp = await this.prisma.employee.findFirst({ where: { id, companyId: actor.companyId } });
     if (!emp) throw new NotFoundException('Employee not found');
+    await this.assertCanManageAccount(actor, emp.userId);
     const account = await this.prisma.user.findUniqueOrThrow({ where: { id: emp.userId } });
     const tempPassword = `Jh${crypto.randomBytes(5).toString('base64url')}9`;
     if (account.authId) await this.identity.setPassword(account.authId, tempPassword);

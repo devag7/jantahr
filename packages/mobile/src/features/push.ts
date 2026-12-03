@@ -97,7 +97,9 @@ export function usePushNotifications() {
       const link = r.notification.request.content.data?.link;
       const id = r.notification.request.content.data?.id;
       if (typeof id === 'string' && id) void api.patch(`/notifications/${id}/read`).catch(() => undefined);
-      router.push((screenFor(typeof link === 'string' ? link : null) ?? '/notifications') as never);
+      // check-in reminders are scheduled on the phone and open Home, where the check-in card is
+      if (r.notification.request.content.data?.kind === 'check-in-reminder') router.push('/' as never);
+      else router.push((screenFor(typeof link === 'string' ? link : null) ?? '/notifications') as never);
       void Notifications.clearLastNotificationResponseAsync();
     };
     void Notifications.getLastNotificationResponseAsync().then(open);

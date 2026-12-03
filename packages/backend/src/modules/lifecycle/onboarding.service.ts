@@ -50,7 +50,8 @@ export class OnboardingService {
   // ---- instances ----
   async startFor(employeeId: string, companyId: string) {
     if (await this.prisma.employeeOnboarding.findUnique({ where: { employeeId } })) return null;
-    const emp = await this.prisma.employee.findUniqueOrThrow({ where: { id: employeeId } });
+    const emp = await this.prisma.employee.findFirst({ where: { id: employeeId, companyId } });
+    if (!emp) throw new NotFoundException('Employee not found');
     const template = await this.prisma.onboardingTemplate.findFirst({ where: { companyId, isActive: true }, include: { tasks: { orderBy: { sortOrder: 'asc' } } }, orderBy: { createdAt: 'asc' } });
     const tasks: TaskSeed[] = template?.tasks.length ? template.tasks : DEFAULT_TASKS;
     const start = emp.dateOfJoining > todayIST() ? emp.dateOfJoining : todayIST();
@@ -88,7 +89,8 @@ export class OnboardingService {
     const task = await this.prisma.employeeOnboardingTask.findUnique({ where: { id: taskId }, include: { onboarding: true } });
     if (!task || task.onboarding.companyId !== user.companyId) throw new NotFoundException('Task not found');
     const isOwnerEmployee = task.onboarding.employeeId === user.employeeId && task.assignedTo === 'Employee';
-    if (!ADMIN_ROLES.includes(user.role) && !isOwnerEmployee && !(user.role === Role.MANAGER && task.assignedTo === 'Manager')) throw new ForbiddenException('You cannot update this task');
+    const isTheirManager = user.role === Role.MANAGER && task.assignedTo === 'Manager' && (await this.access.canApproveFor(user, task.onboarding.employeeId));
+    if (!ADMIN_ROLES.includes(user.role) && !isOwnerEmployee && !isTheirManager) throw new ForbiddenException('You cannot update this task');
     await this.prisma.employeeOnboardingTask.update({ where: { id: taskId }, data: { status: status as OnboardingTaskStatus, remarks, completedAt: status === 'COMPLETED' ? new Date() : null } });
     const remaining = await this.prisma.employeeOnboardingTask.count({ where: { onboardingId: task.onboardingId, status: { in: ['PENDING', 'IN_PROGRESS'] } } });
     await this.prisma.employeeOnboarding.update({ where: { id: task.onboardingId }, data: { completedAt: remaining === 0 ? new Date() : null } });

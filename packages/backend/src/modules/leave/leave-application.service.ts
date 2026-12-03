@@ -207,9 +207,10 @@ export class LeaveApplicationService {
       else if (user.role === Role.EMPLOYEE) employeeFilter = { employeeId: this.access.requireEmployee(user) };
     }
     const where: Prisma.LeaveApplicationWhereInput = {
-      companyId: user.companyId, ...employeeFilter,
+      companyId: user.companyId,
+      // the employee filter narrows the caller's scope; it must never replace it
+      AND: [employeeFilter, ...(f.employeeId && scopeKind !== 'mine' ? [{ employeeId: f.employeeId }] : [])],
       ...(f.status ? { status: f.status as LeaveStatus } : {}),
-      ...(f.employeeId && scopeKind !== 'mine' ? { employeeId: f.employeeId } : {}),
       ...(f.from ? { toDate: { gte: toDateOnly(f.from) } } : {}),
       ...(f.to ? { fromDate: { lte: toDateOnly(f.to) } } : {}),
     };

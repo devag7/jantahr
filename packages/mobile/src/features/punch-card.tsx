@@ -36,9 +36,9 @@ export function PunchCard({ hero }: { hero?: boolean }) {
       if (!photo) return;
     }
     setStep('locating');
-    const pos = await currentPosition();
-    setStep(null);
-    punch.mutate({ ...(pos ?? {}), source: 'MOBILE', ...(photo ? { selfie: photo } : {}) }, {
+    const pos = await currentPosition().catch(() => null).finally(() => setStep(null));
+    // say which punch this is: the server would otherwise toggle, and a stale status could check someone out
+    punch.mutate({ ...(pos ?? {}), logType: s?.checkedIn ? 'OUT' : 'IN', source: 'MOBILE', ...(photo ? { selfie: photo } : {}) }, {
       onSuccess: () => { setDone(true); setTimeout(() => setDone(false), 1400); },
     });
   };
@@ -63,12 +63,12 @@ export function PunchCard({ hero }: { hero?: boolean }) {
         <View style={{ gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <View style={[styles.dot, { backgroundColor: s?.checkedIn ? (hero ? colors.ice : colors.success) : muted }]} />
-            <Text bold style={{ color: fg, flexShrink: 1 }} numberOfLines={2}>{status.isLoading ? 'Checking…' : headline}</Text>
+            <Text bold style={{ color: fg, flexShrink: 1 }} numberOfLines={2}>{status.isLoading ? 'Checking…' : status.isError && !s ? 'Could not reach JantaHR. Trying again…' : headline}</Text>
           </View>
           {s?.attendance?.lateEntry && <Text variant="caption" style={{ color: hero ? colors.ice : colors.warning }}>Marked late today</Text>}
         </View>
         <Pressable
-          onPress={() => void onPunch()} disabled={busy || status.isLoading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }}
+          onPress={() => void onPunch()} disabled={busy || status.isLoading || (status.isError && !s)} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }}
           android_ripple={Platform.OS === 'android' ? { color: hero ? colors.primarySoft : 'rgba(255,255,255,0.25)', foreground: true } : undefined}
           style={({ pressed }) => [styles.cta, { backgroundColor: hero ? colors.onBrand : colors.primary, opacity: busy ? 0.75 : Platform.OS !== 'android' && pressed ? 0.85 : 1 }]}
         >

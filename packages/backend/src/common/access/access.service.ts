@@ -78,9 +78,9 @@ export class AccessService {
 
   /** Approval permission: HR/Admin always; otherwise the employee's reporting manager (direct or upline), whatever their role, except auditors. */
   async canApproveFor(user: AuthUser, employeeId: string): Promise<boolean> {
+    if (user.employeeId && employeeId === user.employeeId) return false; // no self-approval, admins included
     if (this.isAdmin(user)) return true;
     if (user.role === Role.AUDITOR || !user.employeeId) return false;
-    if (employeeId === user.employeeId) return false; // no self-approval
     return (await this.getReporteeIds(user.employeeId, user.companyId)).includes(employeeId);
   }
 
