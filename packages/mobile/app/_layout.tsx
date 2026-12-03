@@ -8,7 +8,8 @@ import * as SystemUI from 'expo-system-ui';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
-import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/auth/auth';
 import { AppLockProvider } from '@/auth/lock';
 import { ToastProvider } from '@/ui/overlays';
@@ -16,8 +17,15 @@ import { useTheme } from '@/ui/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true } },
+// A module the Super Admin switched off answers 403 MODULE_OFF: re-read the switches at once so its screens disappear.
+const onModuleOff = (e: unknown) => {
+  if (e instanceof ApiError && e.code === 'MODULE_OFF') void queryClient.invalidateQueries({ queryKey: ['entitlements'] });
+};
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: onModuleOff }),
+  mutationCache: new MutationCache({ onError: onModuleOff }),
+  // a 403 will not turn into a 200 by asking again
+  defaultOptions: { queries: { staleTime: 30_000, retry: (n, e) => !(e instanceof ApiError && e.status === 403) && n < 1, refetchOnWindowFocus: true } },
 });
 // "window focus" on a phone is the app coming back to the foreground
 if (Platform.OS !== 'web') AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active'));

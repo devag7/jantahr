@@ -9,9 +9,15 @@ import { MONTH_SHORT, formatINR, formatPayMonth } from '@/lib/format';
 import { Card, EmptyState, ErrorState, Page, Row, Section, SkeletonCard, Text } from '@/ui/kit';
 import { MiniBars } from '@/ui/visual';
 import { space, useTheme } from '@/ui/theme';
+import { ModuleGate } from '@/features/module-gate';
 
 /** The latest take-home and how it has moved, then every payslip by year; each opens with its breakdown and the PDF. */
-export default function Payslips() {
+/** Switched off for the company (web: Settings > Modules): payroll. */
+export default function PayslipsScreen() {
+  return <ModuleGate feature="payroll"><Payslips /></ModuleGate>;
+}
+
+function Payslips() {
   const { colors } = useTheme();
   const slips = useMySlips();
   const sorted = (slips.data ?? []).slice().sort((a, b) => b.year - a.year || b.month - a.month);

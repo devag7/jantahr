@@ -13,6 +13,7 @@ import type { Separation } from '@/types/lifecycle';
 import type { PendingGoal } from '@/types/performance';
 import type { EssDashboard, ManagerDashboard } from '@/types/reports';
 import { api, errorMessage } from '@/lib/api';
+import { setSwitchedOff } from '@/lib/nav';
 import { useToast } from '@/ui/overlays';
 
 /** A write that refreshes what it changed, confirms with a toast and explains failures in plain words. */
@@ -33,7 +34,11 @@ export function useAction<V, R>(fn: (v: V) => Promise<R>, opts: { invalidate?: Q
 // ---------- home ----------
 export const useEss = () => useQuery({ queryKey: ['ess'], queryFn: () => api.get<EssDashboard>('/reports/dashboard/ess') });
 export const useManagerDashboard = (enabled: boolean) => useQuery({ queryKey: ['manager'], queryFn: () => api.get<ManagerDashboard>('/reports/dashboard/manager'), enabled });
-export const useEntitlements = () => useQuery({ queryKey: ['entitlements'], queryFn: () => api.get<Entitlements>('/billing/entitlements'), staleTime: 5 * 60_000 });
+// a minute, so a module the Super Admin switches off disappears soon after the app comes back to the front
+export const useEntitlements = () => useQuery({
+  queryKey: ['entitlements'], staleTime: 60_000,
+  queryFn: async () => { const e = await api.get<Entitlements>('/billing/entitlements'); setSwitchedOff(e.disabledModules); return e; },
+});
 /** Features outside the company's plan are hidden rather than shown and refused (no purchase screens in the app). */
 export function useHasFeature(feature: FeatureKey) {
   const e = useEntitlements();

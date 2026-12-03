@@ -562,6 +562,9 @@ const offAtt = await call('GET', '/attendance/status', emp);
 ok('a switched-off module answers 403 MODULE_OFF, not an upgrade prompt', offAtt.status === 403 && offAtt.data?.code === 'MODULE_OFF', offAtt.data);
 ok('recruitment API and the public careers page close with it', (await call('GET', '/recruitment/jobs', hr)).status === 403 && (await call('GET', `/public/careers/company/${cid}`, null)).status === 404);
 ok('leave keeps working with attendance off', (await call('GET', '/leave/balance', emp)).status === 200);
+const mgrHome = (await call('GET', '/reports/dashboard/ess', mgr)).data;
+ok('switched-off modules count nothing in the approval badge', mgrHome?.pendingApprovals?.attendance === 0 && mgrHome?.pendingApprovals?.total === mgrHome?.pendingApprovals?.leave + mgrHome?.pendingApprovals?.expenses, mgrHome?.pendingApprovals);
+ok('the manager team view stops counting attendance requests', (await call('GET', '/reports/dashboard/manager', mgr)).data?.pending?.attendanceRequests === 0);
 const modOn = await call('PUT', '/company/modules', A, { disabled: [] });
 ok('switching back on restores everything as it was', modOn.status === 200 && (await call('GET', '/attendance/status', emp)).status === 200 && (await call('GET', '/recruitment/jobs', hr)).data?.length === jobs.data.length);
 

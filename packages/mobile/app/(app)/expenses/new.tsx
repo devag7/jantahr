@@ -11,12 +11,18 @@ import { CalendarPicker } from '@/ui/calendar';
 import { Button, Card, Field, IconButton, Page, Section, Segmented, Text } from '@/ui/kit';
 import { Sheet, useToast } from '@/ui/overlays';
 import { radius, space, useTheme } from '@/ui/theme';
+import { ModuleGate } from '@/features/module-gate';
 
 interface Item { key: number; expenseDate: string; category: string; amount: string; description: string; receipt: LocalFile | null }
 const blank = (key: number, category = ''): Item => ({ key, expenseDate: isoDate(new Date()), category, amount: '', description: '', receipt: null });
 
 /** A claim is a title and one or more spends, each with an optional receipt photo. Save it, or send it straight away. */
-export default function NewClaim() {
+/** Switched off for the company (web: Settings > Modules): expenses. */
+export default function NewClaimScreen() {
+  return <ModuleGate feature="expenses"><NewClaim /></ModuleGate>;
+}
+
+function NewClaim() {
   const { colors } = useTheme();
   const toast = useToast();
   const categories = useExpenseCategories().data ?? [];

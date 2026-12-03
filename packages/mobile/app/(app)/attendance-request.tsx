@@ -8,6 +8,7 @@ import { CalendarPicker } from '@/ui/calendar';
 import { Button, Card, Field, Page, Section, Segmented, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 import type { RequestType } from '@/types/attendance';
+import { ModuleGate } from '@/features/module-gate';
 
 const KINDS: { value: RequestType; label: string; hint: string }[] = [
   { value: 'REGULARIZE', label: 'Correction', hint: 'You worked but the day shows absent or incomplete (missed check-in, phone trouble).' },
@@ -16,7 +17,12 @@ const KINDS: { value: RequestType; label: string; hint: string }[] = [
 ];
 
 /** Ask your manager to mark days correctly: a correction for a past day, or work from home / on duty. */
-export default function AttendanceRequest() {
+/** Switched off for the company (web: Settings > Modules): attendance. */
+export default function AttendanceRequestScreen() {
+  return <ModuleGate feature="attendance"><AttendanceRequest /></ModuleGate>;
+}
+
+function AttendanceRequest() {
   const { colors } = useTheme();
   const create = useCreateAttendanceRequest();
   // "Correct this day" on the Attendance calendar opens this with the day filled in

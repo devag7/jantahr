@@ -9,9 +9,15 @@ import { Button, Card, Divider, ErrorState, Loading, Page, Section, Text } from 
 import { Legend } from '@/ui/visual';
 import { radius, space, useTheme } from '@/ui/theme';
 import { useToast } from '@/ui/overlays';
+import { ModuleGate } from '@/features/module-gate';
 
 /** One payslip: take-home first, then where it came from, then the PDF to save or share. */
-export default function Payslip() {
+/** Switched off for the company (web: Settings > Modules): payroll. */
+export default function PayslipScreen() {
+  return <ModuleGate feature="payroll"><Payslip /></ModuleGate>;
+}
+
+function Payslip() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const slip = useSlip(id);
   const toast = useToast();

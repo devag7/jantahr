@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useManagerDashboard } from '@/features/queries';
+import { useHasFeature, useManagerDashboard } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { Badge, Card, EmptyState, ErrorState, Loading, Page, Row, Section, Text } from '@/ui/kit';
@@ -11,38 +11,47 @@ import { space, useTheme } from '@/ui/theme';
 export default function Team() {
   const { colors } = useTheme();
   const q = useManagerDashboard(true);
+  // with attendance switched off nobody checks in, so "who is in" would be wrong: show the team without presence
+  const presence = useHasFeature('attendance');
   const d = q.data;
   return (
     <Page onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
       {q.isLoading ? <Loading /> : q.isError || !d ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : (
         <>
           <Card style={styles.summary}>
-            <ProgressRing size={96} stroke={9} progress={d.teamSize ? d.presentToday / d.teamSize : 0} color={colors.success} track={colors.divider}>
-              <Text variant="heading" num>{d.presentToday}/{d.teamSize}</Text>
-              <Text variant="caption" tone="tertiary">in today</Text>
-            </ProgressRing>
+            {presence ? (
+              <ProgressRing size={96} stroke={9} progress={d.teamSize ? d.presentToday / d.teamSize : 0} color={colors.success} track={colors.divider}>
+                <Text variant="heading" num>{d.presentToday}/{d.teamSize}</Text>
+                <Text variant="caption" tone="tertiary">in today</Text>
+              </ProgressRing>
+            ) : (
+              <View style={{ alignItems: 'center', minWidth: 96 }}>
+                <Text variant="heading" num>{d.teamSize}</Text>
+                <Text variant="caption" tone="tertiary">in your team</Text>
+              </View>
+            )}
             <View style={{ flex: 1, gap: space.md }}>
               <View style={{ flexDirection: 'row', gap: space.lg }}>
                 <Stat label="On leave" value={d.onLeaveToday} color={colors.leave} />
-                <Stat label="Not in" value={Math.max(0, d.teamSize - d.presentToday - d.onLeaveToday)} />
+                {presence && <Stat label="Not in" value={Math.max(0, d.teamSize - d.presentToday - d.onLeaveToday)} />}
               </View>
               {d.team.length > 0 && <AvatarStack names={d.team.map((m) => m.name)} size={30} max={5} ring={colors.card} />}
             </View>
           </Card>
-          <Section title="Today">
+          <Section title={presence ? 'Today' : 'Your team'}>
             {d.team.length === 0 ? <EmptyState icon="people-outline" title="No one reports to you" /> : (
               <Card padded={false}>
                 {d.team.map((m, i) => (
                   <View key={m.id} style={[styles.member, i < d.team.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
                     <View>
                       <Avatar name={m.name} size={44} />
-                      <View style={[styles.presence, { backgroundColor: m.presentToday ? colors.success : colors.textTertiary, borderColor: colors.card }]} />
+                      {presence && <View style={[styles.presence, { backgroundColor: m.presentToday ? colors.success : colors.textTertiary, borderColor: colors.card }]} />}
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text numberOfLines={1}>{m.name}</Text>
                       <Text variant="caption" tone="secondary" numberOfLines={1}>{[m.designation, m.code].filter(Boolean).join(' · ')}</Text>
                     </View>
-                    <Badge label={m.presentToday ? 'In' : 'Not in'} tone={m.presentToday ? 'success' : 'neutral'} />
+                    {presence && <Badge label={m.presentToday ? 'In' : 'Not in'} tone={m.presentToday ? 'success' : 'neutral'} />}
                   </View>
                 ))}
               </Card>
