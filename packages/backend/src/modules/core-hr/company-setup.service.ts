@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { toDateOnly } from '../../common/utils/dates';
 import { errorMessage } from '../../common/utils/errors';
 import {
-  DEFAULT_HOLIDAYS, LWF_RATES, PT_HALF_YEARLY, PT_REPEALED_ON, NEW_REGIME_SLABS_FY2025, OLD_REGIME_SLABS, PT_SLABS, TAX_EXEMPTION_CATEGORIES,
+  DEFAULT_HOLIDAYS, LWF_RATES, NEW_REGIME_SLABS_FY2025, OLD_REGIME_SLABS, TAX_EXEMPTION_CATEGORIES, ptSeedRows,
 } from './master-data';
 
 type Tx = Prisma.TransactionClient;
@@ -103,10 +103,7 @@ export class CompanySetupService implements OnModuleInit {
       });
     }
     if ((await p.professionalTaxSlab.count()) === 0) {
-      const effectiveFrom = toDateOnly('2025-04-01');
-      const rows = Object.entries(PT_SLABS).flatMap(([state, slabs]) =>
-        slabs.map((s) => ({ state, fromSalary: s.from, toSalary: s.to, taxAmount: s.amount, februaryAmount: s.feb ?? null, gender: s.gender ?? null, effectiveFrom, effectiveTo: PT_REPEALED_ON[state] ? toDateOnly(PT_REPEALED_ON[state]) : null, frequency: PT_HALF_YEARLY[state] ? 'HALF_YEARLY' : 'MONTHLY', deductionMonths: PT_HALF_YEARLY[state] ?? null })),
-      );
+      const rows = ptSeedRows().map((r) => ({ ...r, effectiveFrom: toDateOnly(r.effectiveFrom), effectiveTo: r.effectiveTo ? toDateOnly(r.effectiveTo) : null }));
       await p.professionalTaxSlab.createMany({ data: rows });
     }
     if ((await p.lwfRate.count()) === 0) {
