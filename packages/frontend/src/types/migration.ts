@@ -20,6 +20,7 @@ export interface MigrationRow {
   leave: { leaveTypeId: string; leaveType: string; balance: number }[];
   has: { pan: boolean; aadhaar: boolean; uan: boolean; esi: boolean; bank: boolean };
   issues: MigrationIssue[];
+  self?: boolean;
 }
 export interface MigrationPreview {
   files: MigrationFileSummary[];
@@ -33,5 +34,5 @@ export interface MigrationPreview {
   choices: { leaveTypes: { id: string; name: string; isLWP: boolean }[]; salaryStructures: { id: string; name: string }[] };
 }
 
-export interface MigrationRowResult { row: number; employeeCode: string; name: string; status: 'created' | 'updated' | 'linked' | 'failed' | 'skipped'; messages: string[] }
+export interface MigrationRowResult { row: number; employeeCode: string; name: string; status: 'created' | 'updated' | 'unchanged' | 'linked' | 'failed' | 'skipped'; messages: string[] }
 export interface MigrationBatch { phase: 'employees' | 'links'; total: number; start: number; next: number; done: boolean; results: MigrationRowResult[] }

@@ -2,9 +2,9 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { deflateRawSync } from 'zlib';
 import { findHeaderRow, mapColumns, normaliseHeader } from './columns';
-import { fromExponent, parseAadhaar, parseBankAccount, parseDate, parseEsi, parseIfsc, parseManagerRef, parsePan, parsePhone, parseState, parseUan, splitName, stateFromLocation } from './normalise';
+import { fromExponent, isEmail, parseAadhaar, parseBankAccount, parseDate, parseEsi, parseIfsc, parseManagerRef, parsePan, parsePhone, parseState, parseUan, splitName, stateFromLocation } from './normalise';
 import { buildPlan, PlanContext, resolveLeaveType, SheetInput } from './plan';
-import { readSpreadsheet } from './spreadsheet';
+import { MAX_SHEET_COLUMNS, readSpreadsheet } from './spreadsheet';
 
 // All people, companies and numbers in these tests and fixtures are made up.
 const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name));
@@ -19,7 +19,7 @@ const LEAVE_TYPES = [
   { id: 'lt-lwp', name: 'Leave Without Pay', isLWP: true, isEarnedLeave: false },
 ];
 const ctx = (over: Partial<PlanContext> = {}): PlanContext => ({
-  today: '2026-12-03', employees: [], emailsInOtherCompanies: [], departments: ['Engineering'], designations: [], leaveTypes: LEAVE_TYPES,
+  today: '2026-12-03', employees: [], departments: ['Engineering'], designations: [], leaveTypes: LEAVE_TYPES,
   structures: [{ id: 'st-1', name: 'Standard', isActive: true }], seats: { limit: null, used: 0 }, ...over,
 });
 
@@ -255,10 +255,9 @@ describe('dry-run problems, reported per row', () => {
     expect(issues(p, 'E7').join()).toMatch(/E6 \(row 7\) has errors/);
   });
 
-  it('refuses emails that sign in to another company, and too few seats', () => {
-    const p = plan('E1,Asha Rao,01-Jan-2024,asha@other.test,F,,,,,,\nE2,Ravi Iyer,01-Jan-2024,ravi@x.test,M,,,,,,\n', { emailsInOtherCompanies: ['asha@other.test'], seats: { limit: 10, used: 10 } });
-    expect(issues(p, 'E1').join()).toMatch(/another JantaHR company/);
-    expect(p.global.map((g) => g.message).join()).toMatch(/adds 1 people, but the plan has 10 seats and 10 are in use/);
+  it('refuses an import with too few seats', () => {
+    const p = plan('E1,Asha Rao,01-Jan-2024,asha@other.test,F,,,,,,\nE2,Ravi Iyer,01-Jan-2024,ravi@x.test,M,,,,,,\n', { seats: { limit: 10, used: 10 } });
+    expect(p.global.map((g) => g.message).join()).toMatch(/adds 2 people, but the plan has 10 seats and 10 are in use/);
   });
 
   it('a code that matches one person and an email that matches another is an error, never an update', () => {
@@ -291,5 +290,94 @@ describe('dry-run problems, reported per row', () => {
     expect(p.employees[0].issues.map((i) => i.message).join()).toMatch(/under ₹60,000 a year/);
     const monthly = buildPlan([csv('employees', 'Employee No,Name,Email,DOJ,CTC\nE1,Asha Rao,asha@x.test,01-Jan-2024,45000\n')], ctx(), { ctcPeriod: 'monthly' });
     expect(monthly.employees[0].data.ctc).toBe(540000);
+  });
+});
+
+// ---- review findings (2026-12-03): crafted files, slow cells, the wrong person's record ----
+const workbook = (sheetXml: string, extra: Record<string, string> = {}) => zip({
+  'xl/workbook.xml': '<workbook xmlns:r="r"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Type="worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  'xl/worksheets/sheet1.xml': sheetXml,
+  ...extra,
+});
+
+describe('crafted spreadsheets are refused before they cost memory (finding 1)', () => {
+  it('a row numbered 300,000,000 is refused at once, not padded', () => {
+    const file = workbook('<worksheet><sheetData><row r="300000000"><c r="A300000000" t="inlineStr"><is><t>x</t></is></c></row></sheetData></worksheet>');
+    expect(file.length).toBeLessThan(1000);
+    const t = Date.now();
+    expect(() => readSpreadsheet('bomb.xlsx', file)).toThrow(/more than 5000 rows/);
+    expect(Date.now() - t).toBeLessThan(200);
+  });
+  it('a cell in column ZZZZZZZ is refused at once, not padded', () => {
+    const t = Date.now();
+    expect(() => readSpreadsheet('wide.xlsx', workbook('<worksheet><sheetData><row r="1"><c r="ZZZZZZZ1"><v>1</v></c></row></sheetData></worksheet>'))).toThrow(new RegExp(`more than ${MAX_SHEET_COLUMNS} columns`));
+    expect(Date.now() - t).toBeLessThan(200);
+  });
+  it('a part that unpacks past the 20 MB budget is refused', () => {
+    const huge = `<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>${'0'.repeat(25 * 1024 * 1024)}</t></is></c></row></sheetData></worksheet>`;
+    expect(() => readSpreadsheet('zipbomb.xlsx', workbook(huge))).toThrow(/more than 20 MB/);
+  });
+  it('sheets other than the first are never unpacked', () => {
+    const bomb = `<worksheet>${'0'.repeat(25 * 1024 * 1024)}</worksheet>`;
+    const rows = readSpreadsheet('two.xlsx', workbook('<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Employee No</t></is></c></row></sheetData></worksheet>', { 'xl/worksheets/sheet2.xml': bomb }));
+    expect(rows).toEqual([['Employee No']]);
+  });
+  it('CSV rows wider than the column cap are refused', () => {
+    expect(() => readSpreadsheet('wide.csv', Buffer.from(`${'a,'.repeat(MAX_SHEET_COLUMNS + 5)}\n`))).toThrow(/columns/);
+  });
+});
+
+describe('a long crafted cell does not stall the server (finding 2)', () => {
+  it('the email check is linear', () => {
+    const evil = `a@${'.'.repeat(200000)}@`;
+    let t = Date.now();
+    expect(isEmail(evil)).toBe(false);
+    expect(Date.now() - t).toBeLessThan(50);
+    t = Date.now();
+    const p = buildPlan([csv('employees', `Employee No,Name,Email,DOJ,Remarks\nE1,Asha Rao,${evil},01-Jan-2024,${evil}\n`)], ctx(), {});
+    expect(Date.now() - t).toBeLessThan(500);
+    expect(p.employees[0].issues.map((i) => i.message).join()).toMatch(/is not an email address/);
+    expect(isEmail('asha.rao@nilgiri-demo.test')).toBe(true);
+    expect(isEmail('a@b@c.test')).toBe(false);
+    expect(isEmail('asha@localhost')).toBe(false);
+  });
+});
+
+describe('an employee number never lands on a different person (finding 3)', () => {
+  const owner = { id: 'own', employeeCode: 'EMP001', email: 'owner@nilgiri-demo.test', firstName: 'Owner', lastName: 'Admin', status: 'ACTIVE' };
+  const HEAD = 'Employee No,Employee Name,DOJ,Email,Gender,PAN\n';
+  it('a file whose EMP001 is someone else is an error, not an update of the owner', () => {
+    const p = buildPlan([csv('employees', `${HEAD}EMP001,Meera Raghavan,01-Apr-2019,meera@nilgiri-demo.test,F,ABCPR1234K\n`)], ctx({ employees: [owner], selfEmployeeId: 'own' }), {});
+    const e = p.employees[0];
+    expect(e.blocked).toBe(true);
+    expect(e.issues.map((i) => i.message).join()).toMatch(/EMP001 is Owner Admin \(owner@nilgiri-demo.test\) in JantaHR, not meera@nilgiri-demo.test/);
+    expect(p.summary.update).toBe(0);
+  });
+  it("the signed-in admin's own row is matched but marked to be left alone", () => {
+    const p = buildPlan([csv('employees', `${HEAD}EMP001,Owner Admin,01-Apr-2019,owner@nilgiri-demo.test,M,ABCPR1234K\nE2,Asha Rao,01-Jan-2024,asha@nilgiri-demo.test,F,\n`)], ctx({ employees: [owner], selfEmployeeId: 'own' }), {});
+    expect(p.employees[0]).toMatchObject({ action: 'update', existingId: 'own', self: true, blocked: false });
+    expect(p.employees[0].issues.map((i) => i.message).join()).toMatch(/your own record/);
+  });
+  it('two rows that land on one JantaHR person are both errors', () => {
+    const asha = { id: 'a', employeeCode: 'E1', email: 'asha@x.test', firstName: 'Asha', lastName: 'Rao', status: 'ACTIVE' };
+    const p = buildPlan([csv('employees', `${HEAD}E1,Asha Rao,01-Jan-2024,asha@x.test,F,\nE9,Asha R,01-Jan-2024,asha@x.test,F,\n`)], ctx({ employees: [asha] }), {});
+    // same email is already a duplicate; also make the number+email pair land twice
+    const q = buildPlan([csv('employees', `${HEAD}E1,Asha Rao,01-Jan-2024,asha@x.test,F,\nOLD-1,Asha Rao,01-Jan-2024,ASHA@x.test ,F,\n`)], ctx({ employees: [asha] }), {});
+    expect(p.summary.blocked).toBe(2);
+    expect(q.employees.every((e) => e.blocked)).toBe(true);
+    expect(q.employees[1].issues.map((i) => i.message).join()).toMatch(/JantaHR record of E1 appears on rows 2, 3/);
+  });
+});
+
+describe('other review fixes', () => {
+  it('a manager who has left JantaHR is never resolved', () => {
+    const left = { id: 'l', employeeCode: 'E7', email: 'gone@x.test', firstName: 'Ravi', lastName: 'Iyer', status: 'LEFT' };
+    const p = buildPlan([csv('employees', 'Employee No,Name,Email,DOJ,Reporting Manager\nE1,Asha Rao,asha@x.test,01-Jan-2024,Ravi Iyer\nE2,Dev Shah,dev@x.test,01-Jan-2024,E7\n')], ctx({ employees: [left] }), {});
+    expect(p.employees.every((e) => e.issues.some((i) => /is not in the file or in JantaHR/.test(i.message)))).toBe(true);
+  });
+  it('department and designation names longer than the database allows are row errors', () => {
+    const p = buildPlan([csv('employees', `Employee No,Name,Email,DOJ,Department\nE1,Asha Rao,asha@x.test,01-Jan-2024,${'D'.repeat(300)}\n`)], ctx(), {});
+    expect(p.employees[0].issues.map((i) => i.message).join()).toMatch(/Department name is longer than 255/);
   });
 });

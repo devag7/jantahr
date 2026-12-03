@@ -13,8 +13,8 @@ export const FILE_SLOTS: { kind: MigrationFileKind; title: string; hint: string;
   { kind: 'leave', title: 'Leave balances', hint: 'Optional. Leave Transaction or Leave Balance report: one row per leave type (Leave Type + Closing Balance) or one column per leave type (PL, CL, SL).' },
 ];
 
-/** The API takes JSON up to 6 MB and files travel base64 (a third bigger): 1.2 MB each keeps three files well under it. */
-const MAX_BYTES = 1_200_000;
+/** Vercel takes request bodies up to 4.5 MB and files travel base64 (a third bigger): about 3 MB of files in all. */
+const MAX_TOTAL_BASE64 = 4_000_000;
 
 /** A file as base64, for the JSON API (the server reads .xlsx and .csv). */
 export function readAsBase64(file: File): Promise<string> {
@@ -53,8 +53,11 @@ export function FileSlot({ slot, file, onPick, onClear }: { slot: (typeof FILE_S
   );
 }
 
-export function tooBig(f: File) {
-  return f.size > MAX_BYTES ? `${f.name} is ${(f.size / 1e6).toFixed(1)} MB; the limit is 1.2 MB. Remove columns JantaHR does not use, or split the people into two files and import them one after the other.` : null;
+/** `others`: base64 length of the files already chosen. */
+export function tooBig(f: File, others = 0) {
+  return Math.ceil(f.size / 3) * 4 + others > MAX_TOTAL_BASE64
+    ? `${f.name} is ${(f.size / 1e6).toFixed(1)} MB; all files together can be about 3 MB. Remove columns JantaHR does not use, or split the people into two files and import them one after the other.`
+    : null;
 }
 
 /** One select per JantaHR field: which column of the file holds it. */
@@ -139,7 +142,7 @@ export function IssueList({ issues }: { issues: MigrationIssue[] }) {
 }
 
 const ACTION: Record<MigrationRow['action'], { label: string; variant: 'success' | 'info' | 'muted' }> = {
-  create: { label: 'New', variant: 'success' }, update: { label: 'Update', variant: 'info' }, skip: { label: 'Left: skipped', variant: 'muted' },
+  create: { label: 'New', variant: 'success' }, update: { label: 'In JantaHR: fills empty fields', variant: 'info' }, skip: { label: 'Left: skipped', variant: 'muted' },
 };
 const inr = (n?: number) => (n === undefined ? '' : `₹${n.toLocaleString('en-IN')}`);
 

@@ -99,10 +99,15 @@ ok('opening balances: PL 12.5, CL 3, SL 8', avail('Privilege Leave') === 12.5 &&
 // later, something happens to a balance in JantaHR (here an HR adjustment of one day of Casual Leave)
 const casualAdj = await call('POST', '/leave/allocations', A, { employeeId: by.NDT003?.id, leaveTypeId: casual, days: 1, fromDate: `${new Date().getFullYear()}-01-01`, toDate: `${new Date().getFullYear()}-12-31`, reason: 'adjustment after import' });
 ok('HR adjusts a balance after the import', casualAdj.status === 201, casualAdj.data);
+// and HR edits a person after the import: a new mobile and a new manager for NDT004
+const edit = await call('PATCH', `/employees/${by.NDT004?.id}`, A, { phone: '9000000004', reportingManagerId: by.NDT001?.id });
+ok('HR edits NDT004 after the import', edit.status === 200, edit.data);
 
 // re-run: nothing new, and the later adjustment survives
 const second = await runImport(A, options);
-ok('re-run: nothing created, nothing failed', !second.some((r) => r.status === 'created' || r.status === 'failed'), second.filter((r) => r.status !== 'updated' && r.status !== 'linked'));
+ok('re-run: nothing created, nothing failed, nobody re-written', second.filter((r) => r.phase === 'employees').every((r) => r.status === 'unchanged') && second.every((r) => r.status !== 'failed'), second.filter((r) => r.status !== 'unchanged' && r.status !== 'linked'));
+const ndt4 = (await call('GET', `/employees/${by.NDT004?.id}`, A)).data;
+ok("re-run: HR's later edits survive (mobile, manager)", ndt4?.phone === '9000000004' && ndt4?.reportingManager?.employeeCode === 'NDT001', [ndt4?.phone, ndt4?.reportingManager]);
 ok('re-run: still 10 people', (await call('GET', '/employees?limit=100', A)).data?.total === 10);
 ok('re-run: still one salary assignment each', ((await call('GET', '/payroll/assignments', A)).data ?? []).length === assignments.length);
 const bal2 = (await call('GET', `/leave/balance?employeeId=${by.NDT003?.id}`, A)).data ?? [];
@@ -111,10 +116,17 @@ ok('re-run: PL and SL unchanged, the later Casual Leave adjustment kept (3 + 1)'
 const links2 = second.filter((r) => r.phase === 'links');
 ok('re-run: links phase changes nothing; NDT003 Casual Leave says to adjust by hand', links2.filter((r) => r.employeeCode !== 'NDT003').every((r) => r.messages.length === 0) && links2.find((r) => r.employeeCode === 'NDT003')?.messages.join() .includes('adjust it by hand'), links2);
 
-// tenancy: the same file in another company is refused, row by row
+// tenancy: another company's preview reveals nothing about these people; creating them fails row by row
 const admin = (await signIn('admin@jantahr.com', 'Admin@123')).accessToken;
-const other = await call('POST', '/migration/greythr/preview', admin, { files: FILES });
-ok('another company sees these emails as taken', other.data?.summary?.create === 0 && other.data.employees.filter((e) => e.action !== 'skip').every((e) => e.issues.some((i) => /another JantaHR company/.test(i.message))), other.data?.summary);
+const other = await call('POST', '/migration/greythr/preview', admin, { files: [FILES[0]] });
+ok('another company: preview does not say these emails are in use', other.status === 200 && !JSON.stringify(other.data).includes('another'), other.data?.summary);
+const otherRun = await call('POST', '/migration/greythr/import', admin, { files: [FILES[0]], phase: 'employees', start: 0, size: 9 });
+ok('another company: creating these people fails for every row', otherRun.status === 200 && otherRun.data.results.length === 9 && otherRun.data.results.every((r) => r.status === 'failed'), otherRun.data?.results?.map((r) => r.status));
+
+// the workspace owner is EMP001; a file whose EMP001 is someone else must not touch the owner
+const ownerRow = 'Employee Number,Employee Name,Joined On,Email,Gender,PAN\nEMP001,Someone Else,01-Apr-2019,someone.else@' + `nilgiri-${RUN}.test,Female,ZZZPZ9999Z\n`;
+const clash = await call('POST', '/migration/greythr/preview', A, { files: [{ kind: 'employees', fileName: 'clash.csv', contentBase64: Buffer.from(ownerRow).toString('base64') }] });
+ok('a file whose EMP001 is someone else is blocked, not an update of the owner', clash.data?.summary?.update === 0 && clash.data.employees[0].blocked === true, clash.data?.employees?.[0]?.issues);
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -20,7 +20,8 @@ export interface LeaveTypeRef { id: string; name: string; isLWP: boolean; isEarn
 export interface PlanContext {
   today: string; // YYYY-MM-DD in India
   employees: ExistingEmployee[]; // this company's employees
-  emailsInOtherCompanies: string[]; // sign-in emails from the files that already belong to another JantaHR company
+  /** The signed-in admin's own employee record: the import never changes it. */
+  selfEmployeeId?: string;
   departments: string[];
   designations: string[];
   leaveTypes: LeaveTypeRef[];
@@ -61,6 +62,8 @@ export interface PlannedEmployee {
   leave: PlannedLeave[];
   issues: Issue[];
   blocked: boolean; // has an error: not imported
+  /** The signed-in admin's own record: managers can point at it, but the import does not change it. */
+  self?: boolean;
 }
 
 export interface FileSummary { kind: FileKind; fileName: string; headerRow: number; headers: string[]; mapping: ColumnMap; unmapped: string[]; dataRows: number }
@@ -150,7 +153,6 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
 
   const byCode = new Map(ctx.employees.map((e) => [lc(e.employeeCode), e]));
   const byEmail = new Map(ctx.employees.map((e) => [lc(e.email), e]));
-  const elsewhere = new Set(ctx.emailsInOtherCompanies.map(lc));
 
   // ---- pass 1: each employee row on its own ----------------------------------
   const employees: PlannedEmployee[] = m.body.map(({ row, cells }) => {
@@ -258,16 +260,21 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
       const hit = (hitCode ?? hitEmail)!;
       if (!left) planned.action = 'update';
       planned.existingId = hit.id;
+      // the employee number is someone else's in JantaHR: never update a different person's record (every new
+      // workspace's owner is EMP001, which a greytHR file can easily use for another person)
       if (hitCode && planned.email && lc(hit.email) !== planned.email) {
-        issues.push(warn('email', `JantaHR has ${hit.email} for ${hit.employeeCode}; the sign-in email is kept, not changed to ${planned.email}`));
-        delete data.email;
+        issues.push(err('employeeCode', `Employee number ${hit.employeeCode} is ${[hit.firstName, hit.lastName].filter(Boolean).join(' ')} (${hit.email}) in JantaHR, not ${planned.email}. Change the employee number in the file, or that person's number in JantaHR, so each number is one person.`));
+      }
+      if (hit.id === ctx.selfEmployeeId) {
+        planned.self = true;
+        issues.push(warn(undefined, 'This is your own record: the import does not change it (managers can still report to you). Check your details on your profile.'));
       }
       if (!hitCode && hitEmail && lc(hit.employeeCode) !== lc(planned.employeeCode)) {
-        issues.push(warn('employeeCode', `Matched by email to ${hit.employeeCode}; the employee number becomes ${planned.employeeCode}`));
+        issues.push(warn('employeeCode', `Matched by email to ${hit.employeeCode}; JantaHR keeps employee number ${hit.employeeCode}`));
       }
-    } else if (planned.email && elsewhere.has(planned.email)) {
-      issues.push(err('email', `${planned.email} already signs in to another JantaHR company; use a different email`));
     }
+    if ((planned.department?.length ?? 0) > 255) issues.push(err('department', 'Department name is longer than 255 characters'));
+    if ((planned.designation?.length ?? 0) > 255) issues.push(err('designation', 'Designation is longer than 255 characters'));
     return planned;
   });
 
@@ -282,6 +289,8 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
   };
   dupes((e) => lc(e.employeeCode), 'employeeCode', 'Employee number', (e) => e.employeeCode);
   dupes((e) => e.email, 'email', 'Email', (e) => e.email);
+  // two rows that land on the same JantaHR person (one by number, one by email) would overwrite each other
+  dupes((e) => e.existingId ?? '', 'employeeCode', 'JantaHR record of', (e) => `${ctx.employees.find((x) => x.id === e.existingId)?.employeeCode ?? ''}`);
 
   const live = () => employees.filter((e) => e.action !== 'skip');
   const fileByCode = new Map(employees.filter((e) => e.employeeCode).map((e) => [lc(e.employeeCode), e]));
@@ -407,8 +416,11 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
   // ---- pass 2: reporting managers -------------------------------------------
   const fileByName = new Map<string, PlannedEmployee[]>();
   for (const e of employees) fileByName.set(nameKey(e.name), [...(fileByName.get(nameKey(e.name)) ?? []), e]);
+  // people who have left JantaHR are never made anyone's manager
+  const current = ctx.employees.filter((x) => x.status !== 'LEFT');
+  const currentByCode = new Map(current.map((x) => [lc(x.employeeCode), x]));
   const dbByName = new Map<string, ExistingEmployee[]>();
-  for (const x of ctx.employees) {
+  for (const x of current) {
     const n = nameKey([x.firstName, x.middleName, x.lastName].filter(Boolean).join(' '));
     const short = nameKey(`${x.firstName} ${x.lastName}`);
     for (const k of new Set([n, short])) dbByName.set(k, [...(dbByName.get(k) ?? []), x]);
@@ -420,7 +432,7 @@ export function buildPlan(sheets: SheetInput[], ctx: PlanContext, options: PlanO
     let found: PlannedEmployee | ExistingEmployee | undefined;
     for (const c of ref.codes) {
       const k = lc(c);
-      found = fileByCode.get(k) ?? byCode.get(k);
+      found = fileByCode.get(k) ?? currentByCode.get(k);
       if (found) break;
     }
     if (!found && ref.name) {
