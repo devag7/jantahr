@@ -1,9 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Transform, Type, TransformFnParams } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { EntitlementsService } from '../../billing/entitlements.service';
+import { FEATURES, PLANS, FeatureKey } from '../../billing/plans';
+import { MANDATORY_MODULES, MODULE_DEPENDENTS, TOGGLEABLE_MODULES, effectiveDisabled, validateDisabled } from '../../billing/modules';
 
 const upper = ({ value }: TransformFnParams) => (typeof value === 'string' ? value.trim().toUpperCase() : value);
+
+export class UpdateModulesDto {
+  /** Modules to switch off; everything else switchable is on. */
+  @IsArray() @ArrayMaxSize(32) @IsString({ each: true }) disabled!: string[];
+}
 
 export class UpdateCompanyDto {
   @IsOptional() @IsString() name?: string;
@@ -33,7 +41,40 @@ export class UpdateCompanyDto {
 
 @Injectable()
 export class CompanyService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private entitlements: EntitlementsService) {}
+
+  /**
+   * Settings > Modules: every switchable module with its state. `inPlan` says whether the company's plan includes it,
+   * so the page can show plan-locked modules apart from switched-off ones.
+   */
+  async modules(companyId: string) {
+    const [company, e] = await Promise.all([
+      this.prisma.company.findUnique({ where: { id: companyId }, select: { disabledModules: true } }),
+      this.entitlements.for(companyId),
+    ]);
+    if (!company) throw new NotFoundException('Company not found');
+    const stored = new Set(company.disabledModules);
+    const off = effectiveDisabled(company.disabledModules);
+    // what the current plan includes, whatever is switched off (self-hosted has everything)
+    const inPlan = (k: FeatureKey) => e.plan === 'SELF_HOSTED' || PLANS[e.plan].features.includes(k);
+    const requiredBy = (k: FeatureKey) => (Object.keys(MODULE_DEPENDENTS) as FeatureKey[]).filter((p) => MODULE_DEPENDENTS[p]!.includes(k));
+    return {
+      mandatory: MANDATORY_MODULES.map((key) => ({ key, label: FEATURES[key] })),
+      modules: TOGGLEABLE_MODULES.map((key) => ({
+        key, label: FEATURES[key], enabled: !off.includes(key), switchedOff: stored.has(key), inPlan: inPlan(key),
+        dependsOn: requiredBy(key), dependents: MODULE_DEPENDENTS[key] ?? [],
+      })),
+    };
+  }
+
+  /** Super Admin only (controller). Stores the list as given; dependents are applied when it is read. Never deletes data. */
+  async setModules(companyId: string, disabled: string[]) {
+    const v = validateDisabled(disabled);
+    if ('error' in v) throw new BadRequestException(v.error);
+    await this.prisma.company.update({ where: { id: companyId }, data: { disabledModules: v.value } });
+    this.entitlements.invalidate(companyId);
+    return this.modules(companyId);
+  }
 
   async get(companyId: string) {
     const c = await this.prisma.company.findUnique({ where: { id: companyId } });

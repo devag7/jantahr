@@ -13,6 +13,7 @@ import { EvaluatedLine, PayProfileService } from './pay-profile.service';
 import { computeLop, DayRecord } from './payroll-calc';
 import { SLIP_INCLUDE, SlipComputation, SlipLine, SlipResult, SlipWithLines } from './payroll.types';
 import { TdsService } from '../tax/tds.service';
+import { effectiveDisabled } from '../../billing/modules';
 
 @Injectable()
 export class PayrollService {
@@ -62,8 +63,10 @@ export class PayrollService {
       });
     }
     const window = eachDay(empStart, empEnd);
-    const lop = computeLop({ days: window, isNonWorking: nw.isNonWorking, records, treatUnmarkedAsLop: !!opts.treatUnmarkedAsLop, today: todayIST() });
-    if (lop.unmarkedWorkingDays) warnings.push(`${lop.unmarkedWorkingDays} working day(s) have no attendance and were treated as paid`);
+    // with attendance switched off nobody checks in, so a day without a record is simply a paid working day
+    const attendanceOff = effectiveDisabled(company.disabledModules).includes('attendance');
+    const lop = computeLop({ days: window, isNonWorking: nw.isNonWorking, records, treatUnmarkedAsLop: !attendanceOff && !!opts.treatUnmarkedAsLop, today: todayIST() });
+    if (lop.unmarkedWorkingDays && !attendanceOff) warnings.push(`${lop.unmarkedWorkingDays} working day(s) have no attendance and were treated as paid`);
     const employedDays = window.length;
     const paymentDays = Math.max(0, employedDays - lop.lopDays);
     const totalWorkingDays = eachDay(start, end).filter((d) => !nw.isNonWorking(d)).length;

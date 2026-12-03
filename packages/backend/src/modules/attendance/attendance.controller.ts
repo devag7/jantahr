@@ -15,6 +15,8 @@ import { AttendanceService } from './attendance.service';
 import { CheckinService } from './checkin.service';
 import { ShiftService } from './shift.service';
 
+// a Super Admin can switch attendance off (Settings > Modules); biometric handlers keep their own, stricter feature
+@RequiresFeature('attendance')
 @Controller('attendance')
 export class AttendanceController {
   constructor(private attendance: AttendanceService, private checkin: CheckinService, private shifts: ShiftService, private access: AccessService) {}

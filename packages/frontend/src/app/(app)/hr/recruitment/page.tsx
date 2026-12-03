@@ -1,32 +1,34 @@
 'use client';
 import * as React from 'react';
 import { ExternalLink, Plus } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { DataTable } from '@/components/common/data-table';
 import { Field, FormGrid } from '@/components/common/field';
 import { Modal } from '@/components/common/modal';
 import { PageHeader } from '@/components/common/page-header';
+import { QueryBoundary } from '@/components/common/states';
 import { StatusBadge } from '@/components/common/status-badge';
+import { JobCards } from '@/components/recruitment/job-cards';
+import { PipelineBoard } from '@/components/recruitment/pipeline-board';
+import { STAGES } from '@/components/recruitment/recruitment.constants';
+import { FunnelBar, RecruitmentSummary } from '@/components/recruitment/recruitment-summary';
 import { useAuth } from '@/hooks/auth/use-auth';
 import { useApplicants, useCreateJob, useCreateOffer, useFunnel, useHire, useJobs, useMoveStage, useRespondOffer, useScheduleInterview, useUpdateJob } from '@/hooks/recruitment/use-recruitment';
 import { formatDate, formatDateTime, formatINR } from '@/lib/format';
 import { ADMIN } from '@/lib/permissions';
 import type { Applicant, ApplicantStage, JobStatus } from '@/types/recruitment';
 
-const STAGES: ApplicantStage[] = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED'];
-
 export default function RecruitmentPage() {
   const { user, hasRole } = useAuth();
   const admin = hasRole(ADMIN);
   const jobs = useJobs();
   const funnel = useFunnel();
+  const [tab, setTab] = React.useState('pipeline');
   const [jobId, setJobId] = React.useState('');
+  const all = useApplicants(undefined);
   const applicants = useApplicants(jobId || undefined);
   const move = useMoveStage();
   const [newJob, setNewJob] = React.useState(false);
@@ -34,37 +36,32 @@ export default function RecruitmentPage() {
   const update = useUpdateJob();
   const careersUrl = typeof window !== 'undefined' && user ? `${window.location.origin}/careers/${user.company.id}` : '';
   const selected = applicants.data?.find((a) => a.id === openApplicant);
+  const rejected = applicants.data?.filter((a) => a.stage === 'REJECTED').length ?? 0;
   return (
     <>
       <PageHeader title="Recruitment" description="Job openings, applicant tracking, interviews and offers." actions={admin ? <Button onClick={() => setNewJob(true)}><Plus className="mr-2 h-4 w-4" />New job</Button>
           : careersUrl && <Button variant="outline" asChild><a href={careersUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Public careers page</a></Button>}
         more={admin && careersUrl ? [{ label: 'Public careers page', icon: ExternalLink, href: careersUrl, external: true }] : undefined} />
-      <Tabs defaultValue="pipeline">
-        <TabsList><TabsTrigger value="pipeline">Pipeline</TabsTrigger><TabsTrigger value="jobs">Job openings</TabsTrigger></TabsList>
-        <TabsContent value="pipeline" className="mt-4 space-y-4">
-          <div className="flex flex-wrap items-center gap-3"><NativeSelect aria-label="Job" className="w-72" value={jobId} onChange={(e) => setJobId(e.target.value)}><option value="">All openings</option>{jobs.data?.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</NativeSelect>
-            {funnel.data && <p className="text-caption text-muted-foreground">Funnel: {STAGES.map((s) => `${s.charAt(0) + s.slice(1).toLowerCase()} ${funnel.data[s]}`).join(' · ')}</p>}</div>
-          <div className="grid gap-3 overflow-x-auto pb-2 lg:grid-cols-5" style={{ gridAutoColumns: 'minmax(15rem, 1fr)' }}>
-            {STAGES.filter((s) => s !== 'REJECTED').map((stage) => {
-              const items = applicants.data?.filter((a) => a.stage === stage) ?? [];
-              return (
-                <div key={stage} className="min-w-60 rounded-md bg-muted/40 p-2"><div className="mb-2 flex items-center justify-between px-1"><StatusBadge status={stage} /><span className="text-fine text-muted-foreground">{items.length}</span></div>
-                  <div className="space-y-2">{items.map((a) => (
-                    <Card key={a.id} className="cursor-pointer p-3 text-caption"><button className="min-h-11 w-full text-left" onClick={() => setOpenApplicant(a.id)}><p className="font-semibold">{a.name}</p><p className="truncate text-fine text-muted-foreground">{a.jobOpening.title}</p>{a.expectedCtc && <p className="mt-1 text-fine">Expects {formatINR(a.expectedCtc)}</p>}{a.interviews.some((i) => i.status === 'SCHEDULED') && <Badge variant="info" className="mt-1">Interview scheduled</Badge>}</button></Card>
-                  ))}{items.length === 0 && <p className="px-1 py-4 text-center text-fine text-muted-foreground">Empty</p>}</div></div>
-              );
-            })}
-          </div>
-          {(applicants.data?.filter((a) => a.stage === 'REJECTED').length ?? 0) > 0 && <p className="text-fine text-muted-foreground">{applicants.data?.filter((a) => a.stage === 'REJECTED').length} rejected candidate(s) not shown.</p>}
-        </TabsContent>
-        <TabsContent value="jobs" className="mt-4">
-          <DataTable rows={jobs.data} loading={jobs.isLoading} error={jobs.error} rowKey={(j) => j.id} emptyTitle="No job openings" columns={[
-            { key: 't', header: 'Job', cell: (j) => <div><p className="font-semibold">{j.title}</p><p className="text-fine text-muted-foreground">{j.location ?? '-'} · {j.employmentType} · {j.vacancies} vacancy(ies)</p></div> },
-            { key: 'a', header: 'Applicants', cell: (j) => j._count.applicants, align: 'right' }, { key: 'p', header: 'Published', cell: (j) => (j.publishedAt ? formatDate(j.publishedAt) : '-'), hideOnMobile: true }, { key: 's', header: 'Status', cell: (j) => <StatusBadge status={j.status} /> },
-            { key: 'x', header: '', cell: (j) => admin && <NativeSelect aria-label="Status" className="h-8 w-32 py-0 text-fine" value={j.status} onChange={(e) => update.mutate({ id: j.id, data: { status: e.target.value as JobStatus } })}>{(['DRAFT', 'OPEN', 'ON_HOLD', 'CLOSED'] as const).map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</NativeSelect> },
-          ]} />
-        </TabsContent>
-      </Tabs>
+      <div className="space-y-4">
+        <QueryBoundary query={all} rows={2}>{(list) => <RecruitmentSummary jobs={jobs.data ?? []} applicants={list} />}</QueryBoundary>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList><TabsTrigger value="pipeline">Pipeline</TabsTrigger><TabsTrigger value="jobs">Job openings<span className="ml-1.5 text-muted-foreground tabular-nums">{jobs.data?.length ?? ''}</span></TabsTrigger></TabsList>
+          <TabsContent value="pipeline" className="mt-4 space-y-4">
+            {funnel.data && <FunnelBar funnel={funnel.data} />}
+            <div className="flex flex-wrap items-center gap-3">
+              <NativeSelect aria-label="Job" className="w-72" value={jobId} onChange={(e) => setJobId(e.target.value)}><option value="">All openings</option>{jobs.data?.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</NativeSelect>
+              {rejected > 0 && <p className="text-fine text-muted-foreground">{rejected} rejected {rejected === 1 ? 'candidate is' : 'candidates are'} not shown on the board.</p>}
+            </div>
+            <QueryBoundary query={applicants} rows={4}>{(list) => <PipelineBoard applicants={list} onOpen={setOpenApplicant} />}</QueryBoundary>
+          </TabsContent>
+          <TabsContent value="jobs" className="mt-4">
+            <QueryBoundary query={jobs} rows={3}>{(list) => (
+              <JobCards jobs={list} applicants={all.data ?? []} canEdit={admin} onStatus={(id, status) => update.mutate({ id, data: { status } })}
+                onOpenPipeline={(id) => { setJobId(id); setTab('pipeline'); }} />
+            )}</QueryBoundary>
+          </TabsContent>
+        </Tabs>
+      </div>
       <NewJobModal open={newJob} onOpenChange={setNewJob} />
       <ApplicantModal a={selected} onClose={() => setOpenApplicant(undefined)} canEdit={admin} onMove={(stage) => selected && move.mutate({ id: selected.id, stage })} />
     </>

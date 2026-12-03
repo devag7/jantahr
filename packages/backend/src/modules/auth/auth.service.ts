@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
+import { effectiveDisabled } from '../billing/modules';
 import { Role } from '@prisma/client';
 import { AccessService } from '../../common/access/access.service';
 import { isCloud } from '../../common/edition/edition';
@@ -66,7 +67,7 @@ export class AuthService {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       include: {
-        company: { select: { id: true, name: true, legalName: true, state: true, logo: true } },
+        company: { select: { id: true, name: true, legalName: true, state: true, logo: true, disabledModules: true } },
         employee: { include: { department: { select: { id: true, name: true } }, designation: { select: { id: true, name: true } } } },
       },
     });
@@ -74,7 +75,9 @@ export class AuthService {
     const hasReportees = await this.access.hasApprovalDuties({ userId: user.id, email: user.email, role: user.role, companyId: user.companyId, employeeId: user.employee?.id ?? null });
     return {
       id: user.id, email: user.email, role: user.role, mfaEnabled: user.mfaEnabled, mustChangePassword: user.mustChangePassword, lastLogin: user.lastLogin, hasReportees,
-      company: user.company,
+      company: { id: user.company.id, name: user.company.name, legalName: user.company.legalName, state: user.company.state, logo: user.company.logo },
+      // modules a Super Admin switched off: the web and phone apps hide them
+      disabledModules: effectiveDisabled(user.company.disabledModules),
       employee: user.employee && {
         id: user.employee.id, employeeCode: user.employee.employeeCode, firstName: user.employee.firstName, lastName: user.employee.lastName,
         fullName: [user.employee.firstName, user.employee.lastName].filter(Boolean).join(' '), profileImage: user.employee.profileImage,

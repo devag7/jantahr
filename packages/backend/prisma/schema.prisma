@@ -210,6 +210,8 @@ model Company {
   ptEnabled          Boolean   @default(true)
   lwfEnabled         Boolean   @default(false)
   isMetroCity        Boolean   @default(false)
+  /// Modules a Super Admin switched off (Settings > Modules); see src/modules/billing/modules.ts
+  disabledModules    String[]  @default([])
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

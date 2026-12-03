@@ -2,6 +2,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApiMutation } from '@/hooks/common/use-api-mutation';
 import { orgService } from '@/services/org/org.service';
+import { useAuthStore } from '@/stores/auth/auth-store';
+import type { FeatureKey } from '@/types/billing';
 import type { CompanyProfile, HolidayList } from '@/types/org';
 
 export const useDepartments = () => useQuery({ queryKey: ['org', 'departments'], queryFn: orgService.departments, staleTime: 60_000 });
@@ -22,3 +24,12 @@ export const useUpdateCompany = () => useApiMutation((d: Partial<CompanyProfile>
 export const useCreateHolidayList = () => useApiMutation((d: Parameters<typeof orgService.createHolidayList>[0]) => orgService.createHolidayList(d), { invalidate: [...inv], success: 'Holiday list created' });
 export const useUpdateHolidayList = () => useApiMutation((v: { id: string; data: Partial<HolidayList> }) => orgService.updateHolidayList(v.id, v.data), { invalidate: [...inv], success: 'Holiday list saved' });
 export const useDeleteHolidayList = () => useApiMutation(orgService.deleteHolidayList, { invalidate: [...inv], success: 'Holiday list deleted' });
+
+export const useCompanyModules = () => useQuery({ queryKey: ['org', 'modules'], queryFn: orgService.modules });
+/** Saves the switched-off list, then reloads the session so navigation and Home pick it up at once. */
+export function useSetCompanyModules() {
+  const bootstrap = useAuthStore((s) => s.bootstrap);
+  return useApiMutation((disabled: FeatureKey[]) => orgService.setModules(disabled), {
+    invalidate: [['org', 'modules'], ['billing']], success: 'Modules saved', onSuccess: () => { void bootstrap(); },
+  });
+}

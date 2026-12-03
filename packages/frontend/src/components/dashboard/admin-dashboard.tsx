@@ -9,11 +9,14 @@ import { CelebrationsCard, SectionCard } from '@/components/dashboard/widgets';
 import { SetupGuide } from '@/components/onboarding/setup-guide';
 import { useComplianceCalendar } from '@/hooks/compliance/use-compliance';
 import { useAdminDashboard } from '@/hooks/reports/use-reports';
+import { useModuleOn } from '@/hooks/billing/use-module';
+import type { FeatureKey } from '@/types/billing';
 import { formatDate, formatINRCompact } from '@/lib/format';
 
 export function AdminDashboard() {
   const router = useRouter();
   const q = useAdminDashboard();
+  const on = useModuleOn();
   return (
     <QueryBoundary query={q} rows={6}>
       {(d) => {
@@ -21,27 +24,27 @@ export function AdminDashboard() {
         const pending = d.pending;
         // a company of one has nothing to chart yet: say what will appear and where to start instead of drawing empty axes
         const solo = d.headcount.active <= 1;
-        const totalPending = pending.leave + pending.attendanceRequests + pending.expenses + pending.taxDeclarations + pending.separations;
+        // rows of switched-off modules (Settings > Modules) are left out
+        const rows = ([
+          ['Leave requests', pending.leave, '/hr/leave', ClipboardList, undefined], ['Attendance requests', pending.attendanceRequests, '/hr/attendance', CalendarCheck, 'attendance'], ['Expense claims', pending.expenses, '/approvals', ClipboardList, 'expenses'],
+          ['Tax declarations', pending.taxDeclarations, '/hr/payroll', FileWarning, 'payroll'], ['Resignations', pending.separations, '/hr/lifecycle', UserMinus, 'lifecycle'], ['Open helpdesk tickets', pending.helpdesk, '/me/helpdesk', LifeBuoy, 'helpdesk'],
+          ['Overdue onboarding tasks', pending.overdueOnboarding, '/hr/lifecycle', FileWarning, 'lifecycle'],
+        ] as [string, number, string, typeof ClipboardList, FeatureKey | undefined][]).filter(([, count, , , f]) => count > 0 && (!f || on(f)));
         return (
           <div className="space-y-4">
             <SetupGuide />
             {/* what needs attention today comes first: requests waiting on HR and the next statutory deadlines */}
             <div className="grid gap-4 lg:grid-cols-2">
               <SectionCard title="Pending with HR" flush>
-                {totalPending + pending.helpdesk + pending.overdueOnboarding === 0 ? <p className="px-6 py-3 text-caption text-muted-foreground">Nothing pending.</p> : (
+                {rows.length === 0 ? <p className="px-6 py-3 text-caption text-muted-foreground">Nothing pending.</p> : (
                   <ul className="divide-y">
-                    {[
-                      ['Leave requests', pending.leave, '/hr/leave', ClipboardList], ['Attendance requests', pending.attendanceRequests, '/hr/attendance', CalendarCheck], ['Expense claims', pending.expenses, '/approvals', ClipboardList],
-                      ['Tax declarations', pending.taxDeclarations, '/hr/payroll', FileWarning], ['Resignations', pending.separations, '/hr/lifecycle', UserMinus], ['Open helpdesk tickets', pending.helpdesk, '/me/helpdesk', LifeBuoy],
-                      ['Overdue onboarding tasks', pending.overdueOnboarding, '/hr/lifecycle', FileWarning],
-                    ].filter((x) => (x[1] as number) > 0).map(([label, count, href, Icon]) => {
-                      const I = Icon as typeof ClipboardList;
+                    {rows.map(([label, count, href, I]) => {
                       return <li key={String(label)}><button onClick={() => router.push(String(href))} className="flex min-h-11 w-full items-center justify-between px-6 py-2 text-caption hover:bg-accent/50"><span className="flex items-center gap-2"><I className="h-4 w-4 text-muted-foreground" />{String(label)}</span><span className="min-w-6 rounded-full bg-muted px-2 text-center text-fine font-semibold text-warning">{String(count)}</span></button></li>;
                     })}
                   </ul>
                 )}
               </SectionCard>
-              <DeadlinesCard />
+              {on('statutory') && <DeadlinesCard />}
             </div>
 
             {/* then headcount and today's attendance */}
@@ -50,23 +53,23 @@ export function AdminDashboard() {
                 <StatCard label="Active employees" value={d.headcount.active} icon={Users} onClick={() => router.push('/hr/employees')} />
                 <StatCard label="Joined this month" value={d.headcount.joinersThisMonth} icon={UserPlus} tone="success" />
                 <StatCard label="Exits this FY" value={d.headcount.exitsThisFY} hint={`${d.headcount.attritionRatePercent}% attrition`} icon={UserMinus} tone={d.headcount.attritionRatePercent > 15 ? 'destructive' : 'default'} />
-                <StatCard label="Open positions" value={d.recruitment.openPositions} hint={`${d.recruitment.activeApplicants} active applicants`} icon={TrendingDown} tone="info" onClick={() => router.push('/hr/recruitment')} />
+                {on('recruitment') && <StatCard label="Open positions" value={d.recruitment.openPositions} hint={`${d.recruitment.activeApplicants} active applicants`} icon={TrendingDown} tone="info" onClick={() => router.push('/hr/recruitment')} />}
               </div>
-              <SectionCard title="Attendance today" flush action={<button onClick={() => router.push('/hr/attendance')} className="hit text-fine font-semibold text-primary hover:underline">Details</button>}>
+              {on('attendance') && <SectionCard title="Attendance today" flush action={<button onClick={() => router.push('/hr/attendance')} className="hit text-fine font-semibold text-primary hover:underline">Details</button>}>
                 <ul className="divide-y text-caption">
                   {[['Present / WFH', a.present, 'bg-success'], ['On leave', a.onLeave, 'bg-info'], ['Half day', a.halfDay, 'bg-warning'], ['Absent', a.absent, 'bg-destructive'], ['Not marked', a.notMarked, 'bg-muted-foreground']].map(([l, v, c]) => (
                     <li key={String(l)} className="flex items-center justify-between px-6 py-2"><span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${c}`} aria-hidden />{l}</span><span className="font-semibold tabular-nums">{v}</span></li>
                   ))}
                 </ul>
-              </SectionCard>
+              </SectionCard>}
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <SectionCard title="Payroll cost trend">
+              {on('payroll') && <SectionCard title="Payroll cost trend">
                 {d.payrollTrend.length === 0 ? <Hint text="Gross pay, net pay and employer contributions for each month appear here after your first payroll run." href="/hr/payroll" cta="Go to payroll" /> : (
                   <GroupedBarChart label="Payroll cost trend" data={d.payrollTrend} xKey="label" keys={[{ key: 'gross', label: 'Gross' }, { key: 'net', label: 'Net pay' }, { key: 'employerCost', label: 'Employer contributions' }]} formatValue={formatINRCompact} />
                 )}
-              </SectionCard>
+              </SectionCard>}
               <SectionCard title="Headcount by department">{solo ? <Hint text="Add employees and assign them to departments to see how your headcount is spread." href="/hr/employees" cta="Add employees" /> : <HBarChart label="Headcount by department" data={d.byDepartment} />}</SectionCard>
             </div>
 

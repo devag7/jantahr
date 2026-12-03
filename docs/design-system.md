@@ -40,6 +40,32 @@ Rules
    Exception: attendance and leave **calendar cells** are a data visualisation and use 15% tints of the status colour,
    the way Calendar tints events.
 
+### Identity hues
+
+Six fixed hues give things an identity, the way the Android app does (`packages/mobile/src/ui/theme.ts`): a leave kind,
+a Home shortcut, a hiring stage, a person's initials. Tokens `--hue-cobalt / rose / emerald / violet / teal / amber`
+(Tailwind `hue-*`, helpers in `src/lib/hues.ts`).
+
+| Hue | Light | Dark | Leave kind | Home shortcut | Hiring stage |
+|---|---|---|---|---|---|
+| cobalt | `#2350e8` | `#7c97ff` | casual | Apply leave | Applied |
+| rose | `#c2255c` | `#ff7aa2` | sick, medical | Raise a ticket | |
+| emerald | `#0e7353` | `#3dd598` | privilege, earned, annual | Payslips | Hired |
+| violet | `#6741d9` | `#a78bfa` | comp-off | Attendance | Interview |
+| teal | `#0b7285` | `#4dd4e8` | maternity, paternity | IT declaration | Offer |
+| amber | `#a04a06` | `#f5a524` | everything else | Claim expense | Screening |
+
+Initials avatars take one of the six from the name (`personHue`), so a person keeps their colour on every screen and on
+the phone. The light values are darker than the app's, so 12px initials pass 4.5:1 on their own 10% tint.
+
+4. **Hues mark, they never act.** Identity hues appear only as dots, bars, icon circles (10% tint behind the hue icon)
+   and initials avatars; text in a hue only at 21px and up (a balance figure). Buttons, links, toggles and selected
+   states stay Action Blue (rule 1) and workflow states stay the neutral pills of rule 2. *Test: grep for
+   `hue-` inside `components/ui/` finds nothing, and no `<Button>` or link carries a `hue-` class.*
+5. **One hue, one meaning per screen.** A screen uses one mapping from the table (leave kinds on Leave, stages on
+   Recruitment); colour is never the only carrier, so every dot or bar sits next to its label or count. *Test: each
+   bar has an `aria-label` or a legend with numbers.*
+
 ## Type
 
 System stack first so Apple devices render SF Pro; Inter (variable, `next/font`) elsewhere, per the reference's
@@ -199,6 +225,19 @@ Rule 16. One format, from `lib/format`: `07 Oct 2026` for dates, `Oct 2026` for 
 - **Forms.** Label above, hint below, error below the field (replacing the hint), `aria-invalid` and
   `aria-describedby` on the control, required fields marked with `*` and `aria-required`, a disabled and labelled
   sending state, and a success state that says what happens next (`contact-form.tsx`). *Test: site-ui "contact".*
+- **Switches** (`components/ui/switch.tsx`, `role="switch"`, 44px tap area around a 40 x 24 track). For settings
+  that take effect as a whole, such as Settings > Modules; a checkbox for choices inside a form. *Test: every switch has
+  a `<label htmlFor>` and a description linked with `aria-describedby`.*
+- **Switched-off modules.** A Super Admin can switch modules off (Settings > Modules; always on: employees and
+  documents, self-service, privacy, leave). A switched-off module disappears from the sidebar, search, tab bar, Home
+  widgets, Approvals tabs and the Android app; its URL shows "Switched off for your company" (never an upgrade offer),
+  and its API answers 403 `MODULE_OFF`. Plan-locked modules keep their upgrade panel. *Test: `api-smoke.mjs` "Settings >
+  Modules" block.*
+- **People first.** Wherever a list is about people (Approvals, Team, the recruitment board) each row or card starts
+  with the person's initials avatar, then the name, then what is asked of you. *Test: `who()` and `PipelineBoard` render
+  `UserAvatar`.*
+- **Boards.** A kanban column has its hue dot, label and a count pill; an empty column is a dashed "No one here yet"
+  box, so the board never looks broken. Cards lead with the person and show at most two chips (next interview, offer).
 - **Charts.** Colours from the chart tokens only; each chart is an image whose accessible name states its numbers.
   *Test: every chart component takes a required `label`.*
 

@@ -34,7 +34,7 @@ export default function SettingsPage() {
   }, []);
   return (
     <>
-      <PageHeader title="Settings" description={`${user?.company.name}: company profile, statutory configuration, organisation and communication.`} actions={<Button variant="outline" asChild><Link href="/hr/settings/greythr">Import from greytHR</Link></Button>} />
+      <PageHeader title="Settings" description={`${user?.company.name}: company profile, statutory configuration, organisation and communication.`} actions={<div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link href="/hr/settings/modules">Modules</Link></Button><Button variant="outline" asChild><Link href="/hr/settings/greythr">Import from greytHR</Link></Button></div>} />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="justify-start"><TabsTrigger value="company">Company & statutory</TabsTrigger><TabsTrigger value="org">Departments & designations</TabsTrigger><TabsTrigger value="holidays">Holidays</TabsTrigger><TabsTrigger value="announcements">Announcements</TabsTrigger><TabsTrigger value="policies">Policies</TabsTrigger></TabsList>
         <TabsContent value="company" className="mt-4"><CompanyTab /></TabsContent>

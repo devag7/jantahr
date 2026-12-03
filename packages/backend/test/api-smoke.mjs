@@ -538,5 +538,21 @@ const links = [];
 for (const t of [emp, mgr, hr]) { const d = (await call('GET', '/notifications', t)).data; for (const n of d?.items ?? d ?? []) if (n.link) links.push(n.link); }
 ok('notification links point at current pages', links.length > 0 && !links.some((l) => /^\/(ess|admin)\//.test(l)), [...new Set(links)]);
 
+// ---- Settings > Modules: the Super Admin switches modules off; nothing else can, and nothing is deleted ----
+ok('admins can read the module switches', (await call('GET', '/company/modules', hr)).status === 200);
+ok('only the Super Admin can switch modules', (await call('PUT', '/company/modules', hr, { disabled: ['recruitment'] })).status === 403);
+ok('mandatory modules cannot be switched off', (await call('PUT', '/company/modules', A, { disabled: ['leave'] })).status === 400);
+const modOff = await call('PUT', '/company/modules', A, { disabled: ['attendance', 'recruitment'] });
+const modState = Object.fromEntries((modOff.data?.modules ?? []).map((m) => [m.key, m.enabled]));
+ok('switching attendance off also switches biometric off', modOff.status === 200 && modState.attendance === false && modState.biometric === false && modState.payroll === true, modOff.data);
+const meOff = (await call('GET', '/auth/me', emp)).data;
+ok('the profile lists switched-off modules for the apps', meOff?.disabledModules?.join() === 'attendance,recruitment,biometric', meOff?.disabledModules);
+const offAtt = await call('GET', '/attendance/status', emp);
+ok('a switched-off module answers 403 MODULE_OFF, not an upgrade prompt', offAtt.status === 403 && offAtt.data?.code === 'MODULE_OFF', offAtt.data);
+ok('recruitment API and the public careers page close with it', (await call('GET', '/recruitment/jobs', hr)).status === 403 && (await call('GET', `/public/careers/company/${cid}`, null)).status === 404);
+ok('leave keeps working with attendance off', (await call('GET', '/leave/balance', emp)).status === 200);
+const modOn = await call('PUT', '/company/modules', A, { disabled: [] });
+ok('switching back on restores everything as it was', modOn.status === 200 && (await call('GET', '/attendance/status', emp)).status === 200 && (await call('GET', '/recruitment/jobs', hr)).data?.length === jobs.data.length);
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
