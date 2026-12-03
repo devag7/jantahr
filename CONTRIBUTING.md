@@ -25,7 +25,7 @@ npm only). When you add or upgrade a dependency, update both lockfiles in the sa
 ```bash
 pnpm install
 cp packages/backend/.env.example packages/backend/.env
-# Postgres: docker compose up -d postgres   (or any Postgres 16/17)
+# Postgres: cp .env.example .env (set the passwords), then docker compose up -d postgres   (or any Postgres 16/17)
 # Sign-in: a Supabase project, or the local GoTrue test double:
 GOTRUE_JWT_SECRET=local-gotrue-jwt-secret-0123456789abcdef GOTRUE_SERVICE_KEY=service-local-key \
   pnpm --filter jantahr-backend gotrue:stub
