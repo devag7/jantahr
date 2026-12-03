@@ -17,7 +17,7 @@ export function TotpStep({ onVerified }: { onVerified?: () => void }) {
   return (
     <>
       <AuthHeading title="Two-factor authentication" subtitle="Enter the 6-digit code from your authenticator app." />
-      <form className="space-y-5 rounded-lg border bg-card p-7" onSubmit={(e) => {
+      <form className="space-y-5" onSubmit={(e) => {
         e.preventDefault();
         setError(null);
         verify.mutate(code, { onSuccess: () => onVerified?.(), onError: (err) => { setError(errorMessage(err)); setCode(''); } });

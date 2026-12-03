@@ -36,7 +36,7 @@ export default function ResetPasswordPage() {
     return (
       <>
         <AuthHeading title="Link expired" subtitle="Password links work once and expire after an hour." />
-        <p className="text-center text-caption"><Link href="/forgot-password" className="font-semibold text-primary hover:underline">Send a new link</Link></p>
+        <p className="text-caption"><Link href="/forgot-password" className="font-semibold text-primary hover:underline">Send a new link</Link></p>
       </>
     );
   }

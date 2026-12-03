@@ -43,8 +43,8 @@ export default function SignupPage() {
 
   if (confirm) {
     return (
-      <div className="text-center">
-        <MailCheck className="mx-auto mb-4 h-10 w-10 text-success" />
+      <div>
+        <MailCheck className="mb-5 h-10 w-10 text-success" />
         <AuthHeading title="Confirm your email" subtitle={`We sent a link to ${f.email}. Open it on this device and your workspace, ${f.companyName}, is created straight away.`} />
         <Link href="/login" className="text-caption font-semibold text-primary hover:underline">Back to sign in</Link>
       </div>
@@ -68,7 +68,7 @@ export default function SignupPage() {
         <Field label="Password" htmlFor="pw" hint={PASSWORD_HINT} required><PasswordInput id="pw" autoComplete="new-password" required value={f.password} onChange={set('password')} /></Field>
         <SubmitButton loading={signup.isPending}>Create workspace</SubmitButton>
       </form>
-      <p className="mt-6 text-center text-caption text-muted-foreground">Already have an account? <Link href="/login" className="font-semibold text-primary hover:underline">Sign in</Link></p>
+      <p className="mt-6 text-caption text-muted-foreground">Already have an account? <Link href="/login" className="font-semibold text-primary hover:underline">Sign in</Link></p>
     </>
   );
 }
