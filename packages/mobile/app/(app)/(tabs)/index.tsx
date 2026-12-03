@@ -25,6 +25,8 @@ export default function Home() {
   const ess = useEss();
   const notes = useNotifications();
   const hasExpenses = useHasFeature('expenses');
+  const attendanceOn = useHasFeature('attendance');
+  const payrollOn = useHasFeature('payroll');
   // one offer at a time: check-in reminders first (for people who check in), then push notifications
   const [remind, setRemind] = useReminderOffer();
   const d = ess.data;
@@ -57,20 +59,20 @@ export default function Home() {
           </View>
           <IconButton icon="notifications-outline" label="Notifications" tone={colors.onBrand} badge={notes.data?.unreadCount} onPress={() => router.push('/notifications')} />
         </View>
-        {user?.employee && <PunchCard hero />}
+        {user?.employee && attendanceOn && <PunchCard hero />}
       </View>
 
       <View style={styles.body}>
         <View style={styles.quickRow}>
           <QuickAction icon="calendar-outline" label="Apply leave" color={dark ? '#7C97FF' : '#2350E8'} onPress={() => router.push('/apply-leave')} />
-          <QuickAction icon="create-outline" label="Fix a day" color={dark ? '#A78BFA' : '#7048E8'} onPress={() => router.push('/attendance-request')} />
-          <QuickAction icon="wallet-outline" label="Payslips" color={dark ? '#3DD598' : '#12805C'} onPress={() => router.push('/payslips')} />
+          {attendanceOn && <QuickAction icon="create-outline" label="Fix a day" color={dark ? '#A78BFA' : '#7048E8'} onPress={() => router.push('/attendance-request')} />}
+          {payrollOn && <QuickAction icon="wallet-outline" label="Payslips" color={dark ? '#3DD598' : '#12805C'} onPress={() => router.push('/payslips')} />}
           {hasExpenses
             ? <QuickAction icon="receipt-outline" label="Expenses" color={dark ? '#F5A524' : '#B45309'} onPress={() => router.push('/expenses')} />
             : <QuickAction icon="sunny-outline" label="Holidays" color={dark ? '#F5A524' : '#B45309'} onPress={() => router.push('/holidays')} />}
         </View>
 
-        {user?.employee && remind ? <ReminderPrompt onDone={() => setRemind(false)} />
+        {user?.employee && attendanceOn && remind ? <ReminderPrompt onDone={() => setRemind(false)} />
           : remind === false || !user?.employee ? <PushPrompt manager={isApprover(user)} /> : null}
 
         {ess.isLoading ? <HomeSkeleton /> : ess.isError ? <ErrorState message={errorMessage(ess.error)} onRetry={() => void ess.refetch()} /> : d && (

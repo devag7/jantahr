@@ -1,6 +1,7 @@
+import type { FeatureKey } from '@/types/billing';
 import { del, get, http, patch, post, put } from '@/lib/api/client';
 import { ENDPOINTS as E } from '@/lib/api/endpoints';
-import type { CalendarHoliday, CompanyProfile, Department, Designation, HolidayList, SetupStatus } from '@/types/org';
+import type { CalendarHoliday, CompanyModules, CompanyProfile, Department, Designation, HolidayList, SetupStatus } from '@/types/org';
 import type { Ok } from '@/types/common';
 
 export const orgService = {
@@ -18,6 +19,8 @@ export const orgService = {
   /** The logo as an object URL for previews (small, so always streamed through the API). */
   logoUrl: async () => URL.createObjectURL((await http.get<Blob>(E.company.logo, { responseType: 'blob' })).data),
   setupStatus: () => get<SetupStatus>(E.company.setupStatus),
+  modules: () => get<CompanyModules>(E.company.modules),
+  setModules: (disabled: FeatureKey[]) => put<CompanyModules>(E.company.modules, { disabled }),
   states: () => get<string[]>(E.company.states),
   holidayCalendar: (year: number) => get<CalendarHoliday[]>(E.holidays.calendar, { year }),
   holidayLists: (year?: number) => get<HolidayList[]>(E.holidays.lists, { year }),

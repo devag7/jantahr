@@ -1,3 +1,4 @@
+import type { FeatureKey } from '@/types/billing';
 export type Role = 'SUPER_ADMIN' | 'HR_ADMIN' | 'PAYROLL_ADMIN' | 'MANAGER' | 'EMPLOYEE' | 'AUDITOR';
 
 export interface SessionUser {
@@ -10,6 +11,8 @@ export interface SessionUser {
   /** Someone reports to this user (directly or upline), so they approve for them whatever their role. */
   hasReportees: boolean;
   company: { id: string; name: string; legalName: string; state: string | null; logo: string | null };
+  /** Modules a Super Admin switched off for the company (Settings > Modules): hidden everywhere. */
+  disabledModules?: FeatureKey[];
   employee: {
     id: string; employeeCode: string; firstName: string; lastName: string; fullName: string; profileImage: string | null;
     department: { id: string; name: string } | null; designation: { id: string; name: string } | null; dateOfJoining: string;

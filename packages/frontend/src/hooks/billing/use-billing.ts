@@ -15,6 +15,7 @@ export function useFeatureAccess(feature?: FeatureKey) {
   const q = useEntitlements();
   if (!feature) return 'full' as const;
   if (!q.data) return undefined;
+  if (q.data.disabledModules?.includes(feature)) return 'off' as const;
   if (q.data.features.includes(feature)) return 'full' as const;
   if (q.data.readOnlyFeatures.includes(feature)) return 'read' as const;
   return 'none' as const;

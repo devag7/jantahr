@@ -15,6 +15,7 @@ import { QueryBoundary } from '@/components/common/states';
 import { StatusBadge } from '@/components/common/status-badge';
 import { ApplyLeaveForm } from '@/components/leave/apply-leave-form';
 import { LeaveBalanceCards } from '@/components/leave/leave-balance-cards';
+import { LeaveKind } from '@/components/leave/leave-kind';
 import { LeaveCalendar } from '@/components/leave/leave-calendar';
 import { useCancelLeave, useCompOff, useEncashments, useLeaveBalance, useLeaveList, useRequestCompOff, useRequestEncashment } from '@/hooks/leave/use-leave';
 import { formatDate, formatINR, todayISO } from '@/lib/format';
@@ -35,7 +36,7 @@ export default function MyLeavePage() {
         <TabsContent value="applications" className="mt-4">
           <DataTable stackOnMobile rows={list.data?.items} loading={list.isLoading} error={list.error} rowKey={(r) => r.id} emptyTitle="No leave applications yet" emptyDescription="Applications you submit will appear here with their approval status."
             columns={[
-              { key: 't', header: 'Type', cell: (r) => <span className="font-semibold">{r.leaveType.name}</span> },
+              { key: 't', header: 'Type', cell: (r) => <LeaveKind name={r.leaveType.name} className="font-semibold" /> },
               { key: 'd', header: 'Dates', cell: (r) => `${formatDate(r.fromDate, false)}${r.fromDate !== r.toDate ? ` → ${formatDate(r.toDate, false)}` : ''}${r.halfDay ? ' (half day)' : ''}` },
               { key: 'n', header: 'Days', cell: (r) => r.totalLeaveDays, align: 'right' },
               { key: 'r', header: 'Reason', cell: (r) => <span className="line-clamp-1 text-muted-foreground">{r.reason ?? '-'}</span>, hideOnMobile: true },

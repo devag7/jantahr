@@ -12,6 +12,8 @@ export interface Entitlements {
   seatLimit: number | null;
   trialEndsAt: string | null;
   notice: string | null;
+  /** Switched off by a Super Admin (Settings > Modules); never in `features`. */
+  disabledModules?: FeatureKey[];
 }
 export interface PlanDef {
   key: PlanKey; name: string; summary: string; pricePaise: { MONTHLY: number; ANNUAL: number } | null;

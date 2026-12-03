@@ -1,13 +1,21 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { isCloud } from '../../common/edition/edition';
 import { PrismaService } from '../../prisma/prisma.service';
-import { Entitlements, resolveEntitlements, selfHostedEntitlements, SubscriptionLike } from './entitlements';
+import { Entitlements, resolveEntitlements, selfHostedEntitlements, SubscriptionLike, withDisabledModules } from './entitlements';
+import { effectiveDisabled } from './modules';
 import { FEATURES, FeatureKey, PLANS } from './plans';
 
 /** 402 with a machine-readable code so the web app can show an upgrade prompt instead of a generic error. */
 export class PlanRequiredException extends HttpException {
   constructor(feature: FeatureKey | 'seats', message: string) {
     super({ statusCode: HttpStatus.PAYMENT_REQUIRED, code: feature === 'seats' ? 'SEAT_LIMIT' : 'PLAN_REQUIRED', feature, message }, HttpStatus.PAYMENT_REQUIRED);
+  }
+}
+
+/** 403 for a module a Super Admin switched off: the web app hides it instead of offering an upgrade. */
+export class ModuleOffException extends HttpException {
+  constructor(feature: FeatureKey) {
+    super({ statusCode: HttpStatus.FORBIDDEN, code: 'MODULE_OFF', feature, message: `${FEATURES[feature]} is switched off for your company. A Super Admin can turn it on under Settings > Modules.` }, HttpStatus.FORBIDDEN);
   }
 }
 
@@ -19,11 +27,14 @@ export class EntitlementsService {
   constructor(private prisma: PrismaService) {}
 
   async for(companyId: string): Promise<Entitlements> {
-    if (!isCloud()) return selfHostedEntitlements();
     const hit = this.cache.get(companyId);
     if (hit && Date.now() - hit.at < TTL_MS) return hit.e;
-    const sub = await this.prisma.subscription.findUnique({ where: { companyId } });
-    const e = resolveEntitlements(sub as SubscriptionLike | null);
+    const [company, sub] = await Promise.all([
+      this.prisma.company.findUnique({ where: { id: companyId }, select: { disabledModules: true } }),
+      isCloud() ? this.prisma.subscription.findUnique({ where: { companyId } }) : Promise.resolve(null),
+    ]);
+    // switched-off modules apply on both editions; the plan only applies on the cloud
+    const e = withDisabledModules(isCloud() ? resolveEntitlements(sub as SubscriptionLike | null) : selfHostedEntitlements(), effectiveDisabled(company?.disabledModules));
     this.cache.set(companyId, { at: Date.now(), e });
     return e;
   }
@@ -40,6 +51,7 @@ export class EntitlementsService {
   async assertFeature(companyId: string, feature: FeatureKey, write = true): Promise<void> {
     const e = await this.for(companyId);
     if (e.features.includes(feature)) return;
+    if (e.disabledModules.includes(feature)) throw new ModuleOffException(feature);
     if (!write && e.readOnlyFeatures.includes(feature)) return;
     const needed = (['STANDARD', 'PROFESSIONAL'] as const).find((p) => PLANS[p].features.includes(feature)) ?? 'PROFESSIONAL';
     throw new PlanRequiredException(

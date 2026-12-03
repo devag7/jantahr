@@ -1,3 +1,4 @@
+import type { FeatureKey } from '@/types/billing';
 export interface Department { id: string; name: string; parentDepartmentId: string | null; headId: string | null; employeeCount: number }
 export interface Designation { id: string; name: string; description: string | null; employeeCount: number }
 export interface CompanyProfile {
@@ -11,3 +12,17 @@ export interface CalendarHoliday { date: string; name: string; isOptional: boole
 
 export type SetupStepKey = 'company' | 'org' | 'holidays' | 'employees' | 'salary' | 'payroll';
 export interface SetupStatus { steps: { key: SetupStepKey; done: boolean }[]; done: number; total: number; complete: boolean; companyCreatedAt: string }
+
+/** Settings > Modules (Super Admin): what can be switched off, and what is always on. */
+export interface CompanyModule {
+  key: FeatureKey; label: string; enabled: boolean;
+  /** Stored as off by the Super Admin (a module can also be off because a module it needs is off). */
+  switchedOff: boolean;
+  /** The company's plan includes it (always true on a self-hosted install). */
+  inPlan: boolean;
+  /** Modules this one needs; switching one of them off switches this off too. */
+  dependsOn: FeatureKey[];
+  /** Modules that need this one. */
+  dependents: FeatureKey[];
+}
+export interface CompanyModules { mandatory: { key: FeatureKey; label: string }[]; modules: CompanyModule[] }

@@ -9,12 +9,14 @@ import { QuickLinks } from '@/components/dashboard/quick-links';
 import { AnnouncementsCard, CelebrationsCard, HolidaysCard, SectionCard } from '@/components/dashboard/widgets';
 import { LeaveBalanceTable } from '@/components/leave/leave-balance-cards';
 import { useEssDashboard } from '@/hooks/reports/use-reports';
+import { useModuleOn } from '@/hooks/billing/use-module';
 import { formatDate, formatINR, formatPayMonth } from '@/lib/format';
 
 interface Todo { key: string; text: string; href: string; meta?: string }
 
 export function EssDashboard() {
   const q = useEssDashboard();
+  const on = useModuleOn();
   return (
     <QueryBoundary query={q} rows={6}>
       {(d) => {
@@ -36,15 +38,15 @@ export function EssDashboard() {
                     ))}</ul>
                   )}
                 </SectionCard>
-                <PunchCard />
-                <SectionCard title="This month" flush action={<Link href="/me/attendance" className="hit text-fine font-semibold text-primary hover:underline">Attendance log</Link>}>
+                {on('attendance') && <PunchCard />}
+                {on('attendance') && <SectionCard title="This month" flush action={<Link href="/me/attendance" className="hit text-fine font-semibold text-primary hover:underline">Attendance log</Link>}>
                   <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-5">
                     {[
                       ['Present', s.present + s.wfh, ''], ['Half days', s.halfDay, ''], ['Absent', s.absent, s.absent ? 'text-destructive' : ''],
                       ['Late marks', s.lateMarks, s.lateMarks > 3 ? 'text-warning' : ''], ['Hours worked', s.workingHours, ''],
                     ].map(([l, v, c]) => <div key={l as string} className="bg-card px-6 py-3"><dt className="text-fine text-muted-foreground">{l}</dt><dd className={`mt-0.5 text-tagline font-semibold tabular-nums ${c}`}>{v}</dd></div>)}
                   </dl>
-                </SectionCard>
+                </SectionCard>}
                 <SectionCard title="Leave balance" flush action={<Link href="/me/leave" className="hit text-fine font-semibold text-primary hover:underline">Apply leave</Link>}>
                   <LeaveBalanceTable balances={d.leaveBalances} />
                   {d.openLeaveRequests.length > 0 && (
@@ -54,11 +56,11 @@ export function EssDashboard() {
                     </div>
                   )}
                 </SectionCard>
-                <SectionCard title="Payslips" flush action={<Link href="/me/payslips" className="hit text-fine font-semibold text-primary hover:underline">View all</Link>}>
+                {on('payroll') && <SectionCard title="Payslips" flush action={<Link href="/me/payslips" className="hit text-fine font-semibold text-primary hover:underline">View all</Link>}>
                   {d.latestPayslips.length === 0 ? <p className="px-6 py-3 text-caption text-muted-foreground">No payslip published yet.</p> : (
                     <ul className="divide-y">{d.latestPayslips.map((p) => <li key={p.id}><Link href="/me/payslips" className="flex min-h-11 items-center justify-between px-6 py-2.5 text-caption hover:bg-accent/50"><span>{formatPayMonth(p.month, p.year)}</span><span className="flex items-center gap-3"><span className="font-semibold tabular-nums">{formatINR(p.net)}</span><Badge variant={p.status === 'PAID' ? 'success' : 'muted'}>{p.status === 'PAID' ? 'Paid' : 'Published'}</Badge></span></Link></li>)}</ul>
                   )}
-                </SectionCard>
+                </SectionCard>}
               </div>
               <div className="min-w-0 space-y-4">
                 <HolidaysCard items={d.upcomingHolidays} />

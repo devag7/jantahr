@@ -61,6 +61,16 @@
     --color-attendance-half: 22 100% 36%;
     --color-attendance-leave: 210 100% 40%;
     --color-attendance-off: 240 3% 75%;
+
+    /* Identity hues (docs/design-system.md "Identity hues"): leave kinds, module icons and initials avatars, the same
+       hues as the Android app (packages/mobile/src/ui/theme.ts), darkened in light mode so 12px initials pass 4.5:1 on their own
+       10% tint. Marks, icons and avatars only; never on buttons or links. */
+    --hue-cobalt: 226 81% 52%;
+    --hue-rose: 339 68% 45%;
+    --hue-emerald: 161 78% 25%;
+    --hue-violet: 255 67% 55%;
+    --hue-teal: 189 85% 28%;
+    --hue-amber: 26 93% 33%;
   }
 
   .dark {
@@ -90,6 +100,13 @@
     --input: 240 2% 44%;
     --ring: 209 100% 58%;
     --subnav: 240 2% 9%;
+
+    --hue-cobalt: 228 100% 74%;
+    --hue-rose: 342 100% 74%;
+    --hue-emerald: 156 64% 54%;
+    --hue-violet: 255 92% 76%;
+    --hue-teal: 188 77% 61%;
+    --hue-amber: 37 91% 55%;
 
     --chart-1: 209 100% 58%;
     --chart-2: 209 60% 75%;
