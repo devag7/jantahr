@@ -1,0 +1,39 @@
+name: Backup scripts smoke test
+
+# Runs scripts/backup end to end on a throwaway Postgres, a throwaway age key and a fake AWS CLI (no R2, no
+# Supabase, no secrets): tool install, dump + checks with the auth schema, upload + prune rules, Storage copy,
+# decrypt + restore with every table's row count compared. Only when the backup files change.
+
+on:
+  pull_request:
+    paths: ['scripts/backup/**', '.github/workflows/backup.yml', '.github/workflows/backup-smoke.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: smoke
+          POSTGRES_PASSWORD: smoke
+          POSTGRES_DB: smoke
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U smoke" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BACKUP_DATABASE_URL: postgresql://smoke:smoke@localhost:5432/smoke
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/backup
+          sparse-checkout-cone-mode: false
+      - name: Install tools (same script as the nightly job)
+        run: bash scripts/backup/install-tools.sh
+      - name: Smoke test
+        run: bash scripts/backup/test/smoke.sh

@@ -21,10 +21,10 @@ enc="$1"; identity="$2"; target="$3"
 [ -f "$enc" ] || { echo "No such backup file: $enc" >&2; exit 2; }
 [ -f "$identity" ] || { echo "No such age identity file: $identity" >&2; exit 2; }
 
-host="$(psql "$target" -XAtqc "select coalesce(host(inet_server_addr()), 'socket')" 2>/dev/null)" \
-  || { echo "Cannot connect to the target database" >&2; exit 1; }
+# the host psql actually connected to (after reading the URL, PGHOST and service files); a path means a unix socket
+host="$(psql "$target" -XAtq -c '\echo :HOST' 2>/dev/null)" || { echo "Cannot connect to the target database" >&2; exit 1; }
 case "$host" in
-  127.0.0.1|::1|socket) ;;
+  localhost|127.0.0.1|::1|/*) ;;
   *) [ "${ALLOW_REMOTE_RESTORE:-}" = yes ] || {
        echo "Refusing: target database is not on this machine ($host). Set ALLOW_REMOTE_RESTORE=yes only for a new, empty database." >&2
        exit 1; } ;;

@@ -54,17 +54,7 @@ jobs:
           if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing (see docs/backup-restore.md)"; exit 1; fi
 
       - name: Install a pg_dump that matches the server, and age
-        run: |
-          set -euo pipefail
-          sudo apt-get install -y -qq postgresql-common > /dev/null
-          # PGDG repository, so any server major version has a matching client
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
-          sudo apt-get install -y -qq age > /dev/null
-          num=$(psql "$BACKUP_DATABASE_URL" -XAtqc 'show server_version_num') || { echo "::error::Cannot connect to the database (check BACKUP_DATABASE_URL: Session pooler, port 5432)"; exit 1; }
-          major=$((num / 10000))
-          sudo apt-get install -y -qq "postgresql-client-$major" > /dev/null
-          echo "/usr/lib/postgresql/$major/bin" >> "$GITHUB_PATH"
-          echo "Server is Postgres $major"
+        run: bash scripts/backup/install-tools.sh
 
       - name: Back up the database
         run: bash scripts/backup/backup.sh db

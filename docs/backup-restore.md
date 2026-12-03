@@ -28,14 +28,17 @@ page offers:
 
 - **Jurisdictions** (a guarantee that data is stored and processed inside them): `eu`, `us`, `fedramp` only.
 - **Location hints** (best effort, not a guarantee): `wnam`, `enam`, `weur`, `eeur`, `apac` (Asia-Pacific), `oc`.
-  Cloudflare's own table recommends `apac` for AWS Mumbai (`ap-south-1`).
+  Cloudflare's [Snowflake-region table](https://developers.cloudflare.com/r2/reference/partners/snowflake-regions/)
+  maps AWS Mumbai (`ap-south-1`) to `apac`.
 
 So with the `apac` hint the backups will most likely sit in an Asia-Pacific data centre, but not necessarily in India,
 and Cloudflare does not promise either. The data is age-encrypted with a key only the owner holds. Whether the site's
 "Data hosted in India" line and the privacy notice need a sentence about encrypted backups held outside India is the
 owner's call; this change does not edit that copy.
 
-Cost: R2's free tier covers 10 GB-month of storage and the request counts this job makes; there is no egress fee.
+Cost: Cloudflare asks you to turn R2 on (add a payment method) before it lets you create R2 tokens. These backups
+are a few MB a night, far inside R2's monthly free allowance (see [R2 pricing](https://developers.cloudflare.com/r2/pricing/));
+R2 charges no egress fee.
 
 ## Owner setup checklist
 
@@ -57,7 +60,7 @@ It prints `Public key: age1...`. Copy that line's `age1...` value for step 4.
 
 ### 2. Create the R2 bucket (Cloudflare dashboard)
 
-1. Cloudflare dashboard → **R2 Object Storage** → **Create bucket**.
+1. Cloudflare dashboard → **R2 Object Storage** (turn R2 on first if asked) → **Create bucket**.
 2. Name: `jantahr-backups`.
 3. Location: **Provide a location hint** → **Asia-Pacific (APAC)**. Do not pick a jurisdiction (none is in India; if you
    ever do pick one, also add the repository *variable* `R2_JURISDICTION` with its name, e.g. `eu`).
@@ -68,10 +71,10 @@ It prints `Public key: age1...`. Copy that line's `age1...` value for step 4.
 
 ### 3. Create an R2 API token for this one bucket
 
-1. **R2 Object Storage** → **Manage API tokens** (Account details → API Tokens) → **Create Account API token**
-   (or **User API token**).
+1. **R2 Object Storage** → under **Account Details**, **Manage** next to **API Tokens** → **Create Account API token**.
 2. Permissions: **Object Read & Write**.
-3. Specify bucket(s): **Apply to specific buckets only** → `jantahr-backups`.
+3. Specify bucket(s): **Apply to specific buckets only** → `jantahr-backups`
+   ([Cloudflare's steps](https://developers.cloudflare.com/r2/api/tokens/)).
 4. TTL: forever (or a date you will remember to rotate). Create.
 5. Copy the **Access Key ID** and **Secret Access Key** (shown once) and your **Account ID** (on the R2 overview page).
 
@@ -124,8 +127,10 @@ test of the `auth` schema and of your key copy.
   ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
   If the repo goes quiet for two months the nightly backup stops, and the run history simply ends. Look at the Actions
   tab now and then; to restart, enable the workflow again there.
-- Failure emails go to whoever last changed the cron line in the workflow, and follow your GitHub notification
-  settings (Settings → Notifications → Actions).
+- Failure emails go to whoever last changed the cron line in the workflow (or, after a re-enable, whoever re-enabled
+  it), and follow that person's GitHub notification settings (Settings → Notifications → Actions)
+  ([GitHub docs](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)).
+  The merge of this change makes that the owner, as long as the owner merges it.
 - Actions minutes: standard GitHub-hosted runners are free for public repositories. The job is one short Ubuntu run a
   night (no matrix).
 
@@ -166,12 +171,14 @@ the same major version as the server or newer), and the backup file.
 
 ### Recovering production (only if the Supabase project is lost)
 
+An outline, not yet rehearsed: try it on a spare Supabase project before you ever need it.
+
 1. Create a new Supabase project in Mumbai.
 2. Restore the app schema and data with the script above against the new project's Session pooler URL, setting
    `ALLOW_REMOTE_RESTORE=yes`, into the empty new project; restore `public` first (`RESTORE_SCHEMAS=public`).
-   For `auth`, follow Supabase's [backup and restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
-   (the new project already has its own `auth` tables, so copy `auth.users` and `auth.identities` rows with
-   `pg_restore --data-only --schema=auth`).
+   For `auth`, follow Supabase's [backup and restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore):
+   the new project already has its own `auth` tables, so only their rows (users, identities) should be copied, and
+   the guide's steps decide how.
 3. Upload the Storage files (below) to the new project's `jantahr` bucket.
 4. Point the Vercel env vars (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_*`) at the new project and redeploy.
 
@@ -190,10 +197,16 @@ endpoint puts them back.
 
 ## What was tested
 
+`.github/workflows/backup-smoke.yml` runs on every pull request that touches these files: on a GitHub runner it uses
+the same tool-install script as the nightly job, a throwaway Postgres 17 with a Supabase-like `auth` schema, a
+throwaway age key and a fake AWS CLI. It checks the default `public auth` dump and its checks, the upload and the prune
+rules (newest copies kept, only copies past the age limit deleted), the Storage copy and its decrypted contents, and a
+full restore with every table's row count compared.
+
 On 2026-12-04, against the local dev database (Postgres 17, no production data): `backup.sh db` made a 366 KB dump
 (77 tables with data), encrypted it, and `restore.sh` decrypted and restored it into a new database with every one of
 the 77 tables' row counts equal to the source (3,584 rows). `backup.sh` also failed, as it should, on an empty
 database, on a database with tables but no rows, on a key that is not an age key, and with the R2 secrets missing;
-`restore.sh` refused a non-empty target and failed with the wrong key. Not tested locally: the R2 upload and prune,
-the Storage copy, and the `auth` schema (the dev database has none); the owner's first run (step 7) and first restore
-(step 8) cover those.
+`restore.sh` refused a non-empty target and failed with the wrong key. Never tested against the real services: R2 itself and
+Supabase Storage's S3 endpoint (the owner's first run, step 7, covers both), the real Supabase `auth` schema (the first
+restore, step 8), and a real deletion of an old copy, which first happens about 30 days after the first run.
