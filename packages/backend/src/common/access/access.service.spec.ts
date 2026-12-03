@@ -36,6 +36,7 @@ describe('AccessService approval rules (reporting line, not the MANAGER role)', 
   });
   it('lets admins approve for anyone', async () => {
     expect(await access.canApproveFor(as(Role.HR_ADMIN, 'e4'), 'e1')).toBe(true);
+    expect(await access.canApproveFor(as(Role.HR_ADMIN, 'e4'), 'e4')).toBe(false); // admins cannot approve their own requests
   });
   it('flags approval duties by reporting line', async () => {
     expect(await access.hasApprovalDuties(as(Role.PAYROLL_ADMIN, 'e2'))).toBe(true);

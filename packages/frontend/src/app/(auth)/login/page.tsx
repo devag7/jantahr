@@ -29,9 +29,11 @@ function LoginForm() {
   const [password, setPassword] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
 
-  const next = params.get('next');
+  const nextParam = params.get('next');
+  // same-site paths only: '//host' and '/\\host' would leave the site
+  const next = nextParam && /^\/(?![/\\])/.test(nextParam) ? nextParam : null;
   React.useEffect(() => {
-    if (status === 'authenticated' && user) router.replace(user.mustChangePassword ? ROUTES.CHANGE_PASSWORD : next && next.startsWith('/') ? next : ROUTES.DASHBOARD);
+    if (status === 'authenticated' && user) router.replace(user.mustChangePassword ? ROUTES.CHANGE_PASSWORD : next ?? ROUTES.DASHBOARD);
   }, [status, user, router, next]);
 
   if (status === 'mfa') return <TotpStep />;

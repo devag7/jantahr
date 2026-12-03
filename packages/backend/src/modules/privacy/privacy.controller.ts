@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Role } from '@prisma/client';
 import { Response } from 'express';
 import { ConsentService } from '../../common/consent/consent.service';
@@ -22,6 +23,7 @@ export class PrivacyController {
   constructor(
     private consent: ConsentService, private requests: PrivacyRequestsService, private breaches: BreachService, private exporter: DataExportService,
     private erasure: ErasureService, private housekeeping: PrivacyHousekeepingService, private access: AccessService,
+    private config: ConfigService,
   ) {}
 
   // --- everyone: consent, own data, own requests ---
@@ -57,7 +59,12 @@ export class PrivacyController {
   @Roles(...AUDIT_ROLES) @Get('retention') retention(@CurrentUser() u: AuthUser, @Query('years') years?: string) { return this.erasure.retentionReport(u.companyId, years ? Number(years) : undefined); }
   @Roles(...ADMIN_ROLES) @Post('erase/:employeeId') erase(@CurrentUser() u: AuthUser, @Param('employeeId') employeeId: string, @Body() dto: EraseDto) { return this.erasure.erase(u, employeeId, dto); }
   @Roles(...ADMIN_ROLES) @Post('applicants/anonymise') anonymiseApplicants(@CurrentUser() u: AuthUser, @Body() dto: AnonymiseApplicantsDto) { return this.erasure.anonymiseApplicants(u, dto); }
-  @Roles(Role.SUPER_ADMIN) @Post('housekeeping/run') runHousekeeping() { return this.housekeeping.sweep(); }
+  /** Runs the platform-wide sweep (all tenants), so only platform operators (PLATFORM_ADMIN_EMAILS) may trigger it by hand. */
+  @Roles(Role.SUPER_ADMIN) @Post('housekeeping/run') runHousekeeping(@CurrentUser() u: AuthUser) {
+    const operators = (this.config.get<string>('PLATFORM_ADMIN_EMAILS') || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (!operators.includes(u.email.toLowerCase())) throw new ForbiddenException();
+    return this.housekeeping.sweep();
+  }
 
   // --- breach register ---
   @Roles(...AUDIT_ROLES) @Get('breaches') listBreaches(@CurrentUser() u: AuthUser) { return this.breaches.list(u.companyId); }

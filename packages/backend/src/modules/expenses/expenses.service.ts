@@ -56,8 +56,14 @@ export class ExpensesService {
     return round2(items.reduce((s, i) => s + i.amount, 0));
   }
 
-  private validateItems(items: ExpenseItemDto[]) {
+  /** Receipts must be files this employee uploaded through uploadReceipt (keys under receipts/<employeeId>/). */
+  private static ownReceipt(key: string, employeeId: string) {
+    return key.startsWith(`receipts/${employeeId}/`) && !key.includes('..');
+  }
+
+  private validateItems(items: ExpenseItemDto[], employeeId: string) {
     for (const i of items) {
+      if (i.receiptUrl && !ExpensesService.ownReceipt(i.receiptUrl, employeeId)) throw new BadRequestException('Attach a receipt uploaded from this claim');
       if (toDateOnly(i.expenseDate) > todayIST()) throw new BadRequestException('Expense date cannot be in the future');
       if (!EXPENSE_CATEGORIES.includes(i.category)) throw new BadRequestException(`Unknown category "${i.category}"`);
     }
@@ -65,7 +71,7 @@ export class ExpensesService {
 
   async create(user: AuthUser, dto: ExpenseClaimDto) {
     const empId = this.access.requireEmployee(user);
-    this.validateItems(dto.items);
+    this.validateItems(dto.items, empId);
     const claim = await this.prisma.expenseClaim.create({
       data: {
         companyId: user.companyId, employeeId: empId, title: dto.title, totalClaimed: this.total(dto.items), status: dto.submit ? 'SUBMITTED' : 'DRAFT', submittedAt: dto.submit ? new Date() : null,
@@ -94,7 +100,7 @@ export class ExpensesService {
     const c = await this.own(user, id);
     if (c.employeeId !== user.employeeId) throw new ForbiddenException();
     if (c.status !== 'DRAFT' && c.status !== 'REJECTED') throw new BadRequestException('Only draft or rejected claims can be edited');
-    if (dto.items) this.validateItems(dto.items);
+    if (dto.items) this.validateItems(dto.items, c.employeeId);
     await this.prisma.$transaction(async (tx) => {
       if (dto.items) {
         await tx.expenseClaimItem.deleteMany({ where: { claimId: id } });
@@ -136,7 +142,7 @@ export class ExpensesService {
     // an absent key would drop the filter below and match any receipt in the company
     if (!key) throw new BadRequestException('key is required');
     const claim = await this.prisma.expenseClaimItem.findFirst({ where: { receiptUrl: key, claim: { companyId: user.companyId } }, include: { claim: true } });
-    if (!claim) throw new NotFoundException('Receipt not found');
+    if (!claim || !ExpensesService.ownReceipt(key, claim.claim.employeeId)) throw new NotFoundException('Receipt not found');
     if (claim.claim.employeeId !== user.employeeId && !(await this.access.canApproveFor(user, claim.claim.employeeId)) && !['PAYROLL_ADMIN', 'SUPER_ADMIN', 'HR_ADMIN'].includes(user.role)) throw new ForbiddenException();
     return key;
   }

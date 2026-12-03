@@ -126,6 +126,8 @@ export class LeaveAllocationService {
         const already = await this.prisma.leaveLedgerEntry.findFirst({ where: { employeeId: emp.id, leaveTypeId: d.leaveTypeId, transactionType: 'ACCRUAL', fromDate: monthStart } });
         if (already) continue;
         await this.allocateForEmployee(emp.id, year);
+        // a fresh allocation books the elapsed months itself, this one included: do not credit it twice
+        if (await this.prisma.leaveLedgerEntry.findFirst({ where: { employeeId: emp.id, leaveTypeId: d.leaveTypeId, transactionType: 'ACCRUAL', fromDate: monthStart } })) continue;
         const alloc = await this.prisma.leaveAllocation.findFirst({ where: { employeeId: emp.id, leaveTypeId: d.leaveTypeId, fromDate: utcDate(year, 1, 1) } });
         if (!alloc) continue;
         let credit = round2(num(d.annualAllocation) / 12);
