@@ -131,6 +131,48 @@ export const PT_SLABS: Record<string, PtSlab[]> = {
   ],
 };
 
+/**
+ * Later slab versions. Each one replaces the state's earlier slabs from its effective date; the earlier rows end the day before.
+ * West Bengal: Schedule substituted under s.3(2A) of the WB State Tax on Professions, Trades, Callings and Employments Act 1979.
+ * Final notification 1607-F.T. of 16-Sep-2026 (draft 1407-F.T. of 18-Aug-2026, Kolkata Gazette SAR-470); Part A Sl.1 (salaried) from 1-Oct-2026.
+ */
+export const PT_REVISIONS: { state: string; effectiveFrom: string; notification: string; slabs: PtSlab[] }[] = [
+  {
+    state: 'West Bengal', effectiveFrom: '2026-10-01', notification: '1607-F.T. dated 16-Sep-2026',
+    slabs: [
+      { from: 0, to: 20000, amount: 0 },
+      { from: 20000.01, to: 30000, amount: 100 },
+      { from: 30000.01, to: 50000, amount: 140 },
+      { from: 50000.01, to: 100000, amount: 170 },
+      { from: 100000.01, to: INF, amount: 208 },
+    ],
+  },
+];
+
+export interface PtSeedRow {
+  state: string; fromSalary: number; toSalary: number; taxAmount: number; februaryAmount: number | null; gender: string | null;
+  effectiveFrom: string; effectiveTo: string | null; frequency: 'MONTHLY' | 'HALF_YEARLY'; deductionMonths: string | null;
+}
+
+const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+
+/** Every professional-tax slab version (base slabs from 1-Apr-2025, then PT_REVISIONS), as rows for ProfessionalTaxSlab. */
+export function ptSeedRows(): PtSeedRow[] {
+  const row = (state: string, s: PtSlab, effectiveFrom: string, effectiveTo: string | null): PtSeedRow => ({
+    state, fromSalary: s.from, toSalary: s.to, taxAmount: s.amount, februaryAmount: s.feb ?? null, gender: s.gender ?? null,
+    effectiveFrom, effectiveTo, frequency: PT_HALF_YEARLY[state] ? 'HALF_YEARLY' : 'MONTHLY', deductionMonths: PT_HALF_YEARLY[state] ?? null,
+  });
+  const versions = (state: string) => PT_REVISIONS.filter((r) => r.state === state).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  return Object.entries(PT_SLABS).flatMap(([state, slabs]) => {
+    const revs = versions(state);
+    const baseEnd = PT_REPEALED_ON[state] ?? (revs[0] ? dayBefore(revs[0].effectiveFrom) : null);
+    return [
+      ...slabs.map((s) => row(state, s, '2025-04-01', baseEnd)),
+      ...revs.flatMap((r, i) => r.slabs.map((s) => row(state, s, r.effectiveFrom, revs[i + 1] ? dayBefore(revs[i + 1].effectiveFrom) : PT_REPEALED_ON[state] ?? null))),
+    ];
+  });
+}
+
 export const LWF_RATES = [
   { state: 'Maharashtra', employeeAmount: 25, employerAmount: 75, months: '6,12' },
   { state: 'Karnataka', employeeAmount: 50, employerAmount: 100, months: '12' },
