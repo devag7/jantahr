@@ -14,8 +14,8 @@ export default function ForgotPasswordPage() {
   const [error, setError] = React.useState<string | null>(null);
   if (forgot.isSuccess) {
     return (
-      <div className="text-center">
-        <MailCheck className="mx-auto mb-4 h-10 w-10 text-success" />
+      <div>
+        <MailCheck className="mb-5 h-10 w-10 text-success" />
         <AuthHeading title="Check your inbox" subtitle="If that email has an account, a link to choose a new password is on its way. It expires in an hour." />
         <Link href="/login" className="text-caption font-semibold text-primary hover:underline">Back to sign in</Link>
       </div>
@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
         <Field label="Work email" htmlFor="email"><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <SubmitButton loading={forgot.isPending}>Send reset link</SubmitButton>
       </form>
-      <p className="mt-6 text-center text-caption"><Link href="/login" className="text-primary hover:underline">Back to sign in</Link></p>
+      <p className="mt-6 text-caption"><Link href="/login" className="text-primary hover:underline">Back to sign in</Link></p>
     </>
   );
 }
