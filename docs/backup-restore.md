@@ -1,0 +1,199 @@
+# Backups and restore
+
+The Supabase project stays on the Free plan, which keeps no backups you can restore. A GitHub Actions job,
+[`.github/workflows/backup.yml`](../.github/workflows/backup.yml), makes our own backups and stores them in a private
+Cloudflare R2 bucket:
+
+| What | When | R2 key | Kept |
+| --- | --- | --- | --- |
+| Database: `pg_dump` custom format of the `public` (app data) and `auth` (Supabase logins) schemas | every night, 21:07 UTC = 02:37 IST | `db/jantahr-<UTC time>.dump.age` | 30 days, never fewer than 7 copies |
+| Storage bucket `jantahr` (payslips, receipts, documents) as one tar archive | Sundays IST, or on demand | `files/jantahr-files-<UTC time>.tar.age` | 35 days, never fewer than 2 copies |
+
+Every file is encrypted with [age](https://age-encryption.org) **before** it leaves the runner. GitHub and Cloudflare
+only hold the public key; the private key stays offline with the owner. Old copies are deleted by the job itself, and
+only after that night's upload has succeeded and been read back, so a broken job never empties the bucket.
+
+The job fails (red run, and GitHub emails the person who last changed the workflow's schedule) when it cannot connect,
+when the dump is smaller than 20 KB, has fewer than 40 tables with data, or is missing rows in `Company`, `Employee`,
+`User` or `auth.users`, when the Storage copy is empty, or when the uploaded size does not match.
+
+The logic is in [`scripts/backup/backup.sh`](../scripts/backup/backup.sh); restore is
+[`scripts/backup/restore.sh`](../scripts/backup/restore.sh). The repository is public, so the job log shows only sizes,
+counts and pass/fail lines.
+
+## Where the backups live (read this before choosing the bucket location)
+
+R2 cannot be pinned to India. Cloudflare's [data location](https://developers.cloudflare.com/r2/reference/data-location/)
+page offers:
+
+- **Jurisdictions** (a guarantee that data is stored and processed inside them): `eu`, `us`, `fedramp` only.
+- **Location hints** (best effort, not a guarantee): `wnam`, `enam`, `weur`, `eeur`, `apac` (Asia-Pacific), `oc`.
+  Cloudflare's own table recommends `apac` for AWS Mumbai (`ap-south-1`).
+
+So with the `apac` hint the backups will most likely sit in an Asia-Pacific data centre, but not necessarily in India,
+and Cloudflare does not promise either. The data is age-encrypted with a key only the owner holds. Whether the site's
+"Data hosted in India" line and the privacy notice need a sentence about encrypted backups held outside India is the
+owner's call; this change does not edit that copy.
+
+Cost: R2's free tier covers 10 GB-month of storage and the request counts this job makes; there is no egress fee.
+
+## Owner setup checklist
+
+Do these in order. Nothing here needs to be shared with anyone; type every secret straight into GitHub.
+
+### 1. Make the encryption key (on your Mac)
+
+```bash
+mkdir -p ~/Private/jantahr-backup && age-keygen -o ~/Private/jantahr-backup/age-key.txt
+```
+
+It prints `Public key: age1...`. Copy that line's `age1...` value for step 4.
+
+- `~/Private/jantahr-backup/age-key.txt` is the **private key**. Keep it there and make **one offline copy** (a USB stick
+  or a printed copy in a safe place). If it is lost, every backup is unreadable; nobody can recover it.
+- Never put the private key in GitHub, Cloudflare, Supabase, the repo or a chat.
+- (Optional) a second key held by someone you trust: add its public key on a new line in the same secret; either key
+  can then decrypt.
+
+### 2. Create the R2 bucket (Cloudflare dashboard)
+
+1. Cloudflare dashboard → **R2 Object Storage** → **Create bucket**.
+2. Name: `jantahr-backups`.
+3. Location: **Provide a location hint** → **Asia-Pacific (APAC)**. Do not pick a jurisdiction (none is in India; if you
+   ever do pick one, also add the repository *variable* `R2_JURISDICTION` with its name, e.g. `eu`).
+4. Default storage class: **Standard**. Create.
+5. In the bucket's **Settings**: leave **Public access** off (no r2.dev URL, no custom domain). Note the bucket location
+   shown under Bucket details.
+6. No lifecycle rule is needed; the job prunes old copies itself.
+
+### 3. Create an R2 API token for this one bucket
+
+1. **R2 Object Storage** → **Manage API tokens** (Account details → API Tokens) → **Create Account API token**
+   (or **User API token**).
+2. Permissions: **Object Read & Write**.
+3. Specify bucket(s): **Apply to specific buckets only** → `jantahr-backups`.
+4. TTL: forever (or a date you will remember to rotate). Create.
+5. Copy the **Access Key ID** and **Secret Access Key** (shown once) and your **Account ID** (on the R2 overview page).
+
+### 4. Get the database connection string (Supabase dashboard)
+
+Project → **Connect** → **Session pooler** (port **5432**, host `aws-…pooler.supabase.com`). GitHub runners only speak
+IPv4 and the direct host is IPv6-only, so use the Session pooler, **not** the Transaction pooler (6543) and not the
+direct host. Paste it with the real password and **without** Prisma's extras (`?pgbouncer=true`, `connection_limit`,
+`schema=`).
+
+### 5. Supabase Storage S3 keys (for the weekly files copy)
+
+Project → **Storage** → **S3** (Storage settings) → turn on S3 protocol access if it is off → **New access key**. Note
+the **Endpoint** (`https://<ref>.storage.supabase.co/storage/v1/s3`), the **Region** (`ap-south-1`), the
+**Access key ID** and the **Secret access key**. These keys can read and write every bucket; they live only in GitHub
+secrets.
+
+### 6. Add the repository secrets (GitHub)
+
+Repository → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**, one per row:
+
+| Secret | Value |
+| --- | --- |
+| `BACKUP_DATABASE_URL` | step 4 |
+| `BACKUP_AGE_PUBLIC_KEY` | the `age1...` public key from step 1 |
+| `R2_ACCOUNT_ID` | step 3 |
+| `R2_ACCESS_KEY_ID` | step 3 |
+| `R2_SECRET_ACCESS_KEY` | step 3 |
+| `R2_BUCKET` | `jantahr-backups` |
+| `SUPABASE_S3_ENDPOINT` | step 5 |
+| `SUPABASE_S3_REGION` | step 5 (`ap-south-1`) |
+| `SUPABASE_S3_ACCESS_KEY_ID` | step 5 |
+| `SUPABASE_S3_SECRET_ACCESS_KEY` | step 5 |
+
+### 7. Merge, then run it once by hand
+
+The **Run workflow** button only appears once the workflow is on `main`. After merging: **Actions** → **Backups to R2**
+→ **Run workflow** → tick **Also back up the Storage bucket** → **Run workflow**. It takes about 2 minutes. The log
+should end each part with `Backup (db) done` / `Backup (files) done` and show the dump and archive sizes; the files
+appear in the bucket under `db/` and `files/`.
+
+### 8. Prove one real restore
+
+Do step "Restore the database" below once with that first backup, into a scratch database on your Mac. That is the
+test of the `auth` schema and of your key copy.
+
+### Keep in mind
+
+- **GitHub turns off scheduled workflows in a public repository after 60 days with no repository activity**
+  ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
+  If the repo goes quiet for two months the nightly backup stops, and the run history simply ends. Look at the Actions
+  tab now and then; to restart, enable the workflow again there.
+- Failure emails go to whoever last changed the cron line in the workflow, and follow your GitHub notification
+  settings (Settings → Notifications → Actions).
+- Actions minutes: standard GitHub-hosted runners are free for public repositories. The job is one short Ubuntu run a
+  night (no matrix).
+
+## Restore the database
+
+You need: the private key file, `age` and Postgres client tools (`brew install age postgresql@17`; the client must be
+the same major version as the server or newer), and the backup file.
+
+1. **Download** a backup: Cloudflare dashboard → R2 → `jantahr-backups` → `db/` → pick the file → **Download**. Or, with
+   the AWS CLI and the step 3 token:
+
+   ```bash
+   aws s3 ls s3://jantahr-backups/db/ --endpoint-url https://<ACCOUNT_ID>.r2.cloudflarestorage.com --region auto
+   ```
+
+   ```bash
+   aws s3 cp s3://jantahr-backups/db/<file>.dump.age . --endpoint-url https://<ACCOUNT_ID>.r2.cloudflarestorage.com --region auto
+   ```
+
+2. **Make an empty scratch database** on your Mac (never restore over a live database):
+
+   ```bash
+   createdb -h localhost -p 5441 jantahr_restore
+   ```
+
+3. **Decrypt and restore**:
+
+   ```bash
+   scripts/backup/restore.sh <file>.dump.age ~/Private/jantahr-backup/age-key.txt postgresql://localhost:5441/jantahr_restore
+   ```
+
+   It refuses a database that is not on this machine or that already has tables, decrypts to a temporary file that is
+   deleted afterwards, runs `pg_restore --no-owner --no-privileges`, and prints every table's row count.
+   With `RESTORE_SCHEMAS=public` it restores app data only; the `auth` schema expects Supabase's roles and extensions,
+   so a few errors for Supabase-only objects are normal in a plain Postgres.
+
+4. Look at the data (`psql postgresql://localhost:5441/jantahr_restore`), then `dropdb -h localhost -p 5441 jantahr_restore`.
+
+### Recovering production (only if the Supabase project is lost)
+
+1. Create a new Supabase project in Mumbai.
+2. Restore the app schema and data with the script above against the new project's Session pooler URL, setting
+   `ALLOW_REMOTE_RESTORE=yes`, into the empty new project; restore `public` first (`RESTORE_SCHEMAS=public`).
+   For `auth`, follow Supabase's [backup and restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+   (the new project already has its own `auth` tables, so copy `auth.users` and `auth.identities` rows with
+   `pg_restore --data-only --schema=auth`).
+3. Upload the Storage files (below) to the new project's `jantahr` bucket.
+4. Point the Vercel env vars (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_*`) at the new project and redeploy.
+
+## Restore the Storage files
+
+```bash
+age --decrypt -i ~/Private/jantahr-backup/age-key.txt -o files.tar jantahr-files-<time>.tar.age
+```
+
+```bash
+mkdir files && tar -C files -xf files.tar
+```
+
+The folder holds the bucket's objects at their original paths; `aws s3 sync files s3://jantahr` with the Supabase S3
+endpoint puts them back.
+
+## What was tested
+
+On 2026-12-04, against the local dev database (Postgres 17, no production data): `backup.sh db` made a 366 KB dump
+(77 tables with data), encrypted it, and `restore.sh` decrypted and restored it into a new database with every one of
+the 77 tables' row counts equal to the source (3,584 rows). `backup.sh` also failed, as it should, on an empty
+database, on a database with tables but no rows, on a key that is not an age key, and with the R2 secrets missing;
+`restore.sh` refused a non-empty target and failed with the wrong key. Not tested locally: the R2 upload and prune,
+the Storage copy, and the `auth` schema (the dev database has none); the owner's first run (step 7) and first restore
+(step 8) cover those.
