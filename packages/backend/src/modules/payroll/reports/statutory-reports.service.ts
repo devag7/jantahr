@@ -9,13 +9,14 @@ import { computeTax, hraExemption } from '../engine/tax';
 import { PdfService } from './pdf.service';
 import { PayrollService } from '../runs/payroll.service';
 import { TdsService } from '../tax/tds.service';
+import { StorageService } from '../../../common/storage/storage.service';
 
 import { PayrollStatus } from '@prisma/client';
 const DONE = ['GENERATED', 'APPROVED', 'PAID'] as const;
 
 @Injectable()
 export class StatutoryReportsService {
-  constructor(private prisma: PrismaService, private crypto: CryptoService, private pdf: PdfService, private payroll: PayrollService, private tax: TdsService) {}
+  constructor(private prisma: PrismaService, private crypto: CryptoService, private pdf: PdfService, private payroll: PayrollService, private tax: TdsService, private storage: StorageService) {}
 
   private slips(companyId: string, month: number, year: number, statuses: readonly string[] = DONE) {
     return this.prisma.salarySlip.findMany({
@@ -149,7 +150,7 @@ export class StatutoryReportsService {
     const acct = this.crypto.decrypt(emp.bankAccountNumber);
     const pan = this.crypto.decrypt(emp.panNumber);
     const buf = await this.pdf.payslip({
-      company: { name: company.name, legalName: company.legalName, address: company.address, city: company.city, state: company.state, pincode: company.pincode },
+      company: { name: company.name, legalName: company.legalName, address: company.address, city: company.city, state: company.state, pincode: company.pincode, logo: await this.storage.readOptional(company.logo) },
       employee: {
         code: emp.employeeCode, name: `${emp.firstName} ${emp.lastName}`.trim(), department: s.employee.department?.name, designation: s.employee.designation?.name, doj: isoDate(emp.dateOfJoining),
         pan: this.crypto.mask(pan), uan: emp.uanNumber, account: this.crypto.mask(acct), bank: emp.bankName, location: emp.workLocation,
@@ -188,7 +189,7 @@ export class StatutoryReportsService {
     const labels: Record<string, string> = { standardDeduction: 'Standard deduction', professionalTax: 'Professional tax', section80C: 'Section 80C (incl. PF)', section80CCD1B: 'Section 80CCD(1B)', section80D: 'Section 80D', homeLoanInterest: 'Home loan interest (24b)', hraExemption: 'HRA exemption (10(13A))', otherChapterVIA: 'Other Chapter VI-A', employerNps: 'Employer NPS 80CCD(2)' };
     const rows = Object.entries(result.deductionBreakup).filter(([, v]) => v > 0).map(([k, v]) => [labels[k] || k, Math.round(v)] as [string, number]);
     const buffer = await this.pdf.form16Summary({
-      company: { name: company.legalName || company.name, tan: company.tan, pan: company.pan, address: [company.address, company.city, company.state, company.pincode].filter(Boolean).join(', ') }, employee: { code: emp.employeeCode, name: `${emp.firstName} ${emp.lastName}`.trim(), pan: this.crypto.decrypt(emp.panNumber) },
+      company: { name: company.legalName || company.name, tan: company.tan, pan: company.pan, address: [company.address, company.city, company.state, company.pincode].filter(Boolean).join(', '), logo: await this.storage.readOptional(company.logo) }, employee: { code: emp.employeeCode, name: `${emp.firstName} ${emp.lastName}`.trim(), pan: this.crypto.decrypt(emp.panNumber) },
       fy: fiscalYearLabel(fyStartYear), regime, rows, grossSalary: result.grossIncome, taxable: result.taxableIncome, taxOnIncome: result.taxOnIncome, rebate: result.rebate, surcharge: result.surcharge, cess: result.cess,
       totalTax: result.totalTax, tdsDeducted: Math.round(sum('tds')),
     });

@@ -297,6 +297,9 @@ const cats = await call('GET', '/payroll/tax/categories', emp);
 ok('tax categories', cats.data?.length >= 6);
 const loanList = await call('GET', '/payroll/loans', pay);
 ok('loans (6 EMIs, all recovered in the paid months)', loanList.data?.length === 1 && loanList.data[0].paidInstallments === 6 && Number(loanList.data[0].outstanding) === 0, loanList.data?.[0]);
+// a fresh loan recovered by this month's run: approve takes one instalment, reopen gives exactly that back
+const newLoan = await call('POST', '/payroll/loans', pay, { employeeId: (await call('GET', '/auth/me', emp)).data.employee.id, principal: 5000, totalInstallments: 3, startDate: day(cur, 1), reason: 'smoke: reopen check' });
+ok('create a loan for the current month', newLoan.status === 201 && Number(newLoan.data?.emi) === 1667, newLoan.data);
 // new run for the current month -> generate; approve; then locked
 const curRun = await call('POST', '/payroll/runs', pay, { month: cur.m, year: cur.y });
 ok('create current-month run', curRun.status === 201 && curRun.data.generated >= 13, { s: curRun.status, g: curRun.data?.generated, sk: curRun.data?.skipped });
@@ -306,9 +309,17 @@ console.log('  (current month skipped:', curSkipped.join(' | ') || 'none', ')');
 ok('duplicate run just regenerates', (await call('POST', '/payroll/runs', pay, { month: cur.m, year: cur.y })).data?.run?.id === curId);
 ok('cannot mark paid before approve', (await call('POST', `/payroll/runs/${curId}/paid`, pay)).status === 400);
 ok('approve current month', (await call('POST', `/payroll/runs/${curId}/approve`, pay)).data?.status === 'APPROVED');
+const newLoanApproved = ((await call('GET', '/payroll/loans', pay)).data || []).find((l) => l.id === newLoan.data?.id);
+ok('approve recovers one instalment of the new loan', newLoanApproved?.paidInstallments === 1 && Number(newLoanApproved.outstanding) === 3333, newLoanApproved);
 ok('leave apply blocked after payroll approval', (await call('POST', '/leave/applications', emp, { leaveTypeId: clType.id, fromDate: day(cur, 28), toDate: day(cur, 28) })).status === 400);
 ok('reopen current month', (await call('POST', `/payroll/runs/${curId}/reopen`, pay)).data?.status === 'GENERATED');
+const loansNow = (await call('GET', '/payroll/loans', pay)).data || [];
+const oldLoanAfter = loansNow.find((l) => l.id === loanList.data?.[0]?.id);
+ok('reopen leaves a loan recovered in earlier months as it was', oldLoanAfter?.status === loanList.data?.[0]?.status && oldLoanAfter.paidInstallments === 6 && Number(oldLoanAfter.outstanding) === 0, oldLoanAfter);
+const newLoanAfter = loansNow.find((l) => l.id === newLoan.data?.id);
+ok('reopen puts back exactly the instalment approval recovered', newLoanAfter?.status === 'ACTIVE' && newLoanAfter.paidInstallments === 0 && Number(newLoanAfter.outstanding) === 5000, newLoanAfter);
 ok('delete current-month run', (await call('DELETE', `/payroll/runs/${curId}`, pay)).data?.ok === true);
+ok('close the smoke-test loan', (await call('POST', `/payroll/loans/${newLoan.data?.id}/close`, pay)).status < 300);
 
 // ---- lifecycle / performance / expenses / helpdesk / recruitment ----
 // read-only roles can open every screen their menu links to; bank advice (full account numbers) stays with payroll staff

@@ -20,6 +20,10 @@ export const useCreateDepartment = () => useApiMutation(orgService.createDepartm
 export const useDeleteDepartment = () => useApiMutation(orgService.deleteDepartment, { invalidate: [...inv], success: 'Department deleted' });
 export const useCreateDesignation = () => useApiMutation(orgService.createDesignation, { invalidate: [...inv], success: 'Designation created' });
 export const useDeleteDesignation = () => useApiMutation(orgService.deleteDesignation, { invalidate: [...inv], success: 'Designation deleted' });
+/** Preview of the uploaded logo; keyed on the stored file so a new upload refetches it. */
+export const useCompanyLogo = (key: string | null | undefined) => useQuery({ queryKey: ['org', 'company-logo', key], queryFn: orgService.logoUrl, enabled: !!key, staleTime: Infinity });
+export const useSetCompanyLogo = () => useApiMutation(orgService.setLogo, { invalidate: [...inv], success: 'Logo saved. It now appears on payslips, tax statements and letters' });
+export const useRemoveCompanyLogo = () => useApiMutation(orgService.removeLogo, { invalidate: [...inv], success: 'Logo removed' });
 export const useUpdateCompany = () => useApiMutation((d: Partial<CompanyProfile>) => orgService.updateCompany(d), { invalidate: [...inv], success: 'Company settings saved' });
 export const useCreateHolidayList = () => useApiMutation((d: Parameters<typeof orgService.createHolidayList>[0]) => orgService.createHolidayList(d), { invalidate: [...inv], success: 'Holiday list created' });
 export const useUpdateHolidayList = () => useApiMutation((v: { id: string; data: Partial<HolidayList> }) => orgService.updateHolidayList(v.id, v.data), { invalidate: [...inv], success: 'Holiday list saved' });

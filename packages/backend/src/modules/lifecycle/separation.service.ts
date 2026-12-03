@@ -11,6 +11,7 @@ import { PayProfileService } from '../payroll/runs/pay-profile.service';
 import { PayrollService } from '../payroll/runs/payroll.service';
 import { ClearanceUpdateDto, FnfDto, InitiateSeparationDto, ResignDto, SeparationDecisionDto } from './lifecycle.dto';
 import { letterPdf } from './letter-pdf';
+import { StorageService } from '../../common/storage/storage.service';
 import { AccountDirectory } from '../identity/account-directory.service';
 import { IdentityService } from '../identity/identity.service';
 
@@ -33,6 +34,7 @@ export class SeparationService {
     private balances: LeaveBalanceService,
     private identity: IdentityService,
     private accounts: AccountDirectory,
+    private storage: StorageService,
   ) {}
 
   // ---- initiation ----
@@ -213,7 +215,7 @@ export class SeparationService {
     const company = await this.prisma.company.findUniqueOrThrow({ where: { id: user.companyId } });
     const buffer = await letterPdf({
       kind,
-      company: { name: company.name, legalName: company.legalName, address: company.address, city: company.city, state: company.state, pincode: company.pincode },
+      company: { name: company.name, legalName: company.legalName, address: company.address, city: company.city, state: company.state, pincode: company.pincode, logo: await this.storage.readOptional(company.logo) },
       employee: {
         name: `${s.employee.firstName} ${s.employee.lastName}`.trim(), code: s.employee.employeeCode, designation: s.employee.designation?.name,
         department: s.employee.department?.name, dateOfJoining: s.employee.dateOfJoining, lastWorkingDate: s.lastWorkingDate!,

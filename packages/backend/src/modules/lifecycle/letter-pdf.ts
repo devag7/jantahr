@@ -2,7 +2,7 @@ import { addressLine, contentWidth, createDoc, footer, header, INK, longDate, MU
 
 export interface LetterData {
   kind: 'relieving' | 'experience';
-  company: { name: string; legalName?: string | null; address?: string | null; city?: string | null; state?: string | null; pincode?: string | null };
+  company: { name: string; legalName?: string | null; address?: string | null; city?: string | null; state?: string | null; pincode?: string | null; logo?: Buffer | null };
   employee: { name: string; code: string; designation?: string | null; department?: string | null; dateOfJoining: Date; lastWorkingDate: Date };
   issuedOn: Date;
 }
@@ -19,6 +19,7 @@ export function letterPdf(d: LetterData): Promise<Buffer> {
   let y = header(doc, {
     name: company,
     address: addressLine([d.company.address, d.company.city, d.company.state, d.company.pincode]),
+    logo: d.company.logo,
     title: '',
   });
   const ref = `${relieving ? 'REL' : 'EXP'}/${d.employee.code}/${d.issuedOn.toISOString().slice(0, 4)}`;

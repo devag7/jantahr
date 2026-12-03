@@ -1,5 +1,5 @@
 import type { FeatureKey } from '@/types/billing';
-import { del, get, patch, post, put } from '@/lib/api/client';
+import { del, get, http, patch, post, put } from '@/lib/api/client';
 import { ENDPOINTS as E } from '@/lib/api/endpoints';
 import type { CalendarHoliday, CompanyModules, CompanyProfile, Department, Designation, HolidayList, SetupStatus } from '@/types/org';
 import type { Ok } from '@/types/common';
@@ -14,6 +14,10 @@ export const orgService = {
   deleteDesignation: (id: string) => del<Ok>(E.org.designation(id)),
   company: () => get<CompanyProfile>(E.company.get),
   updateCompany: (d: Partial<CompanyProfile>) => patch<CompanyProfile>(E.company.get, d),
+  setLogo: (dataUrl: string) => put<{ logo: string }>(E.company.logo, { dataUrl }),
+  removeLogo: () => del<{ logo: null }>(E.company.logo),
+  /** The logo as an object URL for previews (small, so always streamed through the API). */
+  logoUrl: async () => URL.createObjectURL((await http.get<Blob>(E.company.logo, { responseType: 'blob' })).data),
   setupStatus: () => get<SetupStatus>(E.company.setupStatus),
   modules: () => get<CompanyModules>(E.company.modules),
   setModules: (disabled: FeatureKey[]) => put<CompanyModules>(E.company.modules, { disabled }),

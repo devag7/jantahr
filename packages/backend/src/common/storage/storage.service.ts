@@ -285,6 +285,12 @@ export class StorageService implements OnModuleInit {
     res.send(buffer);
   }
 
+  /** A stored object, or null when there is no key or it cannot be read: for optional parts such as a logo on a PDF. */
+  async readOptional(key?: string | null): Promise<Buffer | null> {
+    if (!key) return null;
+    try { return await this.read(key); } catch { return null; }
+  }
+
   async remove(key?: string | null): Promise<void> {
     if (!key) return;
     if (this.s3) {

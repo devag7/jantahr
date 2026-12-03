@@ -1,0 +1,79 @@
+name: Backups to R2
+
+# Production backups while Supabase stays on the Free plan (which keeps no restorable backups):
+# - every night: pg_dump of the database (public + auth schemas), checked, age-encrypted, uploaded to Cloudflare R2
+# - Sundays (IST), or on demand: an encrypted copy of the Storage bucket (payslips, receipts, documents)
+# Copies older than 30 days (database) / 35 days (files) are pruned after a good upload, never below 7 / 2 copies.
+# A failed run marks the job red, and GitHub emails whoever last changed this file's schedule.
+# Setup, secrets and how to restore: docs/backup-restore.md. Logic lives in scripts/backup/backup.sh.
+# This repository is public: the job prints sizes and pass/fail lines only.
+
+on:
+  schedule:
+    - cron: '7 21 * * *' # 21:07 UTC = 02:37 IST (off the top of the hour, when GitHub's queue is busiest)
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'Also back up the Storage bucket (otherwise only on Sundays IST)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    # forks have no secrets and must not try
+    if: github.repository == 'devag7/jantahr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_JURISDICTION: ${{ vars.R2_JURISDICTION }}
+      # set to 'public' by scripts/backup/make-backup-role.sh only if the backup login cannot read Supabase's auth schema
+      DUMP_SCHEMAS: ${{ vars.BACKUP_DUMP_SCHEMAS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/backup
+          sparse-checkout-cone-mode: false
+
+      - name: Check secrets
+        run: |
+          missing=""
+          for v in BACKUP_DATABASE_URL BACKUP_AGE_PUBLIC_KEY R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing (see docs/backup-restore.md)"; exit 1; fi
+
+      - name: Install a pg_dump that matches the server, and age
+        run: bash scripts/backup/install-tools.sh
+
+      - name: Back up the database
+        run: bash scripts/backup/backup.sh db
+
+      - name: Decide whether to copy the Storage bucket
+        id: when
+        run: |
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then files="${{ inputs.files }}";
+          elif [ "$(TZ=Asia/Kolkata date +%u)" = 7 ]; then files=true; else files=false; fi
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          echo "Storage copy this run: $files"
+
+      - name: Back up Storage files
+        if: steps.when.outputs.files == 'true'
+        env:
+          SUPABASE_S3_ENDPOINT: ${{ secrets.SUPABASE_S3_ENDPOINT }}
+          SUPABASE_S3_REGION: ${{ secrets.SUPABASE_S3_REGION }}
+          SUPABASE_S3_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_ACCESS_KEY_ID }}
+          SUPABASE_S3_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
+        run: bash scripts/backup/backup.sh files

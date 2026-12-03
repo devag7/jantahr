@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Stand-in for the AWS CLI in scripts/backup/test/smoke.sh. Objects live as files under $FAKE_S3/<bucket>/<key>;
+# a file's mtime is the object's LastModified. Supports only the calls backup.sh makes. Logs deletions to $FAKE_S3/rm.log.
+set -euo pipefail
+args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --endpoint-url|--region) shift 2 ;;
+    --only-show-errors|--no-progress) shift ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+set -- "${args[@]}"
+path() { local u="${1#s3://}"; echo "$FAKE_S3/$u"; }
+opt() { local name="$1"; shift; while [ $# -gt 0 ]; do [ "$1" = "$name" ] && { echo "$2"; return; }; shift; done; }
+
+case "$1 $2" in
+  "s3 cp") dst="$(path "$4")"; mkdir -p "$(dirname "$dst")"; cp "$3" "$dst" ;;
+  "s3 rm") rm "$(path "$3")"; echo "${3#s3://*/}" >> "$FAKE_S3/rm.log" ;;
+  "s3 sync") src="$(path "$3")"; mkdir -p "$4"; cp -R "$src/." "$4/" ;;
+  "s3api head-object") stat -c %s "$FAKE_S3/$(opt --bucket "$@")/$(opt --key "$@")" ;;
+  "s3api list-objects-v2")
+    root="$FAKE_S3/$(opt --bucket "$@")"; prefix="$(opt --prefix "$@")"
+    find "$root/$prefix" -type f -printf '%P %TY-%Tm-%TdT%TH:%TM:%TS\n' 2>/dev/null \
+      | jq -R -s --arg p "$prefix" '{Contents: [split("\n")[] | select(length > 0) | split(" ")
+          | {Key: ($p + .[0]), LastModified: ((.[1] | split(".")[0]) + "+00:00")}]}' ;;
+  *) echo "fake-aws: unsupported call: $*" >&2; exit 2 ;;
+esac
