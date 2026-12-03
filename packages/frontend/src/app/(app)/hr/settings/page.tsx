@@ -17,7 +17,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { QueryBoundary, Spinner } from '@/components/common/states';
 import { useAuth } from '@/hooks/auth/use-auth';
 import { useAnnouncements, useCreateAnnouncement, useCreatePolicy, useDeleteAnnouncement, usePolicies, usePolicyAcks, useUpdatePolicy } from '@/hooks/engagement/use-engagement';
-import { useCompany, useCreateDepartment, useCreateDesignation, useCreateHolidayList, useDeleteDepartment, useDeleteDesignation, useDeleteHolidayList, useDepartments, useDesignations, useHolidayLists, useStates, useUpdateCompany } from '@/hooks/org/use-org';
+import { useCompany, useCompanyLogo, useRemoveCompanyLogo, useSetCompanyLogo, useCreateDepartment, useCreateDesignation, useCreateHolidayList, useDeleteDepartment, useDeleteDesignation, useDeleteHolidayList, useDepartments, useDesignations, useHolidayLists, useStates, useUpdateCompany } from '@/hooks/org/use-org';
 import { formatDate } from '@/lib/format';
 import { INDIAN_STATES, WEEKDAYS } from '@/lib/india';
 import type { CompanyProfile, HolidayItem } from '@/types/org';
@@ -81,7 +81,50 @@ function CompanyForm({ c }: { c: CompanyProfile }) {
     </form>
   );
 }
-function CompanyTab() { const q = useCompany(); return <QueryBoundary query={q} rows={6}>{(c) => <CompanyForm key={c.id} c={c} />}</QueryBoundary>; }
+function CompanyTab() { const q = useCompany(); return <QueryBoundary query={q} rows={6}>{(c) => <div className="space-y-6"><LogoCard logo={c.logo ?? null} /><CompanyForm key={c.id} c={c} /></div>}</QueryBoundary>; }
+
+const MAX_LOGO_BYTES = 512 * 1024;
+
+/** The logo printed at the top of payslips, tax statements and letters. */
+function LogoCard({ logo }: { logo: string | null }) {
+  const preview = useCompanyLogo(logo);
+  const setLogo = useSetCompanyLogo();
+  const removeLogo = useRemoveCompanyLogo();
+  const [error, setError] = React.useState('');
+  const input = React.useRef<HTMLInputElement>(null);
+  const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    setError('');
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) return setError('Choose a PNG or JPEG image.');
+    if (file.size > MAX_LOGO_BYTES) return setError('The logo must be 512 KB or smaller.');
+    const reader = new FileReader();
+    reader.onload = () => setLogo.mutate(String(reader.result));
+    reader.onerror = () => setError('That file could not be read.');
+    reader.readAsDataURL(file);
+  };
+  const busy = setLogo.isPending || removeLogo.isPending;
+  return (
+    <Card><CardHeader><CardTitle>Logo on documents</CardTitle></CardHeader><CardContent>
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex h-16 w-36 shrink-0 items-center justify-center rounded-md border bg-white p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL from the API, not an optimisable asset */}
+          {logo && preview.data ? <img src={preview.data} alt="Company logo" className="max-h-full max-w-full object-contain" /> : <span className="text-caption text-muted-foreground">{logo && preview.isLoading ? 'Loading…' : 'No logo'}</span>}
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="text-caption text-muted-foreground">Printed at the top of payslips, tax statements and relieving and experience letters. PNG or JPEG, up to 512 KB; a wide logo on a white or clear background prints best.</p>
+          <div className="flex flex-wrap gap-2">
+            <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Logo file" onChange={pick} />
+            <Button type="button" variant="outline" disabled={busy} onClick={() => input.current?.click()}>{setLogo.isPending && <Spinner className="mr-2" />}{logo ? 'Replace logo' : 'Upload logo'}</Button>
+            {logo && <Button type="button" variant="ghost" disabled={busy} onClick={() => removeLogo.mutate()}>{removeLogo.isPending && <Spinner className="mr-2" />}Remove</Button>}
+          </div>
+          {error && <p role="alert" className="text-caption text-destructive">{error}</p>}
+        </div>
+      </div>
+    </CardContent></Card>
+  );
+}
 
 function OrgTab() {
   const depts = useDepartments();

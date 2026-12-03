@@ -1,7 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Transform, Type, TransformFnParams } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { StorageService } from '../../../common/storage/storage.service';
+import { logoKind, logoProblem } from '../../../common/pdf/layout';
 
 const upper = ({ value }: TransformFnParams) => (typeof value === 'string' ? value.trim().toUpperCase() : value);
 
@@ -31,9 +33,50 @@ export class UpdateCompanyDto {
   @IsOptional() @IsArray() @ArrayMaxSize(6) @Type(() => Number) @IsInt({ each: true }) @Min(0, { each: true }) @Max(6, { each: true }) weeklyOffDays?: number[];
 }
 
+export class CompanyLogoDto {
+  /** `data:image/png;base64,...` or `data:image/jpeg;base64,...`. Base64 of the 512 KB limit is about 700,000 characters. */
+  @IsString() @MaxLength(720_000) dataUrl!: string;
+}
+
+/** Largest logo accepted: plenty for a sharp print header, small enough to load into every PDF. */
+export const MAX_LOGO_BYTES = 512 * 1024;
+
+export { logoKind } from '../../../common/pdf/layout';
+
 @Injectable()
 export class CompanyService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private storage: StorageService) {}
+
+  /** Sets the logo printed on payslips, tax statements and letters, replacing any earlier one. */
+  async setLogo(companyId: string, dataUrl: string) {
+    const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!m) throw new BadRequestException('Upload the logo as a PNG or JPEG image');
+    const buf = Buffer.from(m[2], 'base64');
+    if (buf.length > MAX_LOGO_BYTES) throw new BadRequestException('The logo must be 512 KB or smaller');
+    const kind = logoKind(buf);
+    if (!kind || kind !== m[1]) throw new BadRequestException('That file is not a PNG or JPEG image');
+    const problem = logoProblem(buf);
+    if (problem) throw new BadRequestException(problem);
+    const old = (await this.get(companyId)).logo;
+    const key = await this.storage.saveDataUrl(`company-logos/${companyId}`, `data:image/${kind};base64,${m[2]}`);
+    await this.prisma.company.update({ where: { id: companyId }, data: { logo: key } });
+    if (old && old !== key) await this.storage.remove(old);
+    return { logo: key };
+  }
+
+  async removeLogo(companyId: string) {
+    const old = (await this.get(companyId)).logo;
+    await this.prisma.company.update({ where: { id: companyId }, data: { logo: null } });
+    await this.storage.remove(old);
+    return { logo: null };
+  }
+
+  /** The stored key of the company's logo, for streaming it to signed-in members of that company. */
+  async logoKey(companyId: string) {
+    const key = (await this.get(companyId)).logo;
+    if (!key) throw new NotFoundException('No logo uploaded');
+    return key;
+  }
 
   async get(companyId: string) {
     const c = await this.prisma.company.findUnique({ where: { id: companyId } });

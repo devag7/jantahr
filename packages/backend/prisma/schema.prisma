@@ -688,6 +688,9 @@ model SalarySlip {
   taxableEarnings   Decimal       @default(0) @db.Decimal(15, 2)
   remarks           String?       @db.Text
   gratuityProvision Decimal       @default(0) @db.Decimal(15, 2)
+  /// Loans and expense claims this slip settles: `{ loans: [{ id, amount }], claimIds: [] }` recorded when the slip is generated,
+  /// plus `applied` (what approval actually changed, with the prior loan state) so a reopen reverses exactly that.
+  postings          Json?
   status            PayrollStatus @default(DRAFT)
   paidAt            DateTime?
   createdAt         DateTime      @default(now())
