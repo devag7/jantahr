@@ -86,10 +86,12 @@ sign_in employee@jantahr.com Demo@1234
 sleep 10; tap 'content-desc="Attendance'; shot modules-before 3; expect modules-before "Present"
 # switched off while the employee has Attendance open: the next refresh is refused, and the screen says why
 code=$(modules '["attendance","payroll"]'); [ "$code" = 200 ] && echo "ok    attendance and payroll switched off" || { echo "::error::switching modules off answered $code"; fail=1; }
-adb shell input swipe 540 700 540 1700 400; shot modules-open-tab 6; expect modules-open-tab "Switched off for your company"
+# the refresh is refused (MODULE_OFF), the switches are re-read, the open tab disappears and the app lands on Home
+adb shell input swipe 540 700 540 1700 400; shot modules-open-tab 6; expect modules-open-tab "LEAVE LEFT"
+absent modules-open-tab 'content-desc="Attendance'; absent modules-open-tab "take-home"
 # a fresh start: no Attendance or Payslips tab, no check-in card, no payslip shortcut
 sign_in employee@jantahr.com Demo@1234
-shot modules-off-home 10; expect modules-off-home "LEAVE LEFT"; absent modules-off-home "Check in"; absent modules-off-home 'content-desc="Attendance'; absent modules-off-home 'content-desc="Payslips'
+shot modules-off-home 10; expect modules-off-home "LEAVE LEFT"; absent modules-off-home "Check in"; absent modules-off-home 'content-desc="Attendance'; absent modules-off-home 'content-desc="Payslips'; absent modules-off-home "take-home"
 tap 'content-desc="Leave'; shot modules-off-leave; expect modules-off-leave "Apply for leave"
 tap 'content-desc="More'; tap 'text="Notifications"'; shot modules-off-notifications 3
 code=$(modules '[]'); [ "$code" = 200 ] && echo "ok    modules switched back on" || { echo "::error::switching modules on answered $code"; fail=1; }

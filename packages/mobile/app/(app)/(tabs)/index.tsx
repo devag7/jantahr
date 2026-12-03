@@ -116,7 +116,8 @@ export default function Home() {
               </Section>
             )}
 
-            {latest && (
+            {/* payroll switched off for the company (web: Settings > Modules): no pay card */}
+            {payrollOn && latest && (
               <Section title="Pay">
                 <Card padded={false}>
                   <Pressable onPress={() => router.push(`/payslip/${latest.id}`)} accessibilityRole="button" android_ripple={Platform.OS === 'android' ? { color: colors.cardPressed, foreground: true } : undefined} style={styles.pay}>
