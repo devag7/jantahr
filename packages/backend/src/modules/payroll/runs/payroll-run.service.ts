@@ -69,18 +69,22 @@ export class PayrollRunService {
 
     const skipped: { employeeId: string; employeeCode: string; name: string; reason: string }[] = [];
     let generated = 0;
+    const slipped = new Set<string>();
     for (const e of emps) {
       if (e.status === 'LEFT' && !e.lastWorkingDate) continue;
       try {
         const res = await this.payroll.computeSlip(user.companyId, e.id, run.year, run.month, { treatUnmarkedAsLop: lopFlag });
         if (!res.ok) { skipped.push({ employeeId: e.id, employeeCode: e.employeeCode, name: `${e.firstName} ${e.lastName}`.trim(), reason: res.reason }); continue; }
         await this.payroll.persistSlip(res.slip, run.id);
+        slipped.add(e.id);
         generated++;
       } catch (err) {
         this.logger.warn(`slip failed for ${e.employeeCode}: ${errorMessage(err)}`);
         skipped.push({ employeeId: e.id, employeeCode: e.employeeCode, name: `${e.firstName} ${e.lastName}`.trim(), reason: errorMessage(err) });
       }
     }
+    // a regenerate must not keep slips of people who are now skipped or out of scope: they would be approved and paid
+    await this.prisma.salarySlip.deleteMany({ where: { payrollEntryId: run.id, employeeId: { notIn: [...slipped] } } });
     const keepIds = (await this.prisma.salarySlip.findMany({ where: { payrollEntryId: run.id }, select: { id: true } })).map((s) => s.id);
     const totals = await this.prisma.salarySlip.aggregate({
       where: { payrollEntryId: run.id }, _sum: { grossPay: true, totalDeductions: true, netPay: true, pfEmployerEpf: true, pfEmployerEps: true, pfEdli: true, pfAdmin: true, esiEmployer: true, lwfEmployer: true }, _count: true,
