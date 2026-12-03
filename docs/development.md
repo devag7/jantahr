@@ -16,6 +16,9 @@ Everything you need to run, test and deploy JantaHR from source. For an overview
 pnpm install
 cp .env.example .env                         # compose variables: set every value (git-ignored)
 docker compose up -d postgres                # Postgres on 127.0.0.1:5439 (Redis in the compose file is not used yet)
+# Postgres reads POSTGRES_PASSWORD only when it creates an empty volume: an existing postgres-data volume keeps its old
+# password (jantahr_dev_2025 before December 2026). Put that in .env, change it with ALTER USER jantahr PASSWORD '...',
+# or start fresh with docker compose down -v (deletes the local database).
 cp packages/backend/.env.example packages/backend/.env   # then set DATABASE_URL's password to POSTGRES_PASSWORD, JWT_SECRET / ENCRYPTION_KEY and SUPABASE_*
 # sign-in is Supabase Auth: point SUPABASE_* at a Supabase project, or run the local test double
 GOTRUE_JWT_SECRET=local-gotrue-jwt-secret-0123456789abcdef GOTRUE_SERVICE_KEY=service-local-key pnpm --filter jantahr-backend gotrue:stub &

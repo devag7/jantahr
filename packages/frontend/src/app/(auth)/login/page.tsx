@@ -18,6 +18,20 @@ import { useAuthStore } from '@/stores/auth/auth-store';
 
 const SHOW_DEMO = process.env.NEXT_PUBLIC_SHOW_DEMO_LOGINS === 'true';
 
+/**
+ * Where to go after signing in: a path on this site only. Resolving it the way the browser will catches '//host',
+ * '/\\host' and the tab or newline tricks ('/\t/host') that a pattern on the raw string lets through.
+ */
+function sameSitePath(raw: string | null): string | null {
+  if (!raw || !raw.startsWith('/') || typeof window === 'undefined') return null;
+  try {
+    const u = new URL(raw, window.location.origin);
+    return u.origin === window.location.origin ? u.pathname + u.search + u.hash : null;
+  } catch {
+    return null;
+  }
+}
+
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -29,9 +43,7 @@ function LoginForm() {
   const [password, setPassword] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
 
-  const nextParam = params.get('next');
-  // same-site paths only: '//host' and '/\\host' would leave the site
-  const next = nextParam && /^\/(?![/\\])/.test(nextParam) ? nextParam : null;
+  const next = sameSitePath(params.get('next'));
   React.useEffect(() => {
     if (status === 'authenticated' && user) router.replace(user.mustChangePassword ? ROUTES.CHANGE_PASSWORD : next ?? ROUTES.DASHBOARD);
   }, [status, user, router, next]);
