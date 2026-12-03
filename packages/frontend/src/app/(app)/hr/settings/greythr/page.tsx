@@ -125,7 +125,7 @@ export default function GreythrImportPage() {
             <div className="grid gap-4 md:grid-cols-3">
               {FILE_SLOTS.map((slot) => <FileSlot key={slot.kind} slot={slot} file={files[slot.kind]} onPick={(f) => void pick(slot.kind, f)} onClear={() => clear(slot.kind)} />)}
             </div>
-            <p className="text-fine text-muted-foreground">Files go only to this company's JantaHR workspace. Dates are read day-first (15-Mar-2021 or 15/03/2021). In Excel, keep account numbers, UAN and Aadhaar as Text so no digits are lost.</p>
+            <p className="text-fine text-muted-foreground">Files go only to this company&apos;s JantaHR workspace. Dates are read day-first (15-Mar-2021 or 15/03/2021). In Excel, keep account numbers, UAN and Aadhaar as Text so no digits are lost.</p>
             {checking && <p className="flex items-center gap-2 text-caption"><Spinner />Checking every row…</p>}
             {problem && <p role="alert" className="text-caption text-destructive">{problem}</p>}
           </CardContent>
