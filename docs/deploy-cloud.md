@@ -67,6 +67,9 @@ Razorpay ──► API /api/billing/webhooks/razorpay  (or Edge Function billing
    `select target, "checkedAt", ok, "statusCode", ms, error from "UptimeCheck" order by "checkedAt" desc limit 6;`.
    The probe runs inside Supabase, so an outage of Supabase itself leaves no rows: the status page shows those periods
    as "no data" and counts them against uptime. It writes about 580 rows a day and keeps 120 days.
+   **Enterprise dedicated deployments** (own Supabase project): the SLA promises the same checks against that
+   deployment. Run the same file in that customer's Supabase project with the two addresses changed to the
+   customer's own `/api/health` and `/` before their Enterprise subscription starts, and run the verify query.
 
 ## 2. Vercel project
 

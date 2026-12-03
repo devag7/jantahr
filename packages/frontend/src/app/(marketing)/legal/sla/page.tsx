@@ -14,7 +14,7 @@ const BANDS = SLA_CREDITS.map((s, i) => ({ range: SLA_CREDITS[i + 1] ? `Below ${
 
 const SECTIONS: [string, React.ReactNode][] = [
   ['Who it applies to', 'This agreement applies only to companies on the Enterprise plan and forms part of their terms of service, unless a signed order form says otherwise. The Free, Standard and Professional plans can follow the same live figures on the status page, but no uptime is promised on them.'],
-  ['What is covered', `The hosted JantaHR web app and API at ${HOST}. The Android app talks to the same API, so it is covered through it; app stores and your own devices and networks are not.`],
+  ['What is covered', `The hosted JantaHR web app and API at ${HOST}, or at your own address if your company runs on a dedicated deployment (its own Supabase project). The same checks then run against your deployment, and their results are what this agreement measures; they are shown on that deployment's status page and sent to you on request. The Android app talks to the same API, so it is covered through it; app stores and your own devices and networks are not.`],
   ['Our commitment', `At least ${SLA_TARGET}% monthly uptime in every calendar month, counted in India time. In a 30-day month that allows about 43 minutes of downtime.`],
   ['How uptime is measured', (
     <>

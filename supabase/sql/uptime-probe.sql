@@ -9,7 +9,8 @@
 -- Supabase itself (no Postgres, no pg_cron): those minutes have no row, and /status shows them as "no data", never as up.
 --
 -- Run once in the SQL editor AFTER the deploy that adds the "UptimeCheck" table (prisma migration 20261204140000_uptime_checks).
--- Re-running replaces the functions and the two schedules. Change the two addresses for another deployment.
+-- Re-running replaces the functions and the two schedules. Change the two addresses for another deployment: every
+-- Enterprise dedicated deployment (its own Supabase project) runs this file too, against its own addresses (see /legal/sla).
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
