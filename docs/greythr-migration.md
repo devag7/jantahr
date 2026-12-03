@@ -28,7 +28,8 @@ It writes no raw SQL and only ever touches the signed-in admin's own company.
      - greytHR hides government IDs and bank details by default. Ask them to export with these fields visible. The tool refuses masked values such as `XXXXXX1234`.
    - **Salary / CTC** (optional). One row per person with employee number and CTC (annual or monthly). An "Effective From" column is used when present. A salary history export is fine: the latest revision per person is used.
    - **Leave balances** (optional). Use the Leave Transaction report (use **Closing Balance**) or Leave Balance As On A Day, run for the cutover date. The file can have one row per leave type (`Leave Type` + `Closing Balance`), or one column per leave type (`PL`, `CL`, `SL` …).
-4. **Excel tips for the person exporting:**
+4. **Size.** Each file can be up to 1.2 MB, which is a few thousand people. For more, split the people into two files and import them one after the other: managers in the first file are found from the second.
+5. **Excel tips for the person exporting:**
    - Keep account numbers, UAN and Aadhaar columns as **Text**. Excel turns long numbers into `1.0E+11` and loses digits; the tool catches this and names the row.
    - Old binary `.xls` files are not read. Save them as `.xlsx` or `.csv`.
 
@@ -44,7 +45,7 @@ It writes no raw SQL and only ever touches the signed-in admin's own company.
 4. **Salary and sign-in.**
    - Pick the salary structure; each person's CTC is assigned on it from the effective date. Without a structure, the CTC is saved on the profile only.
    - A plain "CTC" column is read as yearly; switch it to monthly if needed. A value under ₹60,000 is flagged as probably monthly.
-   - **Email each new person a temporary password** is off by default. People can sign in with Google or an email link, and HR can send a password later from the person's profile (Reset password). Turn it on only when the customer wants invitations now.
+   - **Email each new person a temporary password** is off by default. People then sign in with Google or an email link; they are not asked to change a password nobody sent them. HR can send a password later from the person's profile (Reset password). Turn the option on only when the customer wants invitations now.
 5. **Check** shows the numbers (new people, updates, rows that need fixing, leavers skipped, salaries, leave balances) and every problem, row by row:
    - **Errors** stop that row from being imported:
      - bad PAN, IFSC, UAN, ESI, Aadhaar or account number;
@@ -69,8 +70,10 @@ Re-running is safe. It is also how you finish a migration that stopped part-way 
 - People are matched by **employee number**, then by **email**, within the company.
   - A match is updated from the file. Blank cells never clear existing data and passwords are never changed. Roles change only to give managers the Manager role. A sign-in email that differs in JantaHR is kept (the row shows a note).
   - If an employee number matches one person and the email another, that row is an error.
-- Salary assignments are keyed on person and effective date, so the same file gives the same single assignment.
-- Opening leave balances are set, not added. Running again with the same file changes nothing. Once someone has taken leave in JantaHR, their balance is left alone and the row says to adjust it by hand.
+- Salaries: when a person's latest assignment already has the same structure, CTC and regime, nothing is written. A re-run next month does not add a revision, and an approved payroll is never touched.
+- Opening leave balances are set, not added. Running again with the same file changes nothing.
+  - Once anything has happened to a balance since it was set (a monthly accrual, leave taken, an HR adjustment, a new leave year), it is left alone. The row says to adjust it by hand.
+  - So an old export can be re-run safely without undoing real activity.
 
 ## What it does not move
 
@@ -112,11 +115,17 @@ The audit trail records each preview and import call, but never the file content
   ```bash
   cd packages/backend && npx jest src/modules/migration
   ```
-- End to end, on a **local** API and the GoTrue stub only (the script refuses any other host):
+- End to end, on a **local** API and the GoTrue stub only (the script refuses any other host). CI runs it after the API e2e suite:
   ```bash
-  API=http://localhost:3013 SUPABASE_URL=http://localhost:9999 node test/greythr-migration-smoke.mjs
+  API=http://localhost:3002 pnpm test:migration
   ```
-  It signs up a throw-away company and imports the sample twice. It then checks people, managers, roles, salaries, leave balances, the role guard, tenancy, and that the second run changes nothing. Never run it against the real Supabase project.
+  It signs up a throw-away company and imports the sample twice, with an HR balance adjustment in between. It checks:
+  - people, managers, roles, salaries and leave balances;
+  - mapping and leave-type overrides;
+  - the role guard and tenancy;
+  - that the second run changes nothing and keeps the adjustment.
+
+  Never run it against the real Supabase project. Company sign-up is limited to 5 per hour per IP, so restart the local API if you run it many times.
 
 ## Column names: sources
 

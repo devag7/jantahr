@@ -69,6 +69,7 @@ jobs:
           node dist/main.js > api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:3002/health && break || sleep 2; done
           API=http://localhost:3002 pnpm test:e2e
+          API=http://localhost:3002 pnpm test:migration
       - if: failure()
         run: cat packages/backend/api.log || true
 
