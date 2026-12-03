@@ -8,7 +8,7 @@ import { Spinner } from '@/components/common/states';
 import { useMagicLink } from '@/hooks/auth/use-login';
 import { errorMessage } from '@/lib/api/client';
 import { isCloudWeb } from '@/lib/edition';
-import { authService } from '@/services/auth/auth.service';
+import { authService, signupIntent } from '@/services/auth/auth.service';
 
 /** Google's four-colour "G", which Google's sign-in branding rules require on the button. */
 const GoogleG = () => (
@@ -33,17 +33,26 @@ function useGoogleEnabled() {
   return google;
 }
 
-/** Google first: most people sign in with their Google Workspace account. Then a divider before email and password. */
-export function GoogleSignIn() {
+/**
+ * Google first: most people sign in with their Google Workspace account. Then a divider before email and password.
+ * On /signup (`signup`) the callback brings a new Google account back to name its company; anywhere else the flag is
+ * cleared, so a later plain sign-in never lands on the create-company form.
+ */
+export function GoogleSignIn({ signup, divider = 'or sign in with email' }: { signup?: boolean; divider?: string }) {
   const google = useGoogleEnabled();
   const [error, setError] = React.useState<string | null>(null);
   if (!google) return null;
-  const withGoogle = () => { setError(null); authService.signInWithGoogle().catch((e) => setError(errorMessage(e))); };
+  const withGoogle = () => {
+    setError(null);
+    if (signup) signupIntent.set(new URLSearchParams(window.location.search).get('plan'));
+    else signupIntent.clear();
+    authService.signInWithGoogle().catch((e) => { signupIntent.clear(); setError(errorMessage(e)); });
+  };
   return (
     <div className="mb-6">
       <Button type="button" variant="outline" size="lg" className="w-full" onClick={withGoogle}><GoogleG />Continue with Google</Button>
       {error && <p role="alert" className="mt-3 text-fine text-destructive">{error}</p>}
-      <div className="mt-6 flex items-center gap-3 text-fine text-muted-foreground"><span className="h-px flex-1 bg-border" />or sign in with email<span className="h-px flex-1 bg-border" /></div>
+      <div className="mt-6 flex items-center gap-3 text-fine text-muted-foreground"><span className="h-px flex-1 bg-border" />{divider}<span className="h-px flex-1 bg-border" /></div>
     </div>
   );
 }

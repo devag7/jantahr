@@ -28,6 +28,28 @@ const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),
 const sha256Hex = async (text: string) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), (b) => b.toString(16).padStart(2, '0')).join('');
 
+/**
+ * A Google sign-up crosses Google and /auth/callback, and the callback address cannot carry a query (see callbackUrl).
+ * This flag remembers that the person started on /signup, and which paid plan they came for, so a Google account with
+ * no JantaHR account returns to the sign-up page to name its company instead of to sign-in. It is an enum, never a
+ * stored URL, and it expires like the Google round trip itself.
+ */
+const SIGNUP_INTENT = 'jantahr:google-sign-up';
+export const SIGNUP_PLANS = ['STANDARD', 'PROFESSIONAL'] as const;
+export type SignupPlan = (typeof SIGNUP_PLANS)[number];
+export const signupIntent = {
+  set: (plan: string | null) => localStorage.setItem(SIGNUP_INTENT, JSON.stringify({ plan: SIGNUP_PLANS.includes(plan as SignupPlan) ? plan : null, at: Date.now() })),
+  clear: () => localStorage.removeItem(SIGNUP_INTENT),
+  /** Reads and clears the flag: null when there is none or it is stale, else the plan (or no plan) to return with. */
+  take: (): { plan: SignupPlan | null } | null => {
+    let v: { plan?: unknown; at?: unknown } | null = null;
+    try { v = JSON.parse(localStorage.getItem(SIGNUP_INTENT) ?? 'null'); } catch { /* treated as missing */ }
+    localStorage.removeItem(SIGNUP_INTENT);
+    if (!v || typeof v.at !== 'number' || Date.now() - v.at > GOOGLE_PENDING_MS) return null;
+    return { plan: SIGNUP_PLANS.includes(v.plan as SignupPlan) ? (v.plan as SignupPlan) : null };
+  },
+};
+
 /** Kinds of emailed link Supabase Auth sends (the `type` query parameter of our email templates). */
 export const EMAIL_LINK_TYPES = ['email', 'signup', 'magiclink', 'recovery', 'invite', 'email_change'] as const;
 export type EmailLinkType = (typeof EMAIL_LINK_TYPES)[number];
@@ -100,6 +122,15 @@ export const authService = {
     return (data.user?.user_metadata?.[SIGNUP_METADATA_KEY] as CompanyDetails | undefined) ?? null;
   },
   hasSession: async () => !!(await auth().getSession()).data.session,
+  /** The signed-in account's email and, from Google, a suggested first and last name (the person can edit both). */
+  signedInProfile: async () => {
+    const { data } = await auth().getUser();
+    const m = (data.user?.user_metadata ?? {}) as Record<string, unknown>;
+    const str = (k: string) => (typeof m[k] === 'string' ? (m[k] as string).trim() : '');
+    const full = str('full_name') || str('name');
+    const [first = '', ...rest] = full.split(/\s+/).filter(Boolean);
+    return { email: data.user?.email ?? '', firstName: str('given_name') || first, lastName: str('family_name') || rest.join(' ') };
+  },
 
   /** Step the session up to AAL2 with the user's authenticator app. */
   verifyTotp: async (code: string) => {
