@@ -1,7 +1,7 @@
 import { Prisma, TaxRegime } from '@prisma/client';
 
 /** One month's pay for one employee, as computed before it is stored as a salary slip. */
-export interface SlipLine { componentId: string; abbr: string; name: string; amount: number }
+export interface SlipLine { componentId: string; abbr: string; name: string; amount: number; /** full-month rate, for structure lines */ fullAmount?: number }
 
 /** The loan instalments and expense claims a slip pays, fixed when the slip is generated. */
 export interface SlipPostings { loans: { id: string; amount: number }[]; claimIds: string[] }
@@ -57,8 +57,8 @@ export interface SlipResult { ok: boolean; slip?: SlipComputation; reason?: stri
 
 /** Relations loaded with a salary slip for display (lines with component names, employee summary). */
 export const SLIP_INCLUDE = {
-  earnings: { include: { salaryComponent: { select: { name: true, abbr: true } } } },
-  deductions: { include: { salaryComponent: { select: { name: true, abbr: true } } } },
+  earnings: { include: { salaryComponent: { select: { name: true, abbr: true, componentType: true, sortOrder: true } } } },
+  deductions: { include: { salaryComponent: { select: { name: true, abbr: true, componentType: true, sortOrder: true } } } },
   employee: { select: { id: true, employeeCode: true, firstName: true, lastName: true, department: { select: { name: true } }, designation: { select: { name: true } } } },
 } satisfies Prisma.SalarySlipInclude;
 

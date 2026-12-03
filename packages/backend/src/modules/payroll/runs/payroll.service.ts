@@ -13,6 +13,7 @@ import { EvaluatedLine, PayProfileService } from './pay-profile.service';
 import { computeLop, DayRecord } from './payroll-calc';
 import { SLIP_INCLUDE, SlipComputation, SlipLine, SlipPostings, SlipResult, SlipWithLines } from './payroll.types';
 import { TdsService } from '../tax/tds.service';
+import { orderDeductions, orderEarnings } from './slip-order';
 import { effectiveDisabled } from '../../billing/modules';
 
 @Injectable()
@@ -73,7 +74,7 @@ export class PayrollService {
 
     // ---- earnings (per assignment segment) ---------------------------------
     const pfApplicable = company.pfEnabled && emp.pfApplicable;
-    const byComponent = new Map<string, EvaluatedLine & { earned: number }>();
+    const byComponent = new Map<string, EvaluatedLine & { earned: number; full: number }>();
     let fullMonthTaxableRecurring = 0;
     let fullMonthPfEmployee = 0;
     let fullHra = 0;
@@ -96,8 +97,9 @@ export class PayrollService {
       const lines = this.profile.evaluate(a.salaryStructure, num(a.base), num(a.variable), { totalDays, pfApplicable, pfCeiling });
       for (const l of lines.filter((x) => x.type === 'EARNING')) {
         const factor = (l.dependsOnPaymentDays ? segPay : segDays) / totalDays;
-        const cur = byComponent.get(l.componentId) || { ...l, earned: 0 };
+        const cur = byComponent.get(l.componentId) || { ...l, earned: 0, full: 0 };
         cur.earned += l.amount * factor;
+        cur.full = l.amount; // the latest structure's monthly rate (a mid-month revision shows the new rate)
         byComponent.set(l.componentId, cur);
       }
       if (i === assignments.length - 1) {
@@ -124,7 +126,7 @@ export class PayrollService {
     for (const l of byComponent.values()) {
       const amount = Math.round(l.earned);
       if (amount <= 0) continue;
-      earnings.push({ componentId: l.componentId, abbr: l.abbr, name: l.name, amount });
+      earnings.push({ componentId: l.componentId, abbr: l.abbr, name: l.name, amount, fullAmount: round2(l.full) });
       if (l.isTaxApplicable) taxableEarnings += amount;
       if (l.isTaxApplicable && l.exemptionCode) exemptNow[l.exemptionCode] = (exemptNow[l.exemptionCode] ?? 0) + amount;
       if (l.isPfApplicable) pfWagesActual += amount;
@@ -305,7 +307,7 @@ export class PayrollService {
         await tx.salarySlipDeduction.deleteMany({ where: { salarySlipId: existing.id } });
         slip = await tx.salarySlip.update({ where: { id: existing.id }, data });
       } else slip = await tx.salarySlip.create({ data: { ...data, employeeId: c.employeeId } });
-      await tx.salarySlipEarning.createMany({ data: c.earnings.map((l) => ({ salarySlipId: slip.id, salaryComponentId: l.componentId, amount: l.amount })) });
+      await tx.salarySlipEarning.createMany({ data: c.earnings.map((l) => ({ salarySlipId: slip.id, salaryComponentId: l.componentId, amount: l.amount, fullAmount: l.fullAmount ?? null })) });
       await tx.salarySlipDeduction.createMany({ data: c.deductions.map((l) => ({ salarySlipId: slip.id, salaryComponentId: l.componentId, amount: l.amount })) });
       return slip;
     });
@@ -322,8 +324,9 @@ export class PayrollService {
       grossPay: num(s.grossPay), totalDeductions: num(s.totalDeductions), netPay: num(s.netPay), roundedTotal: num(s.roundedTotal), taxRegime: s.taxRegime,
       pfEmployee: num(s.pfEmployee), esiEmployee: num(s.esiEmployee), professionalTax: num(s.professionalTax), tds: num(s.tds), loanDeduction: num(s.loanDeduction),
       employerContribution: num(s.pfEmployerEpf) + num(s.pfEmployerEps) + num(s.pfEdli) + num(s.pfAdmin) + num(s.esiEmployer) + num(s.lwfEmployer), remarks: s.remarks, paidAt: s.paidAt,
-      earnings: (s.earnings || []).map((e) => ({ name: e.salaryComponent.name, abbr: e.salaryComponent.abbr, amount: num(e.amount) })),
-      deductions: (s.deductions || []).map((e) => ({ name: e.salaryComponent.name, abbr: e.salaryComponent.abbr, amount: num(e.amount) })),
+      earnings: orderEarnings((s.earnings || []).map((e) => ({ ...e.salaryComponent, amount: num(e.amount), fullAmount: e.fullAmount === null || e.fullAmount === undefined ? null : num(e.fullAmount) })))
+        .map((e) => ({ name: e.name, abbr: e.abbr, amount: e.amount, fullAmount: e.fullAmount })),
+      deductions: orderDeductions((s.deductions || []).map((e) => ({ ...e.salaryComponent, amount: num(e.amount) }))).map((e) => ({ name: e.name, abbr: e.abbr, amount: e.amount })),
     };
   }
 
