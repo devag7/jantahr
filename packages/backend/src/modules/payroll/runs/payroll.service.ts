@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { TaxRegime } from '@prisma/client';
+import { Prisma, TaxRegime } from '@prisma/client';
 import { AuthUser } from '../../../common/types';
 import { diffDays, eachDay, isoDate, monthRange, todayIST, addDays } from '../../../common/utils/dates';
 import { num, round2 } from '../../../common/utils/money';
@@ -11,7 +11,7 @@ import { codeWages, labourCodesApply } from '../engine/labour-code';
 import { calcESI, calcHalfYearlyPT, calcLWF, calcPF, calcPT, esiContributionPeriodStart, ptHalfYear } from '../engine/statutory';
 import { EvaluatedLine, PayProfileService } from './pay-profile.service';
 import { computeLop, DayRecord } from './payroll-calc';
-import { SLIP_INCLUDE, SlipComputation, SlipLine, SlipResult, SlipWithLines } from './payroll.types';
+import { SLIP_INCLUDE, SlipComputation, SlipLine, SlipPostings, SlipResult, SlipWithLines } from './payroll.types';
 import { TdsService } from '../tax/tds.service';
 
 @Injectable()
@@ -162,11 +162,15 @@ export class PayrollService {
         if (s.salaryComponent.isPtApplicable) ptWages += amount;
       } else addlDeductions.push(line);
     }
+    const claimIds: string[] = [];
     const reimb = await this.prisma.salaryComponent.findFirst({ where: { companyId, abbr: 'REIMB' } });
     if (reimb) {
-      const claims = await this.prisma.expenseClaim.aggregate({ where: { employeeId, companyId, status: 'APPROVED' }, _sum: { totalApproved: true } });
-      const amount = Math.round(num(claims._sum.totalApproved));
-      if (amount > 0) earnings.push({ componentId: reimb.id, abbr: 'REIMB', name: reimb.name, amount });
+      const claims = await this.prisma.expenseClaim.findMany({ where: { employeeId, companyId, status: 'APPROVED' }, select: { id: true, totalApproved: true } });
+      const amount = Math.round(claims.reduce((t, c) => t + num(c.totalApproved), 0));
+      if (amount > 0) {
+        earnings.push({ componentId: reimb.id, abbr: 'REIMB', name: reimb.name, amount });
+        claimIds.push(...claims.map((c) => c.id));
+      }
     }
 
     const grossPay = earnings.reduce((s, l) => s + l.amount, 0);
@@ -216,7 +220,13 @@ export class PayrollService {
     // ---- loans ------------------------------------------------------------
     const loans = await this.prisma.employeeLoan.findMany({ where: { employeeId, status: 'ACTIVE', startDate: { lte: end } } });
     let loanDeduction = 0;
-    for (const l of loans) loanDeduction += Math.min(num(l.emi), num(l.outstanding));
+    const loanPostings: SlipPostings['loans'] = [];
+    for (const l of loans) {
+      const amount = round2(Math.min(num(l.emi), num(l.outstanding)));
+      if (amount <= 0) continue;
+      loanDeduction += amount;
+      loanPostings.push({ id: l.id, amount });
+    }
     loanDeduction = Math.round(loanDeduction);
 
     // ---- TDS --------------------------------------------------------------
@@ -243,9 +253,10 @@ export class PayrollService {
     push('PT', pt);
     push('LWF', lwf.employee);
     push('TDS', tds);
+    let loanRecovered = false;
     if (loanDeduction > 0) {
       const id = (await this.prisma.salaryComponent.findFirst({ where: { companyId, abbr: 'LOAN' } }))?.id;
-      if (id) deductions.push({ componentId: id, abbr: 'LOAN', name: 'Loan / Advance Recovery', amount: loanDeduction });
+      if (id) { deductions.push({ componentId: id, abbr: 'LOAN', name: 'Loan / Advance Recovery', amount: loanDeduction }); loanRecovered = true; }
     }
     deductions.push(...addlDeductions);
 
@@ -263,6 +274,8 @@ export class PayrollService {
         pfWages: pf.pfWages, pfEmployee: pf.employeeEpf, pfEmployerEpf: pf.employerEpf, pfEmployerEps: pf.employerEps, pfEdli: pf.edli, pfAdmin: pf.adminCharges,
         esiEmployee: esi.employee, esiEmployer: esi.employer, professionalTax: pt, lwfEmployee: lwf.employee, lwfEmployer: lwf.employer, tds, loanDeduction,
         gratuityProvision: Math.round((cw ? cw.wages : basicEarned) * 0.0481), warnings, taxProjection: tdsCalc.projection,
+        // only what the slip actually pays or recovers is settled on approval
+        postings: { loans: loanRecovered ? loanPostings : [], claimIds },
       },
     };
   }
@@ -280,7 +293,7 @@ export class PayrollService {
       grossPay: c.grossPay, totalEarnings: c.grossPay, totalDeductions: c.totalDeductions, netPay: c.netPay, roundedTotal: Math.round(c.netPay), taxableEarnings: c.taxableEarnings,
       taxRegime: c.taxRegime, pfWages: c.pfWages, pfEmployee: c.pfEmployee, pfEmployerEpf: c.pfEmployerEpf, pfEmployerEps: c.pfEmployerEps, pfEdli: c.pfEdli, pfAdmin: c.pfAdmin,
       esiEmployee: c.esiEmployee, esiEmployer: c.esiEmployer, professionalTax: c.professionalTax, lwfEmployee: c.lwfEmployee, lwfEmployer: c.lwfEmployer, tds: c.tds,
-      loanDeduction: c.loanDeduction, gratuityProvision: c.gratuityProvision, status: 'GENERATED' as const, remarks: c.warnings.join(' | ') || null, postingDate: new Date(),
+      loanDeduction: c.loanDeduction, gratuityProvision: c.gratuityProvision, postings: c.postings as unknown as Prisma.InputJsonValue, status: 'GENERATED' as const, remarks: c.warnings.join(' | ') || null, postingDate: new Date(),
     };
     return this.prisma.$transaction(async (tx) => {
       let slip;

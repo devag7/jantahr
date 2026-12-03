@@ -308,6 +308,8 @@ ok('cannot mark paid before approve', (await call('POST', `/payroll/runs/${curId
 ok('approve current month', (await call('POST', `/payroll/runs/${curId}/approve`, pay)).data?.status === 'APPROVED');
 ok('leave apply blocked after payroll approval', (await call('POST', '/leave/applications', emp, { leaveTypeId: clType.id, fromDate: day(cur, 28), toDate: day(cur, 28) })).status === 400);
 ok('reopen current month', (await call('POST', `/payroll/runs/${curId}/reopen`, pay)).data?.status === 'GENERATED');
+const loanAfterReopen = (await call('GET', '/payroll/loans', pay)).data?.[0];
+ok('reopen leaves a loan recovered in earlier months closed', loanAfterReopen?.status === 'CLOSED' && loanAfterReopen.paidInstallments === 6 && Number(loanAfterReopen.outstanding) === 0, loanAfterReopen);
 ok('delete current-month run', (await call('DELETE', `/payroll/runs/${curId}`, pay)).data?.ok === true);
 
 // ---- lifecycle / performance / expenses / helpdesk / recruitment ----

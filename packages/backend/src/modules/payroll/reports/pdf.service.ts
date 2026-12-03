@@ -4,7 +4,7 @@ import { amountInWords } from '../../../common/utils/money';
 import { addressLine, amountBox, createDoc, detailGrid, footer, header, longDate, masked, money, MONTHS, note, sectionLabel, table } from '../../../common/pdf/layout';
 
 export interface PayslipData {
-  company: { name: string; legalName?: string | null; address?: string | null; city?: string | null; state?: string | null; pincode?: string | null; pan?: string | null };
+  company: { name: string; legalName?: string | null; address?: string | null; city?: string | null; state?: string | null; pincode?: string | null; pan?: string | null; logo?: Buffer | null };
   employee: { code: string; name: string; department?: string | null; designation?: string | null; doj: string; pan?: string | null; uan?: string | null; bank?: string | null; account?: string | null; location?: string | null };
   month: number;
   year: number;
@@ -31,6 +31,7 @@ export class PdfService {
     let y = header(doc, {
       name: d.company.legalName || d.company.name,
       address: addressLine([d.company.address, d.company.city, d.company.state, d.company.pincode]),
+      logo: d.company.logo,
       title: 'Payslip',
       subtitle: `For the month of ${period}`,
     });
@@ -79,7 +80,7 @@ export class PdfService {
   }
 
   async form16Summary(d: {
-    company: { name: string; tan?: string | null; pan?: string | null; address?: string | null };
+    company: { name: string; tan?: string | null; pan?: string | null; address?: string | null; logo?: Buffer | null };
     employee: { code: string; name: string; pan?: string | null };
     fy: string;
     regime: string;
@@ -98,6 +99,7 @@ export class PdfService {
     let y = header(doc, {
       name: d.company.name,
       address: d.company.address ?? undefined,
+      logo: d.company.logo,
       title: 'Annual tax statement',
       subtitle: `${law.yearLabel} ${d.fy}`,
       meta: [`${law.certificate} salary summary`],

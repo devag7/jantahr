@@ -69,6 +69,8 @@ export interface HeaderInfo {
   address?: string;
   /** Extra identity lines under the address (e.g. "GSTIN 27AAAAA0000A1Z5"). */
   lines?: string[];
+  /** The company's logo (PNG or JPEG), drawn left of the name. A missing or unreadable image is skipped, never fatal. */
+  logo?: Buffer | null;
   title: string;
   subtitle?: string;
   /** Small lines under the subtitle on the right (e.g. invoice number and date). */
@@ -81,13 +83,24 @@ export function header(doc: Doc, h: HeaderInfo): number {
   const W = contentWidth(doc);
   const top = doc.page.margins.top;
   const rightW = h.title ? 190 : 0;
-  const leftW = W - rightW - 16;
+  let tx = x;
+  let logoBottom = top;
+  if (h.logo?.length) {
+    try {
+      // fit inside a 96 x 44 box, so wide wordmarks and square marks both read at a sensible size
+      doc.image(h.logo, x, top, { fit: [96, 44] });
+      tx = x + 108;
+      logoBottom = top + 44;
+    } catch { /* not an image pdfkit can draw: leave it out */ }
+  }
+  const leftW = W - rightW - 16 - (tx - x);
 
-  doc.font('Helvetica-Bold').fontSize(14).fillColor(INK).text(h.name, x, top, { width: leftW });
+  doc.font('Helvetica-Bold').fontSize(14).fillColor(INK).text(h.name, tx, top, { width: leftW });
   let ly = doc.y + 3;
   doc.font('Helvetica').fontSize(8.5).fillColor(MUTED);
-  if (h.address) { doc.text(h.address, x, ly, { width: leftW, lineGap: 1 }); ly = doc.y + 1; }
-  for (const l of h.lines ?? []) { doc.text(l, x, ly, { width: leftW }); ly = doc.y + 1; }
+  if (h.address) { doc.text(h.address, tx, ly, { width: leftW, lineGap: 1 }); ly = doc.y + 1; }
+  for (const l of h.lines ?? []) { doc.text(l, tx, ly, { width: leftW }); ly = doc.y + 1; }
+  ly = Math.max(ly, logoBottom);
 
   let ry = top;
   if (h.title) { doc.font('Helvetica-Bold').fontSize(12).fillColor(INK).text(h.title, x + W - rightW, top + 1, { width: rightW, align: 'right' }); ry = doc.y + 3; }

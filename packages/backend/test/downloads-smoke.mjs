@@ -51,6 +51,27 @@ if (mine.data?.length) {
   await pdfFile('payslip (payroll admin)', `/payroll/payslips/${mine.data[0].id}/pdf`, pay);
   ok('auditor cannot read someone else\'s payslip (salary privacy)', (await fetchFile(`/payroll/payslips/${mine.data[0].id}/pdf`, aud)).status === 403);
 }
+
+// ---- company logo: printed on payslips once uploaded; a bad file is refused; removing it restores the plain header ----
+{
+  const { deflateSync } = await import('node:zlib');
+  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (b) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const b = Buffer.concat([Buffer.from(t), d]); const s = Buffer.alloc(4); s.writeUInt32BE(crc(b)); return Buffer.concat([l, b, s]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(2, 0); ihdr.writeUInt32BE(2, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.alloc(14))), chunk('IEND', Buffer.alloc(0))]);
+  ok('logo upload refuses a non-image', (await call('PUT', '/company/logo', A, { dataUrl: `data:image/png;base64,${Buffer.from('not a png').toString('base64')}` })).status === 400);
+  ok('employee cannot change the company logo', (await call('PUT', '/company/logo', emp, { dataUrl: `data:image/png;base64,${png.toString('base64')}` })).status === 403);
+  const up = await call('PUT', '/company/logo', A, { dataUrl: `data:image/png;base64,${png.toString('base64')}` });
+  ok('admin uploads a PNG logo', up.status === 200 && !!up.data?.logo, up);
+  const shown = await fetchFile('/company/logo', emp);
+  ok('signed-in staff can view the logo', shown.status === 200 && shown.buf.subarray(1, 4).toString() === 'PNG', { status: shown.status });
+  if (mine.data?.length) {
+    const f = await pdfFile('payslip with logo', `/payroll/payslips/${mine.data[0].id}/pdf`, emp);
+    ok('payslip carries the logo image', f.buf.toString('latin1').includes('/Subtype /Image'));
+  }
+  ok('admin removes the logo', (await call('DELETE', '/company/logo', A)).status === 200 && (await fetchFile('/company/logo', emp)).status === 404);
+}
 const empMe = { employeeId: (await call('GET', '/auth/me', emp)).data?.employee?.id };
 await pdfFile('tax statement (employee)', `/payroll/tax/form16?fy=${fy}`, emp);
 ok('employee cannot fetch another person\'s tax statement', (await fetchFile(`/payroll/tax/form16?fy=${fy}&employeeId=not-mine`, emp)).status === 400);

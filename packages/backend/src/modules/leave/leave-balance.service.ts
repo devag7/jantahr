@@ -66,6 +66,7 @@ export class LeaveBalanceService {
       if (target) await tx.leaveAllocation.update({ where: { id: target.id }, data: { usedLeaves: { increment: remaining } } });
     }
     await tx.leaveLedgerEntry.create({ data: { employeeId, leaveTypeId, transactionType: 'LEAVE', leaves: -days, fromDate: onDate } });
+    await this.resyncCarryForward(tx, employeeId, leaveTypeId, onDate);
   }
 
   async refund(tx: Prisma.TransactionClient, employeeId: string, leaveTypeId: string, days: number, onDate: Date) {
@@ -78,5 +79,27 @@ export class LeaveBalanceService {
       if (remaining <= 0) break;
     }
     await tx.leaveLedgerEntry.create({ data: { employeeId, leaveTypeId, transactionType: 'LEAVE_CANCELLED', leaves: days, fromDate: onDate } });
+    await this.resyncCarryForward(tx, employeeId, leaveTypeId, onDate);
+  }
+
+  /**
+   * Usage in a leave year changes what carries into the next one. Next year's allocation is created on 1 January, so a December
+   * leave approved, cancelled or encashed after that would leave the carried days wrong: recompute them from scratch here, in the
+   * same transaction, and record the difference in the ledger. Days already taken next year are kept even if the balance goes negative.
+   */
+  async resyncCarryForward(tx: Prisma.TransactionClient, employeeId: string, leaveTypeId: string, onDate: Date) {
+    const year = onDate.getUTCFullYear();
+    const lt = await tx.leaveType.findUnique({ where: { id: leaveTypeId } });
+    if (!lt?.isCarryForward) return;
+    const next = await tx.leaveAllocation.findFirst({ where: { employeeId, leaveTypeId, fromDate: new Date(Date.UTC(year + 1, 0, 1)) } });
+    if (!next) return;
+    const cur = await tx.leaveAllocation.findFirst({ where: { employeeId, leaveTypeId, fromDate: new Date(Date.UTC(year, 0, 1)) } });
+    const balance = cur ? num(cur.totalLeavesAllocated) - num(cur.usedLeaves) : 0;
+    const cap = lt.maxCarryForwardDays === null ? Infinity : num(lt.maxCarryForwardDays);
+    const carry = round2(Math.max(0, Math.min(balance, cap)));
+    const delta = round2(carry - num(next.carryForwardedLeaves));
+    if (delta === 0) return;
+    await tx.leaveAllocation.update({ where: { id: next.id }, data: { carryForwardedLeaves: carry, totalLeavesAllocated: round2(num(next.totalLeavesAllocated) + delta) } });
+    await tx.leaveLedgerEntry.create({ data: { employeeId, leaveTypeId, transactionType: 'CARRY_FORWARD', leaves: delta, fromDate: next.fromDate, toDate: next.toDate, isCarryForward: true } });
   }
 }

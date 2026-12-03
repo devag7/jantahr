@@ -5,7 +5,7 @@
  * then e.g. `pdftoppm -r 80 -png /tmp/pdf-samples/payslip.pdf /tmp/pdf-samples/payslip` (poppler) to look at them.
  * Fixture data only: no database, no network.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BillingInvoice } from '@prisma/client';
 import { PayslipData, PdfService } from '../src/modules/payroll/reports/pdf.service';
@@ -64,6 +64,13 @@ async function main() {
   const letterEmp = { name: 'Neha Kulkarni', code: 'EMP011', designation: 'Product Designer', department: 'Design', dateOfJoining: new Date('2022-04-11'), lastWorkingDate: new Date('2026-12-31') };
   jobs.push(['relieving-letter', letterPdf({ kind: 'relieving', company, employee: letterEmp, issuedOn: new Date('2026-12-31') })]);
   jobs.push(['experience-certificate', letterPdf({ kind: 'experience', company, employee: letterEmp, issuedOn: new Date('2026-12-31') })]);
+  // with a company logo: pass a PNG or JPEG path as the second argument
+  const logoPath = process.argv[3];
+  if (logoPath) {
+    const logo = readFileSync(logoPath);
+    jobs.push(['payslip-with-logo', pdf.payslip({ ...base, company: { ...company, logo } })]);
+    jobs.push(['relieving-letter-with-logo', letterPdf({ kind: 'relieving', company: { ...company, logo }, employee: letterEmp, issuedOn: new Date('2026-12-31') })]);
+  }
 
   for (const [name, p] of jobs) {
     const buf = await p;

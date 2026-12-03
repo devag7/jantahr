@@ -3,6 +3,18 @@ import { Prisma, TaxRegime } from '@prisma/client';
 /** One month's pay for one employee, as computed before it is stored as a salary slip. */
 export interface SlipLine { componentId: string; abbr: string; name: string; amount: number }
 
+/** The loan instalments and expense claims a slip pays, fixed when the slip is generated. */
+export interface SlipPostings { loans: { id: string; amount: number }[]; claimIds: string[] }
+
+/** What approving the slip changed, kept so that reopening the run undoes exactly that. */
+export interface AppliedPostings {
+  loans: { id: string; amount: number; prevOutstanding: number; prevPaidInstallments: number; prevStatus: 'ACTIVE' | 'CLOSED' | 'CANCELLED' }[];
+  claimIds: string[];
+}
+
+/** The JSON stored in `SalarySlip.postings`. */
+export interface StoredPostings extends SlipPostings { applied?: AppliedPostings }
+
 export interface SlipComputation {
   employeeId: string;
   companyId: string;
@@ -36,6 +48,7 @@ export interface SlipComputation {
   tds: number;
   loanDeduction: number;
   gratuityProvision: number;
+  postings: SlipPostings;
   warnings: string[];
   taxProjection?: Record<string, number>;
 }
