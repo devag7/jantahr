@@ -10,7 +10,7 @@ import { calcGratuity } from '../payroll/engine/statutory';
 import { PayProfileService } from '../payroll/runs/pay-profile.service';
 import { PayrollService } from '../payroll/runs/payroll.service';
 import { ClearanceUpdateDto, FnfDto, InitiateSeparationDto, ResignDto, SeparationDecisionDto } from './lifecycle.dto';
-import PDFDocument = require('pdfkit');
+import { letterPdf } from './letter-pdf';
 import { AccountDirectory } from '../identity/account-directory.service';
 import { IdentityService } from '../identity/identity.service';
 
@@ -57,6 +57,7 @@ export class SeparationService {
     if (!emp) throw new NotFoundException('Employee not found');
     if (emp.status === 'LEFT') throw new BadRequestException('Employee has already left');
     if (await this.prisma.employeeSeparation.findUnique({ where: { employeeId: emp.id } })) throw new BadRequestException('A separation already exists for this employee');
+    if (toDateOnly(dto.lastWorkingDate).getTime() < toDateOnly(emp.dateOfJoining).getTime()) throw new BadRequestException('The last working day cannot be before the date of joining');
     const sep = await this.prisma.employeeSeparation.create({
       data: {
         employeeId: emp.id, companyId: user.companyId, separationType: dto.separationType, resignationDate: todayIST(), lastWorkingDate: toDateOnly(dto.lastWorkingDate),
@@ -210,25 +211,15 @@ export class SeparationService {
     if (!PAYROLL_ROLES.includes(user.role) && !ADMIN_ROLES.includes(user.role)) throw new BadRequestException('Only HR can issue letters');
     if (s.fnfSettlement?.status !== 'APPROVED') throw new BadRequestException('Letters can be issued only after the F&F settlement is approved');
     const company = await this.prisma.company.findUniqueOrThrow({ where: { id: user.companyId } });
-    const name = `${s.employee.firstName} ${s.employee.lastName}`.trim();
-    const doc = new PDFDocument({ size: 'A4', margin: 64 });
-    const chunks: Buffer[] = [];
-    doc.on('data', (c) => chunks.push(c));
-    const end = new Promise<Buffer>((res) => doc.on('end', () => res(Buffer.concat(chunks))));
-    doc.font('Helvetica-Bold').fontSize(16).fillColor('#1e3a8a').text(company.legalName || company.name);
-    doc.font('Helvetica').fontSize(9).fillColor('#64748b').text([company.address, company.city, company.state, company.pincode].filter(Boolean).join(', '));
-    doc.moveDown(2).fillColor('#0f172a').fontSize(10).text(`Date: ${isoDate(todayIST())}`);
-    doc.moveDown().font('Helvetica-Bold').fontSize(13).text(kind === 'relieving' ? 'RELIEVING LETTER' : 'EXPERIENCE CERTIFICATE', { align: 'center' });
-    doc.moveDown(1.5).font('Helvetica').fontSize(11);
-    const designation = s.employee.designation?.name || 'Employee';
-    if (kind === 'relieving') {
-      doc.text(`To whom it may concern,\n\nThis is to certify that ${name} (Employee ID ${s.employee.employeeCode}), working as ${designation}, has been relieved from the services of ${company.name} with effect from the close of business hours on ${isoDate(s.lastWorkingDate!)}.\n\nAll dues have been settled and there are no outstanding obligations from either side as of the date of this letter. We thank ${name} for the contributions made and wish success in future endeavours.`, { align: 'justify', lineGap: 4 });
-    } else {
-      doc.text(`To whom it may concern,\n\nThis is to certify that ${name} (Employee ID ${s.employee.employeeCode}) was employed with ${company.name} as ${designation}${s.employee.department ? ` in the ${s.employee.department.name} department` : ''} from ${isoDate(s.employee.dateOfJoining)} to ${isoDate(s.lastWorkingDate!)}.\n\nDuring this tenure, ${name}'s conduct was found to be satisfactory. We wish them all the best.`, { align: 'justify', lineGap: 4 });
-    }
-    doc.moveDown(4).font('Helvetica-Bold').text('Authorised Signatory').font('Helvetica').text(company.name);
-    doc.end();
-    const buffer = await end;
+    const buffer = await letterPdf({
+      kind,
+      company: { name: company.name, legalName: company.legalName, address: company.address, city: company.city, state: company.state, pincode: company.pincode },
+      employee: {
+        name: `${s.employee.firstName} ${s.employee.lastName}`.trim(), code: s.employee.employeeCode, designation: s.employee.designation?.name,
+        department: s.employee.department?.name, dateOfJoining: s.employee.dateOfJoining, lastWorkingDate: s.lastWorkingDate!,
+      },
+      issuedOn: todayIST(),
+    });
     await this.prisma.employeeSeparation.update({ where: { id: separationId }, data: kind === 'relieving' ? { relievingLetterIssued: true } : { experienceLetterIssued: true } });
     return { buffer, filename: `${kind === 'relieving' ? 'Relieving' : 'Experience'}_${s.employee.employeeCode}.pdf` };
   }

@@ -13,4 +13,11 @@ if (process.env.SKIP_MIGRATIONS === 'true') {
   console.log('SKIP_MIGRATIONS=true, not migrating');
   process.exit(0);
 }
+// Vercel builds every branch: only the production build may change the database schema, so a preview deployment that
+// shares the production database URL cannot apply an unmerged branch's migration to live data.
+// (Set MIGRATE_ON_PREVIEW=true when previews use a database of their own and should migrate it.)
+if (process.env.VERCEL && process.env.VERCEL_ENV !== 'production' && process.env.MIGRATE_ON_PREVIEW !== 'true') {
+  console.log(`Vercel ${process.env.VERCEL_ENV || 'non-production'} build: not migrating (production builds migrate)`);
+  process.exit(0);
+}
 execSync('npx prisma migrate deploy', { stdio: 'inherit', env: { ...process.env, DATABASE_URL: url } });

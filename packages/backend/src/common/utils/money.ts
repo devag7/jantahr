@@ -49,6 +49,15 @@ export function amountInWords(amount: number): string {
   return parts.join(' ') + ' Rupees Only';
 }
 
+/** An amount in paise, in words with the paise spelt out: "Fifty Six Thousand ... Rupees and Seventy Two Paise Only". */
+export function paiseInWords(paise: number): string {
+  const total = Math.round(paise);
+  const rupees = Math.floor(total / 100);
+  const p = total % 100;
+  const words = amountInWords(rupees);
+  return p ? `${words.replace(/ Only$/, '')} and ${below1000(p)} Paise Only` : words;
+}
+
 export function inr(n: number): string {
   return new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 }

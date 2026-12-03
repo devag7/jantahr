@@ -53,6 +53,11 @@ describe('planErasure', () => {
   it('allows FULL anonymisation once retention has lapsed', () => {
     expect(planErasure({ status: 'LEFT', lastWorkingDate: at('2017-03-31'), now, retentionYears: 8 })).toMatchObject({ allowed: true, level: 'FULL' });
   });
+  it('counts the retention window from the last salary paid when that is later (a back-dated last working day)', () => {
+    const p = planErasure({ status: 'LEFT', lastWorkingDate: at('2017-03-31'), lastPaidOn: at('2026-08-31'), now, retentionYears: 8 });
+    expect(p).toMatchObject({ allowed: true, level: 'PARTIAL' });
+    expect(p.retainUntil?.toISOString().slice(0, 10)).toBe('2034-08-31');
+  });
   it('is PARTIAL when the last working date is unknown', () => {
     expect(planErasure({ status: 'LEFT', lastWorkingDate: null, now, retentionYears: 8 })).toMatchObject({ allowed: true, level: 'PARTIAL' });
   });
