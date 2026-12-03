@@ -81,6 +81,9 @@ and sees compensation · `MANAGER` sees and approves their reporting tree · `EM
 pnpm --filter jantahr-backend test:unit       # unit tests: formula parser, PF/ESI/PT/LWF, tax, HRA, gratuity, LOP, leave days, attendance, crypto, billing/GST, Supabase JWT + auth guard, direct uploads
 pnpm --filter jantahr-backend build && PORT=3002 node packages/backend/dist/main.js &
 API=http://localhost:3002 pnpm --filter jantahr-backend test:e2e   # assertions across every module + Supabase sign-in, 2FA, HR resets + RBAC + tenant isolation (needs a freshly seeded DB and the same Supabase Auth as the API)
+API=http://localhost:3002 pnpm --filter jantahr-backend test:downloads   # every file the app hands out (payslip, tax statement, letters, ECR/ESI/PT/bank/register/24Q/bonus, MIS, documents, receipts, DPDP exports): status, type, PDF/CSV bytes
+pnpm --filter jantahr-backend pdf:samples /tmp/pdf-samples   # renders every PDF from fixture data incl. edge cases (long names, 30+ components, crore amounts); look with `pdftoppm -png` (brew install poppler)
+WEB=http://localhost:3000 API=http://localhost:3002 node packages/frontend/scripts/role-walk.mjs   # signs in as each demo role, opens every screen, reports console/API errors, clicks the payslip and tax statement downloads
 
 # cloud edition: start the API with EDITION=cloud BILLING_PROVIDER=mock CRON_SECRET=<32+ chars> RAZORPAY_WEBHOOK_SECRET=<secret>
 API=http://localhost:3002 CRON_SECRET=… RAZORPAY_WEBHOOK_SECRET=… pnpm --filter jantahr-backend test:billing   # plans, checkout, GST invoice, seat limits, webhooks, read-only fallback
