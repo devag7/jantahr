@@ -48,6 +48,18 @@ export class TravelRequestDto {
 
 const INCLUDE = { items: true, employee: { select: { id: true, employeeCode: true, firstName: true, lastName: true } } };
 
+export interface ReceiptOwner { employeeId: string; companyId: string; userId: string }
+
+/**
+ * A receipt must be a file the claimant uploaded through uploadReceipt. Where it lands depends on the upload mode:
+ * proxy uploads (self-hosted, local) are stored under receipts/<employeeId>/, while direct uploads (the default on
+ * Vercel) keep the key their upload ticket was signed for, uploads/c/<companyId>/u/<userId>/ (see uploadScope).
+ */
+export function ownReceipt(key: string, owner: ReceiptOwner) {
+  if (key.includes('..')) return false;
+  return key.startsWith(`receipts/${owner.employeeId}/`) || key.startsWith(`uploads/${uploadScope(owner)}/`);
+}
+
 @Injectable()
 export class ExpensesService {
   constructor(private prisma: PrismaService, private access: AccessService, private notifications: NotificationsService, private storage: StorageService) {}
@@ -56,14 +68,9 @@ export class ExpensesService {
     return round2(items.reduce((s, i) => s + i.amount, 0));
   }
 
-  /** Receipts must be files this employee uploaded through uploadReceipt (keys under receipts/<employeeId>/). */
-  private static ownReceipt(key: string, employeeId: string) {
-    return key.startsWith(`receipts/${employeeId}/`) && !key.includes('..');
-  }
-
-  private validateItems(items: ExpenseItemDto[], employeeId: string) {
+  private validateItems(items: ExpenseItemDto[], owner: ReceiptOwner) {
     for (const i of items) {
-      if (i.receiptUrl && !ExpensesService.ownReceipt(i.receiptUrl, employeeId)) throw new BadRequestException('Attach a receipt uploaded from this claim');
+      if (i.receiptUrl && !ownReceipt(i.receiptUrl, owner)) throw new BadRequestException('Attach a receipt uploaded from this claim');
       if (toDateOnly(i.expenseDate) > todayIST()) throw new BadRequestException('Expense date cannot be in the future');
       if (!EXPENSE_CATEGORIES.includes(i.category)) throw new BadRequestException(`Unknown category "${i.category}"`);
     }
@@ -71,7 +78,7 @@ export class ExpensesService {
 
   async create(user: AuthUser, dto: ExpenseClaimDto) {
     const empId = this.access.requireEmployee(user);
-    this.validateItems(dto.items, empId);
+    this.validateItems(dto.items, { employeeId: empId, companyId: user.companyId, userId: user.userId });
     const claim = await this.prisma.expenseClaim.create({
       data: {
         companyId: user.companyId, employeeId: empId, title: dto.title, totalClaimed: this.total(dto.items), status: dto.submit ? 'SUBMITTED' : 'DRAFT', submittedAt: dto.submit ? new Date() : null,
@@ -100,7 +107,8 @@ export class ExpensesService {
     const c = await this.own(user, id);
     if (c.employeeId !== user.employeeId) throw new ForbiddenException();
     if (c.status !== 'DRAFT' && c.status !== 'REJECTED') throw new BadRequestException('Only draft or rejected claims can be edited');
-    if (dto.items) this.validateItems(dto.items, c.employeeId);
+    // only the claimant edits (checked above), so the claimant is the signed-in user
+    if (dto.items) this.validateItems(dto.items, { employeeId: c.employeeId, companyId: user.companyId, userId: user.userId });
     await this.prisma.$transaction(async (tx) => {
       if (dto.items) {
         await tx.expenseClaimItem.deleteMany({ where: { claimId: id } });
@@ -141,8 +149,11 @@ export class ExpensesService {
   async downloadReceipt(user: AuthUser, key: string) {
     // an absent key would drop the filter below and match any receipt in the company
     if (!key) throw new BadRequestException('key is required');
-    const claim = await this.prisma.expenseClaimItem.findFirst({ where: { receiptUrl: key, claim: { companyId: user.companyId } }, include: { claim: true } });
-    if (!claim || !ExpensesService.ownReceipt(key, claim.claim.employeeId)) throw new NotFoundException('Receipt not found');
+    const claim = await this.prisma.expenseClaimItem.findFirst({
+      where: { receiptUrl: key, claim: { companyId: user.companyId } },
+      include: { claim: { include: { employee: { select: { userId: true } } } } },
+    });
+    if (!claim || !ownReceipt(key, { employeeId: claim.claim.employeeId, companyId: claim.claim.companyId, userId: claim.claim.employee.userId })) throw new NotFoundException('Receipt not found');
     if (claim.claim.employeeId !== user.employeeId && !(await this.access.canApproveFor(user, claim.claim.employeeId)) && !['PAYROLL_ADMIN', 'SUPER_ADMIN', 'HR_ADMIN'].includes(user.role)) throw new ForbiddenException();
     return key;
   }
