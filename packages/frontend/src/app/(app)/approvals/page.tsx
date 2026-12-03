@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DecisionButtons } from '@/components/approvals/decision-buttons';
+import { ReceiptLinks } from '@/components/expenses/receipt-links';
 import { DataTable } from '@/components/common/data-table';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
@@ -85,7 +86,7 @@ export default function ApprovalsPage() {
         <TabsContent value="expenses" className="mt-4">
           <DataTable stackOnMobile rows={claims.data} loading={claims.isLoading} error={claims.error} rowKey={(c) => c.id} emptyTitle="No expense claims to approve" columns={[
             { key: 'e', header: 'Employee', cell: (c) => who(c.employee) },
-            { key: 't', header: 'Claim', cell: (c) => <div><p className="font-semibold">{c.title}</p><p className="text-fine text-muted-foreground">{c.items.map((i) => i.category).join(', ')}</p></div> },
+            { key: 't', header: 'Claim', cell: (c) => <div><p className="font-semibold">{c.title}</p><p className="text-fine text-muted-foreground">{c.items.map((i) => i.category).join(', ')}</p><ReceiptLinks items={c.items} /></div> },
             { key: 'a', header: 'Amount', cell: (c) => formatINR(c.totalClaimed), align: 'right' },
             { key: 'x', header: '', cell: (c) => <DecisionButtons subject={`${c.title}: ${formatINR(c.totalClaimed)}`} busy={decideClaim.isPending} onApprove={(cm) => decideClaim.mutate({ id: c.id, action: 'approve', comment: cm })} onReject={(cm) => decideClaim.mutate({ id: c.id, action: 'reject', comment: cm })} requireReason /> },
           ]} />

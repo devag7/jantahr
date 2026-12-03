@@ -10,6 +10,7 @@ import { ConfirmModal, Modal } from '@/components/common/modal';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { ExpenseClaimModal } from '@/components/expenses/expense-form';
+import { ReceiptLinks } from '@/components/expenses/receipt-links';
 import { useClaims, useCreateTravel, useDeleteClaim, useSubmitClaim, useTravel } from '@/hooks/expenses/use-expenses';
 import { formatDate, formatINR, todayISO } from '@/lib/format';
 import type { ExpenseClaim } from '@/types/expenses';
@@ -32,7 +33,7 @@ export default function MyExpensesPage() {
           <DataTable stackOnMobile rows={claims.data} loading={claims.isLoading} error={claims.error} rowKey={(r) => r.id} emptyTitle="No expense claims" emptyDescription="Create a claim with your receipts to get reimbursed."
             emptyAction={<Button onClick={() => setClaimOpen(true)}><Receipt className="mr-2 h-4 w-4" />New claim</Button>}
             columns={[
-              { key: 't', header: 'Title', cell: (r) => <div><p className="font-semibold">{r.title}</p><p className="text-fine text-muted-foreground">{r.items.length} item(s)</p></div> },
+              { key: 't', header: 'Title', cell: (r) => <div><p className="font-semibold">{r.title}</p><p className="text-fine text-muted-foreground">{r.items.length} item(s)</p><ReceiptLinks items={r.items} /></div> },
               { key: 'a', header: 'Claimed', cell: (r) => formatINR(r.totalClaimed), align: 'right' },
               { key: 'p', header: 'Approved', cell: (r) => (r.status === 'APPROVED' || r.status === 'REIMBURSED' ? formatINR(r.totalApproved) : '-'), align: 'right' },
               { key: 'd', header: 'Created', cell: (r) => formatDate(r.createdAt), hideOnMobile: true },
