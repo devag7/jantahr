@@ -8,6 +8,7 @@ export const ENDPOINTS = {
   org: {
     departments: '/departments', department: (id: string) => `/departments/${id}`, designations: '/designations', designation: (id: string) => `/designations/${id}`,
   },
+  migration: { greythrPreview: '/migration/greythr/preview', greythrImport: '/migration/greythr/import' },
   employees: {
     list: '/employees', directory: '/employees/directory', orgChart: '/employees/org-chart', me: '/employees/me', import: '/employees/import',
     one: (id: string) => `/employees/${id}`, status: (id: string) => `/employees/${id}/status`, resetPassword: (id: string) => `/employees/${id}/reset-password`,

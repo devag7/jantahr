@@ -21,6 +21,7 @@
     "test": "jest",
     "test:unit": "jest",
     "test:e2e": "node test/api-smoke.mjs",
+    "test:migration": "node test/greythr-migration-smoke.mjs",
     "migrate:deploy": "node scripts/migrate-deploy.js",
     "vercel-build": "prisma generate && node scripts/migrate-deploy.js",
     "test:billing": "node test/billing-smoke.mjs",
