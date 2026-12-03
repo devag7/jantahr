@@ -7,6 +7,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AttendanceService } from '../attendance/attendance.service';
 import { CheckinService } from '../attendance/checkin.service';
 import { LeaveBalanceService } from '../leave/leave-balance.service';
+import { effectiveDisabled } from '../billing/modules';
+import { FeatureKey } from '../billing/plans';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -26,6 +28,13 @@ export class DashboardService {
     private checkin: CheckinService,
     private balances: LeaveBalanceService,
   ) {}
+
+  /** Whether a module is on for the company: switched-off modules (Settings > Modules) count nothing on Home or in badges. */
+  private async moduleOn(companyId: string) {
+    const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { disabledModules: true } });
+    const off = new Set(effectiveDisabled(c?.disabledModules));
+    return (f: FeatureKey) => !off.has(f);
+  }
 
   private async celebrations(companyId: string, withinDays: number, employeeIds?: string[] | null) {
     const today = todayIST();
@@ -75,6 +84,7 @@ export class DashboardService {
       this.prisma.employeeSeparation.count({ where: { companyId, status: 'PENDING' } }),
     ]);
 
+    const on = await this.moduleOn(companyId);
     const depts = await this.prisma.department.findMany({ where: { companyId }, select: { id: true, name: true } });
     const deptName = new Map(depts.map((d) => [d.id, d.name]));
     const stat = (s: string) => statusRows.find((r) => r.status === s)?._count ?? 0;
@@ -87,7 +97,10 @@ export class DashboardService {
       byGender: byGender.map((g) => ({ name: g.gender, count: g._count })),
       byEmploymentType: byType.map((t) => ({ name: t.employmentType || 'Unspecified', count: t._count })),
       attendanceToday: { present: stat('PRESENT') + stat('WORK_FROM_HOME'), halfDay: stat('HALF_DAY'), absent: stat('ABSENT'), onLeave: stat('ON_LEAVE'), notMarked: Math.max(0, active - marked) },
-      pending: { leave: pendingLeave, attendanceRequests: pendingAtt, expenses: pendingExp, taxDeclarations: pendingDecl, helpdesk: openTickets, overdueOnboarding: overdueOnb, separations: pendingSep },
+      pending: {
+        leave: pendingLeave, attendanceRequests: on('attendance') ? pendingAtt : 0, expenses: on('expenses') ? pendingExp : 0, taxDeclarations: on('payroll') ? pendingDecl : 0,
+        helpdesk: on('helpdesk') ? openTickets : 0, overdueOnboarding: on('lifecycle') ? overdueOnb : 0, separations: on('lifecycle') ? pendingSep : 0,
+      },
       payrollTrend: runs.reverse().map((r) => ({ label: `${MONTHS[r.month - 1]} ${String(r.year).slice(2)}`, gross: num(r.totalGross), net: num(r.totalNet), employerCost: num(r.totalEmployerContribution), headcount: r.employeeCount, status: r.status })),
       recruitment: { openPositions: jobs, activeApplicants: applicants },
       celebrations: await this.celebrations(companyId, 30),
@@ -106,10 +119,11 @@ export class DashboardService {
       this.prisma.expenseClaim.count({ where: { employeeId: { in: team }, status: 'SUBMITTED' } }),
       this.prisma.leaveApplication.findMany({ where: { employeeId: { in: team }, status: 'APPROVED', fromDate: { lte: addDays(today, 7) }, toDate: { gte: today } }, include: { employee: { select: { firstName: true, lastName: true } }, leaveType: { select: { name: true } } }, take: 20 }),
     ]);
+    const on = await this.moduleOn(user.companyId);
     const present = new Set(att.filter((a) => ['PRESENT', 'WORK_FROM_HOME', 'HALF_DAY'].includes(a.status)).map((a) => a.employeeId));
     return {
       teamSize: members.length, presentToday: present.size, onLeaveToday: att.filter((a) => a.status === 'ON_LEAVE').length,
-      pending: { leave: pendingLeave, attendanceRequests: pendingAtt, expenses: pendingExp },
+      pending: { leave: pendingLeave, attendanceRequests: on('attendance') ? pendingAtt : 0, expenses: on('expenses') ? pendingExp : 0 },
       team: members.map((m) => ({ id: m.id, name: `${m.firstName} ${m.lastName}`.trim(), code: m.employeeCode, designation: m.designation?.name, presentToday: present.has(m.id) })),
       upcomingLeaves: onLeaveToday.map((l) => ({ employee: `${l.employee.firstName} ${l.employee.lastName}`.trim(), type: l.leaveType.name, from: isoDate(l.fromDate), to: isoDate(l.toDate) })),
       celebrations: await this.celebrations(user.companyId, 14, team),
@@ -152,6 +166,8 @@ export class DashboardService {
       this.prisma.attendanceRequest.count({ where: { companyId: user.companyId, status: 'PENDING', ...emp } }),
       this.prisma.expenseClaim.count({ where: { companyId: user.companyId, status: 'SUBMITTED', ...emp } }),
     ]);
-    return { leave, attendance: att, expenses: exp, total: leave + att + exp };
+    const on = await this.moduleOn(user.companyId);
+    const attendance = on('attendance') ? att : 0, expenses = on('expenses') ? exp : 0;
+    return { leave, attendance, expenses, total: leave + attendance + expenses };
   }
 }

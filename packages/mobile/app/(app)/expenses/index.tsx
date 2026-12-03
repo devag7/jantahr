@@ -8,9 +8,15 @@ import { Button, Card, EmptyState, ErrorState, Loading, Page, StatusBadge, Text,
 import { IconTile } from '@/ui/visual';
 import { space, useTheme } from '@/ui/theme';
 import type { ExpenseClaim } from '@/types/expenses';
+import { ModuleGate } from '@/features/module-gate';
 
 /** Your claims and where each one is: draft, with your manager, approved, paid. */
-export default function Expenses() {
+/** Switched off for the company (web: Settings > Modules): expenses. */
+export default function ExpensesScreen() {
+  return <ModuleGate feature="expenses"><Expenses /></ModuleGate>;
+}
+
+function Expenses() {
   const { colors } = useTheme();
   const tone = { success: colors.success, danger: colors.danger, warning: colors.warning, accent: colors.primary, neutral: colors.textSecondary };
   const q = useMyClaims();

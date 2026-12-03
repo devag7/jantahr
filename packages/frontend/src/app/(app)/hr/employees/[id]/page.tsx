@@ -23,6 +23,7 @@ import { DocumentsCard } from '@/components/profile/documents-card';
 import { AttendanceCalendar } from '@/components/attendance/attendance-calendar';
 import { useMonthLog } from '@/hooks/attendance/use-attendance';
 import { useAuth } from '@/hooks/auth/use-auth';
+import { useModuleOn } from '@/hooks/billing/use-module';
 import { useEmployee, useResetEmployeePassword, useSetEmployeeStatus, useUpdateEmployee } from '@/hooks/employees/use-employees';
 import { useLeaveBalance } from '@/hooks/leave/use-leave';
 import { useMyOnboarding, useUpdateTask } from '@/hooks/lifecycle/use-lifecycle';
@@ -119,7 +120,10 @@ export default function EmployeeDetailPage() {
   const q = useEmployee(id);
   const update = useUpdateEmployee(id);
   const admin = hasRole(ADMIN);
-  const payroll = hasRole(PAYROLL);
+  // tabs of modules switched off for the company (Settings > Modules) are left out
+  const on = useModuleOn();
+  const payroll = hasRole(PAYROLL) && on('payroll');
+  const attendance = on('attendance');
   return (
     <>
       <Button variant="ghost" size="sm" className="mb-3 -ml-2" onClick={() => router.push('/hr/employees')}><ArrowLeft className="mr-1 h-4 w-4" />All employees</Button>
@@ -128,7 +132,7 @@ export default function EmployeeDetailPage() {
           <>
             <Header e={e} />
             <Tabs defaultValue="overview">
-              <TabsList className="justify-start"><TabsTrigger value="overview">Overview</TabsTrigger>{payroll && <TabsTrigger value="comp">Compensation</TabsTrigger>}<TabsTrigger value="leave">Leave</TabsTrigger><TabsTrigger value="attendance">Attendance</TabsTrigger>{payroll && <TabsTrigger value="slips">Payslips</TabsTrigger>}<TabsTrigger value="docs">Documents</TabsTrigger><TabsTrigger value="onboarding">Onboarding</TabsTrigger>{admin && <TabsTrigger value="edit">Edit</TabsTrigger>}</TabsList>
+              <TabsList className="justify-start"><TabsTrigger value="overview">Overview</TabsTrigger>{payroll && <TabsTrigger value="comp">Compensation</TabsTrigger>}<TabsTrigger value="leave">Leave</TabsTrigger>{attendance && <TabsTrigger value="attendance">Attendance</TabsTrigger>}{payroll && <TabsTrigger value="slips">Payslips</TabsTrigger>}<TabsTrigger value="docs">Documents</TabsTrigger><TabsTrigger value="onboarding">Onboarding</TabsTrigger>{admin && <TabsTrigger value="edit">Edit</TabsTrigger>}</TabsList>
               <TabsContent value="overview" className="mt-4 space-y-6">
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                   <StatCard label="Joined" value={formatDate(e.dateOfJoining)} /><StatCard label="Annual CTC" value={e.ctc ? formatINR(e.ctc) : '-'} hint={payroll || admin ? undefined : 'Restricted'} />
@@ -147,7 +151,7 @@ export default function EmployeeDetailPage() {
               </TabsContent>
               {payroll && <TabsContent value="comp" className="mt-4"><CompensationTab employeeId={e.id} currentCtc={e.ctc} /></TabsContent>}
               <TabsContent value="leave" className="mt-4"><LeaveTab employeeId={e.id} /></TabsContent>
-              <TabsContent value="attendance" className="mt-4"><AttendanceTab employeeId={e.id} /></TabsContent>
+              {attendance && <TabsContent value="attendance" className="mt-4"><AttendanceTab employeeId={e.id} /></TabsContent>}
               {payroll && <TabsContent value="slips" className="mt-4"><PayslipsTab employeeId={e.id} /></TabsContent>}
               <TabsContent value="docs" className="mt-4"><DocumentsCard employeeId={e.id} canVerify={admin} canUpload={admin} /></TabsContent>
               <TabsContent value="onboarding" className="mt-4"><OnboardingTab employeeId={e.id} /></TabsContent>

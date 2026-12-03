@@ -9,12 +9,18 @@ import { errorMessage } from '@/lib/api';
 import { MONTH_NAMES, formatDate, formatTime } from '@/lib/format';
 import { Button, Card, Divider, EmptyState, ErrorState, IconButton, Page, Row, Section, SkeletonCard, StatusBadge, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
+import { ModuleGate } from '@/features/module-gate';
 
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const REQUEST_LABEL = { REGULARIZE: 'Correction', ON_DUTY: 'On duty', WFH: 'Work from home' } as const;
 
 /** Check in, then the month: totals, every day's in and out, and requests to correct a day. */
-export default function Attendance() {
+/** Switched off for the company (web: Settings > Modules): attendance. */
+export default function AttendanceScreen() {
+  return <ModuleGate feature="attendance"><Attendance /></ModuleGate>;
+}
+
+function Attendance() {
   const { user } = useAuth();
   const { colors } = useTheme();
   const now = new Date();

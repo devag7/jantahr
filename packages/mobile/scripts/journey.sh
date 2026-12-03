@@ -27,6 +27,9 @@ shot() {
 expect() { # $1 screen, $2 text that must be on it
   if grep -qF "$2" "$OUT/$1.txt"; then echo "ok    $1 shows \"$2\""; else echo "::error::$1 does not show \"$2\""; fail=1; fi
 }
+absent() { # $1 screen, $2 text or content-desc fragment that must NOT be on it
+  if grep -qF "$2" "$OUT/$1.xml"; then echo "::error::$1 still shows \"$2\""; fail=1; else echo "ok    $1 hides \"$2\""; fi
+}
 type_into() { tap "content-desc=\"$1\"" && sleep 0.5 && adb shell input text "$2"; }
 sign_in() {
   adb shell am force-stop "$PKG"; adb shell pm clear "$PKG" >/dev/null
@@ -73,6 +76,26 @@ tap 'text="Reject"';       shot manager-reject-sheet 2; expect manager-reject-sh
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap 'text="My team"';      shot manager-team;        expect manager-team "in today"
+
+echo "--- modules switched off (Settings > Modules on the web)"
+# the admin switches modules through the runner's own API and GoTrue test double, as the web page does
+ADMIN=$(curl -s -X POST "http://localhost:9999/auth/v1/token?grant_type=password" -H "apikey: anon-local" -H "Content-Type: application/json" \
+  -d '{"email":"admin@jantahr.com","password":"Admin@123"}' | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+modules() { curl -s -o /dev/null -w "%{http_code}" -X PUT http://localhost:3002/company/modules -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" -d "{\"disabled\":$1}"; }
+sign_in employee@jantahr.com Demo@1234
+sleep 10; tap 'content-desc="Attendance'; shot modules-before 3; expect modules-before "Present"
+# switched off while the employee has Attendance open: the next refresh is refused, and the screen says why
+code=$(modules '["attendance","payroll"]'); [ "$code" = 200 ] && echo "ok    attendance and payroll switched off" || { echo "::error::switching modules off answered $code"; fail=1; }
+adb shell input swipe 540 700 540 1700 400; shot modules-open-tab 6; expect modules-open-tab "Switched off for your company"
+# a fresh start: no Attendance or Payslips tab, no check-in card, no payslip shortcut
+sign_in employee@jantahr.com Demo@1234
+shot modules-off-home 10; expect modules-off-home "LEAVE LEFT"; absent modules-off-home "Check in"; absent modules-off-home 'content-desc="Attendance'; absent modules-off-home 'content-desc="Payslips'
+tap 'content-desc="Leave'; shot modules-off-leave; expect modules-off-leave "Apply for leave"
+tap 'content-desc="More'; tap 'text="Notifications"'; shot modules-off-notifications 3
+code=$(modules '[]'); [ "$code" = 200 ] && echo "ok    modules switched back on" || { echo "::error::switching modules on answered $code"; fail=1; }
+sign_in employee@jantahr.com Demo@1234
+shot modules-on-home 10; expect modules-on-home "Check in"
+tap 'content-desc="Payslips'; shot modules-on-payslips; expect modules-on-payslips "Sep 2026"
 
 adb logcat -d > "$OUT/logcat.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && grep -q "Process: $PKG" "$OUT/logcat.txt"; then echo "::error::The app crashed"; grep -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -40; fail=1; fi

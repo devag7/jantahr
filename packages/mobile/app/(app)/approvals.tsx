@@ -21,11 +21,11 @@ const REQ = { REGULARIZE: 'Attendance correction', ON_DUTY: 'On duty', WFH: 'Wor
 export default function Approvals() {
   const { user } = useAuth();
   const { colors } = useTheme();
-  const has = { expenses: useHasFeature('expenses'), performance: useHasFeature('performance'), lifecycle: useHasFeature('lifecycle') };
+  const has = { attendance: useHasFeature('attendance'), expenses: useHasFeature('expenses'), performance: useHasFeature('performance'), lifecycle: useHasFeature('lifecycle') };
   // decided items leave the list at once; one comes back only if the API refuses the decision
   const [decidedIds, setDecidedIds] = React.useState<Set<string>>(new Set());
   const q = {
-    leave: usePendingLeave(true), attendance: usePendingAttendance(true), expenses: usePendingClaims(has.expenses), travel: usePendingTravel(has.expenses),
+    leave: usePendingLeave(true), attendance: usePendingAttendance(has.attendance), expenses: usePendingClaims(has.expenses), travel: usePendingTravel(has.expenses),
     comp: usePendingCompOff(true), goals: usePendingGoals(has.performance), resignations: usePendingSeparations(has.lifecycle, user?.employee?.id),
   };
   const act = {
@@ -43,7 +43,7 @@ export default function Approvals() {
   };
   const items = Object.fromEntries(Object.entries(all).map(([k, list]) => [k, list.filter((i) => !decidedIds.has(i.id))])) as Record<Kind, Item[]>;
   const tabs: { value: Kind; label: string; on: boolean }[] = [
-    { value: 'leave', label: 'Leave', on: true }, { value: 'attendance', label: 'Attendance', on: true }, { value: 'expenses', label: 'Expenses', on: has.expenses },
+    { value: 'leave', label: 'Leave', on: true }, { value: 'attendance', label: 'Attendance', on: has.attendance }, { value: 'expenses', label: 'Expenses', on: has.expenses },
     { value: 'travel', label: 'Travel', on: has.expenses }, { value: 'comp', label: 'Comp-off', on: true }, { value: 'goals', label: 'Goals', on: has.performance },
     { value: 'resignations', label: 'Resignations', on: has.lifecycle },
   ];
