@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { View } from 'react-native';
-import { markRemindersPrompted, reminderState, remindersPrompted, turnOnReminders } from './reminders';
+import { markRemindersPrompted, reminderState, remindersPrompted, turnOnReminders, type ReminderState } from './reminders';
 import { Button, Card, Text } from '@/ui/kit';
 import { useToast } from '@/ui/overlays';
 import { IconTile } from '@/ui/visual';
@@ -28,8 +28,7 @@ export function ReminderPrompt({ onDone }: { onDone: () => void }) {
   const done = () => { void markRemindersPrompted(); onDone(); };
   const turnOn = async () => {
     setBusy(true);
-    const state = await turnOnReminders();
-    setBusy(false);
+    const state = await turnOnReminders().catch((): ReminderState => 'off').finally(() => setBusy(false));
     done();
     if (state === 'on') toast('We will remind you at 9:30 on working days', 'success');
     else if (state === 'blocked') toast('Allow notifications for JantaHR in Android settings to get reminders', 'error');

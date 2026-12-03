@@ -8,7 +8,7 @@ import { ApiError, api, setAuthProblemHandler } from '@/lib/api';
 import { GOOGLE_WEB_CLIENT_ID } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
 import { forgetDevice } from '@/features/push';
-import { cancelReminders } from '@/features/reminders';
+import { forgetReminders } from '@/features/reminders';
 
 /**
  * - loading: working out the state at start
@@ -70,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (code === 'NO_ACCOUNT') return done('no-account', null, (e as Error).message);
       if (code === 'ACCOUNT_DISABLED' || code === 'SSO_NOT_IN_PLAN' || code === 'SESSION_INVALID') {
         await supabase.auth.signOut().catch(() => undefined);
+        await forgetReminders();
         return done('anonymous', null, code === 'SESSION_INVALID' ? null : (e as Error).message);
       }
       return done('offline', null, (e as Error).message);
@@ -79,7 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     void bootstrap();
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') { queryClient.clear(); setState({ status: 'anonymous', user: null, notice: null }); }
+      if (event === 'SIGNED_OUT') { void forgetReminders(); queryClient.clear(); setState({ status: 'anonymous', user: null, notice: null }); }
     });
     // a request that finds the session needs something else (two-factor, a disabled account): re-check
     setAuthProblemHandler((code) => {
@@ -124,7 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = React.useCallback(async () => {
     await forgetDevice(); // while still signed in: this phone stops getting the account's notifications
-    await cancelReminders();
+    await forgetReminders();
     await supabase.auth.signOut().catch(() => undefined);
     queryClient.clear();
     setState({ status: 'anonymous', user: null, notice: null });

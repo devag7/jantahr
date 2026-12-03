@@ -51,7 +51,13 @@ export async function turnOnReminders(): Promise<ReminderState> {
 
 export async function turnOffReminders() {
   await write(ON_KEY, null);
-  await cancelReminders();
+  await afterRunning(cancelReminders);
+}
+
+/** On any sign-out: no more nudges, and the next person on this phone chooses for themselves. */
+export async function forgetReminders() {
+  await Promise.all([write(ON_KEY, null), write(PROMPT_KEY, null)]);
+  await afterRunning(cancelReminders);
 }
 
 /** Removes every scheduled reminder (also on sign-out). */
@@ -72,7 +78,8 @@ export async function workingDays(now = new Date(), fetchMonth = (year: number, 
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const months = await Promise.all([fetchMonth(now.getFullYear(), now.getMonth() + 1), fetchMonth(next.getFullYear(), next.getMonth() + 1)]);
   const today = ymd(now);
-  return months.flatMap((m) => m.days).filter((d) => d.kind === 'WORKING' && d.date >= today).map((d) => d.date).sort().slice(0, DAYS_AHEAD);
+  // approved leave shows as a working day with status ON_LEAVE: no nudge on those
+  return months.flatMap((m) => m.days).filter((d) => d.kind === 'WORKING' && d.status !== 'ON_LEAVE' && d.date >= today).map((d) => d.date).sort().slice(0, DAYS_AHEAD);
 }
 
 /** What to schedule, given the working days and today's punches. Pure, so it can be tested without a phone. */
@@ -91,6 +98,12 @@ export function plan(days: string[], punch: Pick<PunchStatus, 'date' | 'checkedI
 }
 
 let running: Promise<void> | null = null;
+/** Runs after any schedule rebuild in flight, so that rebuild cannot put reminders back. */
+function afterRunning(task: () => Promise<void>) {
+  if (!supported) return Promise.resolve();
+  running = (running ?? Promise.resolve()).then(task).catch(() => undefined);
+  return running;
+}
 /** Rebuilds the schedule. Leaves the old one in place when the calendar cannot be read (offline). */
 export function syncReminders(punch?: PunchStatus | null): Promise<void> {
   if (!supported) return Promise.resolve();
