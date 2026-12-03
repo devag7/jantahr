@@ -7,9 +7,9 @@ import { Spinner } from '@/components/common/states';
 
 export function AuthHeading({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="mb-8 text-center">
-      <h1 className="text-title font-semibold">{title}</h1>
-      {subtitle && <p className="mt-2 text-body text-muted-foreground">{subtitle}</p>}
+    <div className="mb-8">
+      <h1 className="text-[32px] font-semibold leading-[1.12] tracking-[-0.3px]">{title}</h1>
+      {subtitle && <p className="mt-3 text-body text-muted-foreground">{subtitle}</p>}
     </div>
   );
 }
@@ -35,5 +35,5 @@ export function SubmitButton({ loading, disabled, children }: { loading: boolean
 
 export function FormError({ message }: { message?: string | null }) {
   if (!message) return null;
-  return <div role="alert" className="rounded-md bg-card px-4 py-3 text-caption text-destructive">{message}</div>;
+  return <div role="alert" className="rounded-md bg-destructive/10 px-4 py-3 text-caption text-destructive">{message}</div>;
 }

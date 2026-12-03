@@ -56,7 +56,7 @@ function LoginForm() {
   return (
     <>
       <AuthHeading title="Sign in" subtitle="Sign in to your JantaHR workspace." />
-      <form onSubmit={submit} className="space-y-5 rounded-lg border bg-card p-7" noValidate>
+      <form onSubmit={submit} className="space-y-5" noValidate>
         <FormError message={error ?? notice} />
         <Field label="Work email" htmlFor="email"><Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" /></Field>
         <Field label="Password" htmlFor="password"><PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
@@ -64,7 +64,7 @@ function LoginForm() {
         <SubmitButton loading={login.isPending || status === 'loading'}>Sign in</SubmitButton>
       </form>
       <SupabaseSignIn />
-      <p className="mt-6 text-center text-caption text-muted-foreground">New company? <Link href="/signup" className="font-semibold text-primary hover:underline">Create a workspace</Link></p>
+      <p className="mt-6 text-caption text-muted-foreground">New company? <Link href="/signup" className="font-semibold text-primary hover:underline">Create a workspace</Link></p>
       {SHOW_DEMO && (
         <div className="mt-8 rounded-lg bg-muted p-4">
           <p className="mb-2 text-fine font-semibold text-muted-foreground">Demo accounts (development only)</p>
