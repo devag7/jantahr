@@ -60,6 +60,16 @@ Razorpay ──► API /api/billing/webhooks/razorpay  (or Edge Function billing
    ```
    then create the two Vault secrets named at the top of that file and run it. Both files use the same schedule
    names, so applying one replaces the other.
+7. **Uptime probe** for the public status page (`/status`) and the Enterprise SLA (`/legal/sla`). After the deploy
+   that adds the `UptimeCheck` table, edit the two addresses at the bottom of `supabase/sql/uptime-probe.sql` if the
+   site is not `jantahr.devshipit.com`, and run the file in the SQL editor. Every 5 minutes pg_net requests
+   `/api/health` and `/` and records pass or fail; a minute later the answers are collected. Check after 10 minutes with
+   `select target, "checkedAt", ok, "statusCode", ms, error from "UptimeCheck" order by "checkedAt" desc limit 6;`.
+   The probe runs inside Supabase, so an outage of Supabase itself leaves no rows: the status page shows those periods
+   as "no data" and counts them against uptime. It writes about 580 rows a day and keeps 120 days.
+   **Enterprise dedicated deployments** (own Supabase project): the SLA promises the same checks against that
+   deployment. Run the same file in that customer's Supabase project with the two addresses changed to the
+   customer's own `/api/health` and `/` before their Enterprise subscription starts, and run the verify query.
 
 ## 2. Vercel project
 
@@ -73,7 +83,8 @@ One Vercel project serves both applications on one domain, using [Vercel Service
 
 A service receives the original request path, so on Vercel the API mounts every route under `/api` (it does this by
 itself when the `VERCEL` variable is present; `API_PREFIX` overrides it). The browser calls `/api/...` on the same
-domain, so there is no cross-origin setup and no service binding: nothing calls another service from server code.
+domain, so there is no cross-origin setup and no service binding. The one server-side call is the `/status` page,
+which reads `GET /api/status` through the public address once a minute.
 The six daily jobs in `vercel.json` call `/api/internal/jobs/*` with `CRON_SECRET`.
 
 Each service installs with `npm ci` from the lockfile in its own folder. A service's function only contains files from
@@ -214,7 +225,7 @@ Add the domain in Vercel (Settings > Domains) and make it the production domain:
 
 - Run `pnpm --filter jantahr-backend doctor` with the API's environment: it checks every setting above and prints
   the fix for anything missing.
-- `GET https://<site>/api/health` returns ok; `GET /api/meta/runtime` shows `"edition":"cloud"` and `"directUploads":true`.
+- `GET https://<site>/api/health` returns ok; `/status` shows "JantaHR is up." once the uptime probe has run for 10 minutes; `GET /api/meta/runtime` shows `"edition":"cloud"` and `"directUploads":true`.
 - Sign up a company: it starts on the Professional trial with a countdown banner.
 - Upload a document larger than 4.5 MB under *My work → Profile → Documents* and download it again, or run
   `test/storage-roundtrip.mjs` against the deployment (upload, download, delete through the API).

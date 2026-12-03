@@ -20,6 +20,10 @@ export default function PricingPage() {
             <p className="mt-3 text-body text-secondary-foreground">Setup is free on every plan: <Link href="/free-setup" className="text-primary underline underline-offset-2 hover:decoration-2">we import your employees and salaries for you</Link>.</p>
           </div>
           <div className="mt-12"><PricingPlans /></div>
+          <p className="mx-auto mt-8 max-w-[760px] text-center text-body text-secondary-foreground">
+            Enterprise includes a 99.9% monthly uptime commitment with service credits: read the <Link href="/legal/sla" className="text-primary underline underline-offset-2 hover:decoration-2">service level agreement</Link>.
+            Every plan can follow live uptime on the <Link href="/status" className="text-primary underline underline-offset-2 hover:decoration-2">status page</Link>.
+          </p>
           <section className="mx-auto mt-24 max-w-[760px]">
             <h2 className="text-center text-display font-semibold">Questions</h2>
             <div className="mt-10"><Faq items={FAQ} /></div>

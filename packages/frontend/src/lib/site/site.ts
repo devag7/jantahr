@@ -23,10 +23,12 @@ export const PUBLIC_PAGES: PublicPage[] = [
   { path: '/self-hosting', title: 'Self-hosting JantaHR', description: 'Run the complete product on your own servers with Docker and Supabase: what is in the stack and the three setup steps.', group: 'product' },
   { path: '/developers', title: 'JantaHR developer resources', description: 'Source code, the REST API with its OpenAPI specification and authentication, the MCP server, and the machine-readable files this site publishes.', group: 'developers' },
   { path: '/about', title: 'About JantaHR', description: 'What JantaHR is, who it is for, how the open-source and cloud editions relate, and who runs this site.', group: 'company' },
+  { path: '/status', title: 'JantaHR status', description: 'Live status and uptime of JantaHR Cloud from checks every 5 minutes: the current state, this month and each day since measuring began, incidents, and how it is measured.', group: 'company' },
   { path: '/contact', title: 'Contact JantaHR', description: 'Business name, email, hours and how to raise billing, privacy and grievance requests.', group: 'company' },
   { path: '/legal/terms', title: 'JantaHR terms of service', description: 'The agreement for using JantaHR Cloud: the service, plans and billing, trials and the Free plan, your data, acceptable use, liability and governing law.', group: 'legal' },
   { path: '/legal/privacy', title: 'JantaHR privacy notice', description: 'What personal data is processed, why, where it is stored, and rights under the DPDP Act 2023.', group: 'legal' },
   { path: '/legal/refunds', title: 'JantaHR cancellation and refunds', description: 'How JantaHR Cloud billing works, how to cancel or reduce seats, when a payment is refunded and how long a refund takes.', group: 'legal' },
+  { path: '/legal/sla', title: 'JantaHR service level agreement', description: 'The Enterprise plan\'s 99.9% monthly uptime commitment: how uptime is measured, the service credits when a month falls short, what is excluded and how to claim.', group: 'legal' },
   { path: '/legal/delete-account', title: 'Delete a JantaHR account', description: 'How to delete a JantaHR account and its data, what is kept and for how long.', group: 'legal' },
   { path: '/legal/shipping', title: 'JantaHR shipping and delivery', description: 'JantaHR is software delivered online: when access starts after payment.', group: 'legal' },
 ];

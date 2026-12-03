@@ -34,6 +34,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ContactModule } from './modules/contact/contact.module';
 import { MigrationModule } from './modules/migration/migration.module';
+import { StatusModule } from './modules/status/status.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { MigrationModule } from './modules/migration/migration.module';
     JobsModule,
     ContactModule,
     MigrationModule,
+    StatusModule,
   ],
   controllers: [HealthController],
   providers: [
