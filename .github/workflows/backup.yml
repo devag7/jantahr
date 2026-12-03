@@ -39,6 +39,8 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_BUCKET: ${{ secrets.R2_BUCKET }}
       R2_JURISDICTION: ${{ vars.R2_JURISDICTION }}
+      # set to 'public' by scripts/backup/make-backup-role.sh only if the backup login cannot read Supabase's auth schema
+      DUMP_SCHEMAS: ${{ vars.BACKUP_DUMP_SCHEMAS }}
     steps:
       - uses: actions/checkout@v4
         with:

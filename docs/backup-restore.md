@@ -78,12 +78,22 @@ It prints `Public key: age1...`. Copy that line's `age1...` value for step 4.
 4. TTL: forever (or a date you will remember to rotate). Create.
 5. Copy the **Access Key ID** and **Secret Access Key** (shown once) and your **Account ID** (on the R2 overview page).
 
-### 4. Get the database connection string (Supabase dashboard)
+### 4. A read-only database login for the backup (on your Mac)
 
-Project → **Connect** → **Session pooler** (port **5432**, host `aws-…pooler.supabase.com`). GitHub runners only speak
-IPv4 and the direct host is IPv6-only, so use the Session pooler, **not** the Transaction pooler (6543) and not the
-direct host. Paste it with the real password and **without** Prisma's extras (`?pgbouncer=true`, `connection_limit`,
-`schema=`).
+The backup does not use the main `postgres` password (the live site runs on it, and Vercel keeps it hidden). Instead:
+
+```bash
+scripts/backup/make-backup-role.sh
+```
+
+It asks for the **Session pooler** string from Supabase → **Connect** (the one with `[YOUR-PASSWORD]` in it; no
+password needed), makes a random password on your Mac and puts the SQL on your clipboard. Paste it into Supabase →
+**SQL Editor** → Run. The SQL creates a `jantahr_backup` login that can only read, and that can read past row-level
+security. Then press Enter in the terminal. The script tests the login and saves `BACKUP_DATABASE_URL` as a GitHub
+secret. It never shows the password, and it clears the clipboard afterwards. GitHub runners only speak IPv4 and the
+direct host is IPv6-only, so this uses the Session pooler (port 5432). If Supabase does not let the login read the
+`auth` schema, the script sets the repository variable `BACKUP_DUMP_SCHEMAS=public` and backups cover app data only.
+Run it again any time to rotate the password.
 
 ### 5. Supabase Storage S3 keys (for the weekly files copy)
 
@@ -98,7 +108,7 @@ Repository → **Settings** → **Secrets and variables** → **Actions** → **
 
 | Secret | Value |
 | --- | --- |
-| `BACKUP_DATABASE_URL` | step 4 |
+| `BACKUP_DATABASE_URL` | set by the step 4 script |
 | `BACKUP_AGE_PUBLIC_KEY` | the `age1...` public key from step 1 |
 | `R2_ACCOUNT_ID` | step 3 |
 | `R2_ACCESS_KEY_ID` | step 3 |
