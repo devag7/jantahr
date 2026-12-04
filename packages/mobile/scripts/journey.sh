@@ -113,6 +113,8 @@ tap 'content-desc="Home'; shot dark-home 3;   expect dark-home "Check in"
 tap 'content-desc="Leave'; shot dark-leave;   expect dark-leave "Apply for leave"
 tap 'content-desc="More'; tap 'text="People"'; shot dark-people; expect dark-people "people"
 adb shell input keyevent KEYCODE_BACK; sleep 1
+# most people open the app already in dark mode: a cold start, where the status bar must have light icons too
+adb shell am force-stop "$PKG"; adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; shot dark-cold-home 8; expect dark-cold-home "Check in"
 adb shell cmd uimode night no >/dev/null
 adb shell settings put system font_scale 1.6; sleep 3
 tap 'content-desc="Home'; shot large-text-home 3; expect large-text-home "Check in"
