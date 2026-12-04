@@ -5,12 +5,20 @@ name: Backups to R2
 # - Sundays (IST), or on demand: an encrypted copy of the Storage bucket (payslips, receipts, documents)
 # Copies older than 30 days (database) / 35 days (files) are pruned after a good upload, never below 7 / 2 copies.
 # A failed run marks the job red, and GitHub emails whoever last changed this file's schedule.
+# Self-checking, so nobody has to watch it:
+# - GitHub sometimes skips or drops a scheduled run: a second run at 08:37 IST backs up again only if the newest copy in R2
+#   is more than 20 hours old.
+# - Every run ends by checking R2 holds a database copy from the last 30 hours; if not, the job fails and opens (or adds
+#   to) a "Backup missing" issue, which the next good run closes again.
+# - GitHub switches scheduled workflows off after 60 days without commits in a public repository: on the 1st and 15th
+#   the job re-enables itself through the API, which restarts that clock.
 # Setup, secrets and how to restore: docs/backup-restore.md. Logic lives in scripts/backup/backup.sh.
 # This repository is public: the job prints sizes and pass/fail lines only.
 
 on:
   schedule:
     - cron: '7 21 * * *' # 21:07 UTC = 02:37 IST (off the top of the hour, when GitHub's queue is busiest)
+    - cron: '7 3 * * *'  # 03:07 UTC = 08:37 IST: retry, only if the night's backup is missing
   workflow_dispatch:
     inputs:
       files:
@@ -24,6 +32,8 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write   # the "Backup missing" alert
+  actions: write  # re-enable this workflow so GitHub never switches the schedule off
 
 jobs:
   backup:
@@ -58,11 +68,24 @@ jobs:
       - name: Install a pg_dump that matches the server, and age
         run: bash scripts/backup/install-tools.sh
 
+      - name: Is the night's backup already there?
+        id: fresh
+        run: |
+          skip=false
+          if [ "${{ github.event.schedule }}" = '7 3 * * *' ]; then
+            hours="$(bash scripts/backup/backup.sh newest db/)"
+            echo "Newest database copy: $hours hours old"
+            if [ "$hours" -lt 20 ]; then skip=true; echo "The night's backup ran: nothing to retry."; fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
       - name: Back up the database
+        if: steps.fresh.outputs.skip != 'true'
         run: bash scripts/backup/backup.sh db
 
       - name: Decide whether to copy the Storage bucket
         id: when
+        if: steps.fresh.outputs.skip != 'true'
         run: |
           if [ "${{ github.event_name }}" = workflow_dispatch ]; then files="${{ inputs.files }}";
           elif [ "$(TZ=Asia/Kolkata date +%u)" = 7 ]; then files=true; else files=false; fi
@@ -77,3 +100,40 @@ jobs:
           SUPABASE_S3_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_ACCESS_KEY_ID }}
           SUPABASE_S3_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
         run: bash scripts/backup/backup.sh files
+
+      - name: Check R2 holds a database copy from the last 30 hours
+        if: always() && steps.fresh.outcome != 'skipped'
+        run: |
+          hours="$(bash scripts/backup/backup.sh newest db/)"
+          echo "Newest database copy: $hours hours old"
+          if [ "$hours" -gt 30 ]; then echo "::error::The newest database backup is $hours hours old"; exit 1; fi
+
+      - name: Open or update the "Backup missing" issue
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Backup missing"
+          body="The backup run on $(TZ=Asia/Kolkata date '+%d %b %Y, %H:%M IST') failed or found no database copy from the last 30 hours. Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. To retry now: Actions > Backups to R2 > Run workflow. Close this issue once a run succeeds."
+          n="$(gh issue list --repo "${{ github.repository }}" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')"
+          if [ -n "$n" ]; then gh issue comment "$n" --repo "${{ github.repository }}" --body "$body";
+          else gh issue create --repo "${{ github.repository }}" --title "$title" --body "$body"; fi
+
+      - name: Close the "Backup missing" issue once backups work again
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --repo "${{ github.repository }}" --state open --search 'in:title "Backup missing"' --json number --jq '.[].number'); do
+            gh issue close "$n" --repo "${{ github.repository }}" --comment "Backups are working again: run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} checked a database copy from the last 30 hours."
+          done
+
+      - name: Keep the schedule switched on
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d="$(TZ=Asia/Kolkata date +%d)"
+          if [ "$d" = 01 ] || [ "$d" = 15 ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/backup.yml/enable" && echo "Schedule re-enabled (the 60-day clock restarts)"
+          else echo "Not the 1st or 15th: nothing to do"; fi
