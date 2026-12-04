@@ -14,6 +14,15 @@ import { errorMessage } from '../../common/utils/errors';
  *    secret API keys and asymmetric JWT signing keys (no JWT minting needed).
  *  - Auth: Supabase Auth is the only identity provider; see modules/identity for the admin side and the auth guard.
  */
+export const HARDEN_LOCK_TIMEOUT = '3s';
+
+/** SUPABASE_HARDEN_ON_BOOT=true|false decides; otherwise on for long-running servers and off on Vercel. */
+export function hardenOnBoot(env: NodeJS.ProcessEnv): boolean {
+  if (env.SUPABASE_HARDEN_ON_BOOT === 'true') return true;
+  if (env.SUPABASE_HARDEN_ON_BOOT === 'false') return false;
+  return !env.VERCEL;
+}
+
 @Injectable()
 export class SupabaseService implements OnModuleInit {
   private readonly logger = new Logger(SupabaseService.name);
@@ -35,11 +44,19 @@ export class SupabaseService implements OnModuleInit {
     this.topicSecret = config.get<string>('JWT_SECRET') || 'jantahr';
   }
 
-  /** Re-apply the RLS lock-down and privilege revokes at boot (idempotent) so tables from later migrations are covered. */
+  /**
+   * Re-apply the RLS lock-down and privilege revokes at boot (idempotent). Every migration since 20261011090000 already
+   * calls it, so this is a second safety net for long-running servers. It runs ALTER TABLE on every table, and each one
+   * waits behind any open transaction while blocking every later read of that table, so it is skipped on serverless
+   * (each cold start would run it) and never waits for a lock longer than HARDEN_LOCK_TIMEOUT.
+   */
   async onModuleInit() {
-    if (process.env.SUPABASE_HARDEN_ON_BOOT === 'false') return;
+    if (!hardenOnBoot(process.env)) return;
     try {
-      await this.prisma.$executeRawUnsafe('SELECT public.jantahr_supabase_harden()');
+      await this.prisma.$transaction([
+        this.prisma.$executeRawUnsafe(`SET LOCAL lock_timeout = '${HARDEN_LOCK_TIMEOUT}'`),
+        this.prisma.$executeRawUnsafe('SELECT public.jantahr_supabase_harden()'),
+      ]);
     } catch (e) {
       this.logger.warn(`RLS hardening skipped: ${errorMessage(e)}`);
     }
