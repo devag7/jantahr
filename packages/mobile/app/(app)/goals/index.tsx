@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/auth/auth';
-import { GOAL_STATUS, REVIEW_STATUS, weightNow } from '@/features/goals';
+import { ended, GOAL_STATUS, REVIEW_STATUS, runningGoals, weightNow } from '@/features/goals';
 import { ModuleGate } from '@/features/module-gate';
 import { useMyAppraisals, useMyGoals } from '@/features/queries';
 import { Stars } from '@/features/rating';
@@ -28,6 +28,8 @@ function Goals() {
   const list = goals.data ?? [];
   const open = (reviews.data ?? []).filter((a) => a.status === 'SELF_REVIEW');
   const weight = weightNow(list);
+  // the weight card only means something while a goal is running; finished goals say so on their own card
+  const running = runningGoals(list).length > 0;
   const refresh = () => { void goals.refetch(); void reviews.refetch(); };
 
   return (
@@ -51,7 +53,7 @@ function Goals() {
             action={<Button title="Add a goal" icon="add" compact onPress={() => router.push('/goals/new')} />} />
         ) : (
           <>
-            <Card style={styles.summary}>
+            {running && <Card style={styles.summary}>
               <ProgressRing size={56} stroke={6} progress={Math.min(1, weight / 100)} color={weight > 100 ? colors.danger : colors.primary} track={colors.divider}>
                 <Text bold num>{weight}%</Text>
               </ProgressRing>
@@ -59,7 +61,7 @@ function Goals() {
                 <Text bold>{weight >= 100 ? 'Your goals add up to 100%' : `${100 - weight}% of weight left to plan`}</Text>
                 <Text variant="caption" tone="secondary">Goals for the same period can carry up to 100% between them.</Text>
               </View>
-            </Card>
+            </Card>}
             {list.map((g) => <GoalCard key={g.id} g={g} />)}
           </>
         )}
@@ -93,7 +95,7 @@ function GoalCard({ g }: { g: Goal }) {
         <Text bold style={{ flex: 1 }}>{g.title}</Text>
         <Badge label={st.label} tone={st.tone} />
       </View>
-      <Text variant="caption" tone="secondary" num>{`${g.weightage}% weight · ${formatDate(g.startDate, false)} to ${formatDate(g.endDate)}`}</Text>
+      <Text variant="caption" tone="secondary" num>{ended(g) ? `${g.weightage}% weight · ended ${formatDate(g.endDate)}` : `${g.weightage}% weight · ${formatDate(g.startDate, false)} to ${formatDate(g.endDate)}`}</Text>
       {!!facts && <Text variant="caption" tone="secondary">{facts}</Text>}
       <View style={styles.ratings}>
         <Stars label="You" value={g.selfRating} />
