@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { isApprover, isBackOffice, useAuth } from '@/auth/auth';
-import { useEss, useHasFeature, useNotifications } from '@/features/queries';
+import { useEss, useHasFeature, useMyAppraisals, useNotifications } from '@/features/queries';
 import { SUPPORT_EMAIL, webUrl } from '@/lib/config';
 import { Badge, Card, Page, Row, Section, Text } from '@/ui/kit';
 import { BrandMark } from '@/ui/brand';
@@ -33,6 +33,10 @@ export default function More() {
   const ess = useEss();
   const notes = useNotifications();
   const hasExpenses = useHasFeature('expenses');
+  // goals and reviews belong to an employee record; a review waiting on you shows as a badge
+  const hasGoals = useHasFeature('performance') && !!user?.employee;
+  const reviews = useMyAppraisals(hasGoals);
+  const reviewOpen = (reviews.data ?? []).some((a) => a.status === 'SELF_REVIEW');
   const approvals = ess.data?.pendingApprovals?.total ?? 0;
   const unread = notes.data?.unreadCount ?? 0;
   const name = user?.employee?.fullName ?? user?.email ?? '';
@@ -73,6 +77,7 @@ export default function More() {
       <Section title="Me">
         <Card padded={false}>
           <Row icon="notifications-outline" iconTone={colors.danger} title="Notifications" right={unread ? <Badge label={String(unread)} tone="danger" /> : undefined} onPress={() => router.push('/notifications')} />
+          {hasGoals && <Row icon="trending-up-outline" iconTone={colors.success} title="Goals and reviews" subtitle="Your goals, progress and self-review" right={reviewOpen ? <Badge label="Review open" tone="warning" /> : undefined} onPress={() => router.push('/goals')} />}
           {hasExpenses && <Row icon="receipt-outline" iconTone={colors.warning} title="Expenses" subtitle="Claims and reimbursements" onPress={() => router.push('/expenses')} />}
           <Row icon="document-attach-outline" iconTone={colors.holiday} title="My documents" onPress={() => router.push('/documents')} />
           <Row icon="reader-outline" iconTone={colors.leave} title="Policies" onPress={() => router.push('/policies')} />
@@ -92,7 +97,6 @@ export default function More() {
           ) : (
             <>
               <Row icon="help-buoy-outline" iconTone={colors.holiday} title="Helpdesk" subtitle="Raise a question to HR" onPress={web('/me/helpdesk')} />
-              <Row icon="trending-up-outline" iconTone={colors.success} title="Goals and reviews" onPress={web('/me/performance')} />
               <Row icon="shield-checkmark-outline" iconTone={colors.leave} title="Privacy and my data" onPress={web('/me/privacy')} last />
             </>
           )}

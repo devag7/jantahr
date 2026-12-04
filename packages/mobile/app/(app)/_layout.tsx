@@ -38,6 +38,10 @@ export default function AppLayout() {
       <Stack.Screen name="team" options={{ title: 'My team' }} />
       <Stack.Screen name="people/index" options={{ title: 'People' }} />
       <Stack.Screen name="people/[id]" options={{ title: '' }} />
+      <Stack.Screen name="goals/index" options={{ title: 'Goals and reviews' }} />
+      <Stack.Screen name="goals/new" options={{ title: 'New goal', ...sheet }} />
+      <Stack.Screen name="goals/[id]" options={{ title: 'Update progress', ...sheet }} />
+      <Stack.Screen name="review/[id]" options={{ title: 'Review' }} />
       <Stack.Screen name="holidays" options={{ title: 'Holidays' }} />
       <Stack.Screen name="documents" options={{ title: 'My documents' }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
