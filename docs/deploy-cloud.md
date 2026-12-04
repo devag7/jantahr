@@ -103,6 +103,7 @@ shared by both services; the web app only ever reads the public ones):
 |---|---|
 | `EDITION` | `cloud` |
 | `JOBS_MODE` | `external` (jobs come from pg_cron and Vercel Cron, never in-process) |
+| `SUPABASE_HARDEN_ON_BOOT` | leave unset: off on Vercel (migrations already re-apply the RLS lock-down; running it on every cold start locks every table), on for long-running servers |
 | `DATABASE_URL`, `DIRECT_URL` | from step 1.2 |
 | `JWT_SECRET`, `ENCRYPTION_KEY` | 48+ random characters each (`JWT_SECRET` only signs internal HMACs; sessions are Supabase's). **Back up `ENCRYPTION_KEY`**: PAN, Aadhaar and bank numbers cannot be decrypted without it |
 | `CRON_SECRET` | 32+ random characters; Vercel Cron sends it automatically as a bearer token |

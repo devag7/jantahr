@@ -53,4 +53,8 @@ async function bootstrap() {
   await app.listen(port);
   logger.log(`API listening on http://localhost:${port}${prefix ? `/${prefix}` : ''}${process.env.NODE_ENV !== 'production' ? ' (docs at /docs)' : ''}`);
 }
-bootstrap();
+// A failed start is logged on its own short line (Vercel's log view cuts long boot output), then the process ends.
+bootstrap().catch((e: unknown) => {
+  new Logger('Bootstrap').error(`API failed to start: ${(e as Error)?.message ?? e}`, (e as Error)?.stack);
+  process.exit(1);
+});
