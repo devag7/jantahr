@@ -14,7 +14,7 @@ import { DataTable } from '@/components/common/data-table';
 import { DetailList } from '@/components/common/detail-list';
 import { DownloadButton } from '@/components/common/download-button';
 import { Field, FormGrid } from '@/components/common/field';
-import { ConfirmModal, Modal } from '@/components/common/modal';
+import { ConfirmDeleteButton, ConfirmModal, Modal } from '@/components/common/modal';
 import { PageHeader } from '@/components/common/page-header';
 import { QueryBoundary, Spinner } from '@/components/common/states';
 import { StatusBadge } from '@/components/common/status-badge';
@@ -124,11 +124,13 @@ function SeparationModal({ id, onClose }: { id?: string; onClose: () => void }) 
     <Modal open={!!id} onOpenChange={(o) => !o && onClose()} size="xl" title={s ? `${s.employee.firstName} ${s.employee.lastName}: ${s.separationType.toLowerCase()}` : 'Separation'} description={s ? `${s.employee.employeeCode} · joined ${formatDate(s.employee.dateOfJoining)} · last working day ${formatDate(s.lastWorkingDate)}` : undefined}>
       {s && (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center gap-2"><StatusBadge status={s.status} label={s.status === 'PENDING' ? 'Awaiting approval' : 'Accepted'} />{s.exitInterviewDone && <Badge variant="success">Exit interview done</Badge>}{s.relievingLetterIssued && <Badge variant="muted">Relieving letter issued</Badge>}</div>
+          <div className="flex flex-wrap items-center gap-2"><StatusBadge status={s.status} label={s.status === 'PENDING' ? 'Awaiting approval' : s.status === 'REJECTED' ? 'Declined' : 'Accepted'} />{s.exitInterviewDone && <Badge variant="success">Exit interview done</Badge>}{s.relievingLetterIssued && <Badge variant="muted">Relieving letter issued</Badge>}</div>
           {s.exitInterviewNotes && <p className="whitespace-pre-line rounded-md bg-muted/50 p-3 text-caption">{s.exitInterviewNotes}</p>}
 
           {s.status === 'PENDING' && (
-            <div className="flex gap-2"><Button disabled={decide.isPending} onClick={() => decide.mutate({ id: s.id, action: 'approve' })}>Accept resignation</Button><Button variant="outline" disabled={decide.isPending} onClick={() => decide.mutate({ id: s.id, action: 'reject' }, { onSuccess: onClose })}>Decline</Button></div>
+            <div className="flex gap-2"><Button disabled={decide.isPending} onClick={() => decide.mutate({ id: s.id, action: 'approve' })}>Accept resignation</Button><ConfirmDeleteButton variant="outline" size="default" label="Decline resignation" title="Decline this resignation?" confirmLabel="Decline" loading={decide.isPending}
+              description="The employee is told it was not accepted and can resign again later. The request stays on record as Declined."
+              onConfirm={() => decide.mutateAsync({ id: s.id, action: 'reject' }).then(onClose)}>Decline</ConfirmDeleteButton></div>
           )}
 
           {s.status === 'APPROVED' && (

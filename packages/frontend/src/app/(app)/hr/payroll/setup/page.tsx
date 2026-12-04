@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DataTable } from '@/components/common/data-table';
 import { BulkAssignModal } from '@/components/payroll/bulk-assign-modal';
 import { Field, FormGrid } from '@/components/common/field';
-import { Modal } from '@/components/common/modal';
+import { Modal, ConfirmDeleteButton } from '@/components/common/modal';
 import { PageHeader } from '@/components/common/page-header';
 import { Spinner } from '@/components/common/states';
 import { StatusBadge } from '@/components/common/status-badge';
@@ -50,7 +50,7 @@ function ComponentsTab({ canEdit }: { canEdit: boolean }) {
       <DataTable rows={q.data} loading={q.isLoading} error={q.error} rowKey={(c) => c.id} dense columns={[
         { key: 'n', header: 'Component', cell: (c) => <div><p className="font-semibold">{c.name}</p><p className="text-fine text-muted-foreground">{c.abbr}</p></div> }, { key: 't', header: 'Type', cell: (c) => <StatusBadge status={c.type === 'EARNING' ? 'ACTIVE' : 'CANCELLED'} label={c.type === 'EARNING' ? 'Earning' : 'Deduction'} /> },
         { key: 'f', header: 'Applies to', cell: (c) => <div className="flex flex-wrap gap-1">{c.isStatutory && <Badge variant="info">Statutory (auto)</Badge>}{c.isTaxApplicable && c.type === 'EARNING' && <Badge variant="muted">Taxable</Badge>}{c.isPfApplicable && <Badge variant="muted">PF wages</Badge>}{c.exemptionCode && <Badge variant="info">{c.exemptionCode === 'MEAL' ? 'Meal exemption' : c.exemptionCode === 'HOSTEL' ? 'Hostel exemption' : 'Education exemption'}</Badge>}{c.type === 'EARNING' && c.isEsiApplicable && <Badge variant="muted">ESI wages</Badge>}{c.dependsOnPaymentDays && c.type === 'EARNING' && <Badge variant="muted">Pro-rated</Badge>}</div> },
-        { key: 'x', header: '', align: 'right', cell: (c) => canEdit && !c.isStatutory && <Button size="icon" variant="ghost" aria-label="Delete" onClick={() => del.mutate(c.id)}><Trash2 className="h-4 w-4" /></Button> },
+        { key: 'x', header: '', align: 'right', cell: (c) => canEdit && !c.isStatutory && <ConfirmDeleteButton label={`Delete ${c.name}`} title={`Delete the ${c.name} component?`} description="Only a component that no salary structure or payslip uses can be deleted." loading={del.isPending} onConfirm={() => del.mutateAsync(c.id)} /> },
       ]} />
       <Modal open={open} onOpenChange={setOpen} title="New salary component">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); create.mutate({ ...f, exemptionCode: f.exemptionCode || null }, { onSuccess: () => { setOpen(false); setF({ ...f, name: '', abbr: '' }); } }); }}>
@@ -90,7 +90,7 @@ function StructuresTab({ canEdit }: { canEdit: boolean }) {
         { key: 'n', header: 'Structure', cell: (s) => <div><p className="font-semibold">{s.name}</p><p className="text-fine text-muted-foreground">{s.description}</p></div> },
         { key: 'c', header: 'Components', cell: (s) => <div className="flex flex-wrap gap-1">{s.components.map((c) => <Badge key={c.id} variant="muted" title={c.formula ?? String(c.amount)}>{c.component.abbr}{c.formula ? ` = ${c.formula}` : ` ₹${c.amount}`}</Badge>)}</div> },
         { key: 'a', header: 'Employees', cell: (s) => s._count.assignments, align: 'right' },
-        { key: 'x', header: '', align: 'right', cell: (s) => <div className="flex justify-end gap-1">{canEdit && <Button size="sm" onClick={() => setAssignTo(s)}>Assign</Button>}<Button size="sm" variant="outline" onClick={() => preview.mutate({ salaryStructureId: s.id, ctc: Number(previewCtc) || 1200000 }, { onSuccess: (d) => setPv({ id: s.id, data: d }) })}>Preview</Button>{canEdit && s._count.assignments === 0 && <Button size="icon" variant="ghost" aria-label="Delete" onClick={() => del.mutate(s.id)}><Trash2 className="h-4 w-4" /></Button>}</div> },
+        { key: 'x', header: '', align: 'right', cell: (s) => <div className="flex justify-end gap-1">{canEdit && <Button size="sm" onClick={() => setAssignTo(s)}>Assign</Button>}<Button size="sm" variant="outline" onClick={() => preview.mutate({ salaryStructureId: s.id, ctc: Number(previewCtc) || 1200000 }, { onSuccess: (d) => setPv({ id: s.id, data: d }) })}>Preview</Button>{canEdit && s._count.assignments === 0 && <ConfirmDeleteButton label={`Delete ${s.name}`} title={`Delete the ${s.name} salary structure?`} description="No one is assigned to it, so no pay changes." loading={del.isPending} onConfirm={() => del.mutateAsync(s.id)} />}</div> },
       ]} />
       {pv && (
         <div className="rounded-md border p-4"><div className="mb-3 flex items-center gap-3"><b className="text-caption">Preview for CTC</b><Input type="number" className="w-40" value={previewCtc} onChange={(e) => setPreviewCtc(e.target.value)} aria-label="CTC" /><Button size="sm" variant="outline" onClick={() => preview.mutate({ salaryStructureId: pv.id, ctc: Number(previewCtc) || 1 }, { onSuccess: (d) => setPv({ id: pv.id, data: d }) })}>Recalculate</Button><button className="ml-auto text-fine text-muted-foreground hover:underline" onClick={() => setPv(null)}>Close</button></div>
@@ -135,7 +135,7 @@ function AdditionalTab({ canEdit }: { canEdit: boolean }) {
       <DataTable rows={q.data} loading={q.isLoading} error={q.error} rowKey={(a) => a.id} dense emptyTitle="Nothing scheduled" emptyDescription="One-time bonuses, arrears, incentives and recoveries picked up by the payroll for their month." columns={[
         { key: 'e', header: 'Employee', cell: (a) => `${a.employee.firstName} ${a.employee.lastName} (${a.employee.employeeCode})` }, { key: 'c', header: 'Component', cell: (a) => a.salaryComponent.name }, { key: 'd', header: 'Payroll month', cell: (a) => formatDate(a.payrollDate) },
         { key: 'a', header: 'Amount', cell: (a) => <span className={a.type === 'DEDUCTION' ? 'text-destructive' : ''}>{a.type === 'DEDUCTION' ? '− ' : ''}{formatINR(a.amount)}</span>, align: 'right' }, { key: 'r', header: 'Reason', cell: (a) => a.reason ?? '-', hideOnMobile: true },
-        { key: 'x', header: '', align: 'right', cell: (a) => canEdit && <Button size="icon" variant="ghost" aria-label="Delete" onClick={() => del.mutate(a.id)}><Trash2 className="h-4 w-4" /></Button> },
+        { key: 'x', header: '', align: 'right', cell: (a) => canEdit && <ConfirmDeleteButton label="Delete additional pay" title="Delete this additional pay or deduction?" description="It will not be included in payroll runs generated from now on." loading={del.isPending} onConfirm={() => del.mutateAsync(a.id)} /> },
       ]} />
       <Modal open={open} onOpenChange={setOpen} title="Add one-time pay / recovery">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); create.mutate({ employeeId: f.employeeId, salaryComponentId: f.salaryComponentId || usable[0]?.id, amount: Number(f.amount), payrollDate: f.payrollDate, reason: f.reason || undefined }, { onSuccess: () => { setOpen(false); setF({ ...f, amount: '', reason: '' }); } }); }}>

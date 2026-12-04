@@ -223,7 +223,7 @@ export class MisService {
 
   async r_document_expiry(user: AuthUser): Promise<ReportOutput> {
     const now = todayIST();
-    const docs = await this.prisma.employeeDocument.findMany({ where: { employee: { companyId: user.companyId }, expiryDate: { not: null, lte: addDays(now, 60) } }, include: { employee: { select: { employeeCode: true, firstName: true, lastName: true } } }, orderBy: { expiryDate: 'asc' } });
+    const docs = await this.prisma.employeeDocument.findMany({ where: { employee: { companyId: user.companyId }, deletedAt: null, expiryDate: { not: null, lte: addDays(now, 60) } }, include: { employee: { select: { employeeCode: true, firstName: true, lastName: true } } }, orderBy: { expiryDate: 'asc' } });
     const rows = docs.map((d) => ({ employee_code: d.employee.employeeCode, name: `${d.employee.firstName} ${d.employee.lastName}`.trim(), document: d.documentName, type: d.documentType, expiry_date: isoDate(d.expiryDate!), status: d.expiryDate! < now ? 'EXPIRED' : 'EXPIRING' }));
     return { title: 'Document expiry', columns: ['employee_code', 'name', 'document', 'type', 'expiry_date', 'status'], rows };
   }

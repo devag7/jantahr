@@ -25,7 +25,7 @@ export interface DirectoryEntry {
 
 export interface OrgNode { id: string; employeeCode: string; name: string; designation?: string; department?: string; children: OrgNode[] }
 
-export interface EmployeeDocument { id: string; documentType: string; documentName: string; fileUrl: string; expiryDate: string | null; verifiedAt: string | null; createdAt: string }
+export interface EmployeeDocument { id: string; documentType: string; documentName: string; fileUrl: string; expiryDate: string | null; verifiedAt: string | null; createdAt: string; deletedAt?: string | null }
 
 export interface EmployeeFilters { page?: number; limit?: number; search?: string; departmentId?: string; status?: EmployeeStatus; employmentType?: string }
 

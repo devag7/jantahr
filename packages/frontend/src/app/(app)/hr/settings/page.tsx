@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { DataTable } from '@/components/common/data-table';
 import { Field, FormGrid, SaveBar } from '@/components/common/field';
-import { Modal } from '@/components/common/modal';
+import { Modal, ConfirmDeleteButton } from '@/components/common/modal';
 import { PageHeader } from '@/components/common/page-header';
 import { QueryBoundary, Spinner } from '@/components/common/states';
 import { useAuth } from '@/hooks/auth/use-auth';
@@ -117,7 +117,7 @@ function LogoCard({ logo }: { logo: string | null }) {
           <div className="flex flex-wrap gap-2">
             <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Logo file" onChange={pick} />
             <Button type="button" variant="outline" disabled={busy} onClick={() => input.current?.click()}>{setLogo.isPending && <Spinner className="mr-2" />}{logo ? 'Replace logo' : 'Upload logo'}</Button>
-            {logo && <Button type="button" variant="ghost" disabled={busy} onClick={() => removeLogo.mutate()}>{removeLogo.isPending && <Spinner className="mr-2" />}Remove</Button>}
+            {logo && <ConfirmDeleteButton label="Remove logo" title="Remove the company logo?" description="Payslips, tax statements and letters will print without a logo until you upload one again." confirmLabel="Remove" size="default" disabled={busy} loading={removeLogo.isPending} onConfirm={() => removeLogo.mutateAsync()}>Remove</ConfirmDeleteButton>}
           </div>
           {error && <p role="alert" className="text-caption text-destructive">{error}</p>}
         </div>
@@ -138,11 +138,11 @@ function OrgTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card><CardHeader><CardTitle>Departments</CardTitle></CardHeader><CardContent className="space-y-4">
-        <DataTable bare dense rows={depts.data} loading={depts.isLoading} error={depts.error} rowKey={(d) => d.id} emptyTitle="No departments" columns={[{ key: 'n', header: 'Name', cell: (d) => <span className="font-semibold">{d.name}</span> }, { key: 'p', header: 'Parent', cell: (d) => depts.data?.find((x) => x.id === d.parentDepartmentId)?.name ?? '-' }, { key: 'c', header: 'People', cell: (d) => d.employeeCount, align: 'right' }, { key: 'x', header: '', align: 'right', cell: (d) => <Button size="icon" variant="ghost" aria-label={`Delete ${d.name}`} onClick={() => delDept.mutate(d.id)}><Trash2 className="h-4 w-4" /></Button> }]} />
+        <DataTable bare dense rows={depts.data} loading={depts.isLoading} error={depts.error} rowKey={(d) => d.id} emptyTitle="No departments" columns={[{ key: 'n', header: 'Name', cell: (d) => <span className="font-semibold">{d.name}</span> }, { key: 'p', header: 'Parent', cell: (d) => depts.data?.find((x) => x.id === d.parentDepartmentId)?.name ?? '-' }, { key: 'c', header: 'People', cell: (d) => d.employeeCount, align: 'right' }, { key: 'x', header: '', align: 'right', cell: (d) => <ConfirmDeleteButton label={`Delete ${d.name}`} title={`Delete the ${d.name} department?`} description="Only a department with no people in it can be deleted." loading={delDept.isPending} onConfirm={() => delDept.mutateAsync(d.id)} /> }]} />
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); createDept.mutate({ name: dept.name, parentDepartmentId: dept.parent || undefined }, { onSuccess: () => setDept({ name: '', parent: '' }) }); }}><Input required placeholder="New department" aria-label="Department name" value={dept.name} onChange={(e) => setDept({ ...dept, name: e.target.value })} /><NativeSelect aria-label="Parent" className="w-40" value={dept.parent} onChange={(e) => setDept({ ...dept, parent: e.target.value })}><option value="">No parent</option>{depts.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</NativeSelect><Button type="submit" disabled={createDept.isPending}>Add</Button></form>
       </CardContent></Card>
       <Card><CardHeader><CardTitle>Designations</CardTitle></CardHeader><CardContent className="space-y-4">
-        <DataTable bare dense rows={desigs.data} loading={desigs.isLoading} error={desigs.error} rowKey={(d) => d.id} emptyTitle="No designations" columns={[{ key: 'n', header: 'Title', cell: (d) => <span className="font-semibold">{d.name}</span> }, { key: 'c', header: 'People', cell: (d) => d.employeeCount, align: 'right' }, { key: 'x', header: '', align: 'right', cell: (d) => <Button size="icon" variant="ghost" aria-label={`Delete ${d.name}`} onClick={() => delDesig.mutate(d.id)}><Trash2 className="h-4 w-4" /></Button> }]} />
+        <DataTable bare dense rows={desigs.data} loading={desigs.isLoading} error={desigs.error} rowKey={(d) => d.id} emptyTitle="No designations" columns={[{ key: 'n', header: 'Title', cell: (d) => <span className="font-semibold">{d.name}</span> }, { key: 'c', header: 'People', cell: (d) => d.employeeCount, align: 'right' }, { key: 'x', header: '', align: 'right', cell: (d) => <ConfirmDeleteButton label={`Delete ${d.name}`} title={`Delete the ${d.name} designation?`} description="Only a designation no one holds can be deleted." loading={delDesig.isPending} onConfirm={() => delDesig.mutateAsync(d.id)} /> }]} />
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); createDesig.mutate({ name: desig }, { onSuccess: () => setDesig('') }); }}><Input required placeholder="New designation" aria-label="Designation" value={desig} onChange={(e) => setDesig(e.target.value)} /><Button type="submit" disabled={createDesig.isPending}>Add</Button></form>
       </CardContent></Card>
     </div>
@@ -163,7 +163,7 @@ function HolidaysTab() {
       <div className="flex justify-end"><Button onClick={() => setOpen(true)}><Plus className="mr-1 h-4 w-4" />New holiday list</Button></div>
       <QueryBoundary query={lists} empty={{ when: (d) => d.length === 0, title: 'No holiday lists' }}>{(ls) => (
         <div className="grid gap-4 lg:grid-cols-2">{ls.map((l) => (
-          <Card key={l.id}><CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle>{l.name} {l.state ? <Badge variant="info" className="ml-2">{l.state}</Badge> : <Badge variant="muted" className="ml-2">All states</Badge>}</CardTitle><Button size="icon" variant="ghost" aria-label="Delete list" onClick={() => del.mutate(l.id)}><Trash2 className="h-4 w-4" /></Button></CardHeader>
+          <Card key={l.id}><CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle>{l.name} {l.state ? <Badge variant="info" className="ml-2">{l.state}</Badge> : <Badge variant="muted" className="ml-2">All states</Badge>}</CardTitle><ConfirmDeleteButton label={`Delete ${l.name}`} title={`Delete the ${l.name} holiday list?`} description="All holidays in this list are deleted with it, and attendance stops treating them as holidays." loading={del.isPending} onConfirm={() => del.mutateAsync(l.id)} /></CardHeader>
             <CardContent><ul className="divide-y text-caption">{l.holidays.map((h) => <li key={h.date + h.name} className="flex justify-between py-1.5"><span>{h.name}{h.isOptional && <Badge variant="muted" className="ml-2">Optional</Badge>}</span><span className="text-muted-foreground">{formatDate(h.date)}</span></li>)}</ul></CardContent></Card>
         ))}</div>
       )}</QueryBoundary>
@@ -186,7 +186,7 @@ function AnnouncementsTab() {
   const [f, setF] = React.useState({ title: '', body: '', pinned: false });
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
-      <div className="space-y-3">{q.data?.map((a) => <Card key={a.id} className="p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{a.title}{a.pinned && <Badge variant="info" className="ml-2">Pinned</Badge>}</p><p className="mt-1 whitespace-pre-line text-caption text-muted-foreground">{a.body}</p><p className="mt-2 text-fine text-muted-foreground">{formatDate(a.publishAt)}</p></div><Button size="icon" variant="ghost" aria-label="Delete" onClick={() => del.mutate(a.id)}><Trash2 className="h-4 w-4" /></Button></div></Card>)}{q.data?.length === 0 && <p className="text-caption text-muted-foreground">No announcements yet.</p>}</div>
+      <div className="space-y-3">{q.data?.map((a) => <Card key={a.id} className="p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{a.title}{a.pinned && <Badge variant="info" className="ml-2">Pinned</Badge>}</p><p className="mt-1 whitespace-pre-line text-caption text-muted-foreground">{a.body}</p><p className="mt-2 text-fine text-muted-foreground">{formatDate(a.publishAt)}</p></div><ConfirmDeleteButton label={`Delete ${a.title}`} title="Delete this announcement?" description={a.title} loading={del.isPending} onConfirm={() => del.mutateAsync(a.id)} /></div></Card>)}{q.data?.length === 0 && <p className="text-caption text-muted-foreground">No announcements yet.</p>}</div>
       <Card className="h-fit"><CardHeader><CardTitle>Publish announcement</CardTitle></CardHeader><CardContent>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); create.mutate(f, { onSuccess: () => setF({ title: '', body: '', pinned: false }) }); }}>
           <Field label="Title" htmlFor="at" required><Input id="at" required minLength={2} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field><Field label="Message" htmlFor="ab" required><Textarea id="ab" rows={5} required minLength={2} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>

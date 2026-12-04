@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { num, round2 } from '../../common/utils/money';
-import { toDateOnly } from '../../common/utils/dates';
+import { todayIST, toDateOnly } from '../../common/utils/dates';
 import { PrismaService } from '../../prisma/prisma.service';
 
 import { Prisma } from '@prisma/client';
@@ -14,7 +14,7 @@ export class LeaveBalanceService {
   constructor(private prisma: PrismaService) {}
 
   /** Allocations valid on the given date, net of approved usage and pending (OPEN) applications. */
-  async getBalances(employeeId: string, asOf: Date = new Date()): Promise<LeaveBalanceRow[]> {
+  async getBalances(employeeId: string, asOf: Date = todayIST()): Promise<LeaveBalanceRow[]> {
     const date = toDateOnly(asOf);
     const [allocs, open, types] = await Promise.all([
       this.prisma.leaveAllocation.findMany({ where: { employeeId, fromDate: { lte: date }, toDate: { gte: date } } }),

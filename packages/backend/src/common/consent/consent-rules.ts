@@ -95,3 +95,13 @@ export function requestDueDate(from: Date, days = REQUEST_SLA_DAYS): Date {
 
 /** Document types that carry statutory identity/bank proof and are kept during a PARTIAL erasure. */
 export const KYC_DOCUMENT_TYPE = /^(pan|bank|passbook|cheque|uan|pf|esi)/i;
+
+/**
+ * The employer's own employment records (offer and appointment letters, relieving and experience letters, increment,
+ * promotion and settlement letters). Employers keep these to answer service, gratuity and tax questions, so a PARTIAL
+ * erasure keeps them as well.
+ */
+export const EMPLOYMENT_RECORD_TYPE = /(offer|appointment|relieving|experience|increment|promotion|confirmation|transfer|termination|settlement|f\s*&\s*f|full and final)\b/i;
+
+/** Kept by a PARTIAL erasure: identity and bank proof plus employment records. */
+export const keptOnPartialErasure = (documentType: string) => KYC_DOCUMENT_TYPE.test(documentType) || EMPLOYMENT_RECORD_TYPE.test(documentType);

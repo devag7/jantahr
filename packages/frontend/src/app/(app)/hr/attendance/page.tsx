@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { DecisionButtons } from '@/components/approvals/decision-buttons';
 import { DataTable } from '@/components/common/data-table';
 import { Field, FormGrid } from '@/components/common/field';
-import { Modal } from '@/components/common/modal';
+import { Modal, ConfirmDeleteButton } from '@/components/common/modal';
 import { MonthPicker } from '@/components/common/month-picker';
 import { PageHeader } from '@/components/common/page-header';
 import { SearchInput } from '@/components/common/search-input';
@@ -117,13 +117,13 @@ function ShiftsTab() {
         <CardContent><DataTable bare rows={shifts.data} loading={shifts.isLoading} error={shifts.error} rowKey={(s) => s.id} columns={[
           { key: 'n', header: 'Shift', cell: (s) => <span className="font-semibold">{s.name}</span> }, { key: 't', header: 'Timing', cell: (s) => `${s.startTime} - ${s.endTime}` }, { key: 'h', header: 'Hours (half-day)', cell: (s) => `${s.workingHours} (${s.halfDayThresholdHours})` },
           { key: 'g', header: 'Late grace', cell: (s) => `${s.lateEntryGraceMinutes} min`, hideOnMobile: true }, { key: 's', header: 'Status', cell: (s) => <StatusBadge status={s.status} /> },
-          { key: 'a', header: '', align: 'right', cell: (s) => <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setEdit(s)}>Edit</Button><Button size="icon" variant="ghost" aria-label="Delete shift" onClick={() => remove.mutate(s.id)}><Trash2 className="h-4 w-4" /></Button></div> },
+          { key: 'a', header: '', align: 'right', cell: (s) => <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setEdit(s)}>Edit</Button><ConfirmDeleteButton label="Delete shift" title={`Delete the ${s.name} shift?`} description="Employees on this shift fall back to their default shift. A shift already used in attendance cannot be deleted; mark it inactive instead." loading={remove.isPending} onConfirm={() => remove.mutateAsync(s.id)} /></div> },
         ]} /></CardContent></Card>
       <Card><CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle>Assignments & rosters</CardTitle><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setRoster(true)}>Rotating roster</Button><Button size="sm" onClick={() => setAssign(true)}>Assign shift</Button></div></CardHeader>
         <CardContent><DataTable bare rows={assignments.data} loading={assignments.isLoading} error={assignments.error} rowKey={(a) => a.id} emptyTitle="No shift assignments" emptyDescription="Employees use the default shift unless assigned." columns={[
           { key: 'e', header: 'Employee', cell: (a) => `${a.employee.firstName} ${a.employee.lastName}` }, { key: 's', header: 'Shift', cell: (a) => `${a.shiftType.name} (${a.shiftType.startTime}-${a.shiftType.endTime})` },
           { key: 'f', header: 'From', cell: (a) => formatDate(a.startDate, false) }, { key: 't', header: 'To', cell: (a) => (a.endDate ? formatDate(a.endDate, false) : 'Open') },
-          { key: 'x', header: '', align: 'right', cell: (a) => <Button size="icon" variant="ghost" aria-label="Remove" onClick={() => removeAssign.mutate(a.id)}><Trash2 className="h-4 w-4" /></Button> },
+          { key: 'x', header: '', align: 'right', cell: (a) => <ConfirmDeleteButton label="Remove shift assignment" title="Remove this shift assignment?" description="The employee goes back to their default shift for these dates." confirmLabel="Remove" loading={removeAssign.isPending} onConfirm={() => removeAssign.mutateAsync(a.id)} /> },
         ]} /></CardContent></Card>
       <ShiftModal shift={edit} onClose={() => setEdit(null)} />
       <AssignModal open={assign} onOpenChange={setAssign} />
@@ -213,7 +213,7 @@ function GeoTab() {
     <div className="space-y-6">
       <Card><CardHeader><CardTitle>Geo-fenced offices</CardTitle></CardHeader><CardContent className="space-y-4">
         <p className="text-caption text-muted-foreground">When at least one location is defined, employees can only check in within its radius. With none defined, check-in works from anywhere.</p>
-        <DataTable bare rows={locs.data} loading={locs.isLoading} error={locs.error} rowKey={(l) => l.id} emptyTitle="No geo-fence set" columns={[{ key: 'n', header: 'Location', cell: (l) => l.name }, { key: 'c', header: 'Coordinates', cell: (l) => `${l.latitude}, ${l.longitude}` }, { key: 'r', header: 'Radius', cell: (l) => `${l.radiusMeters} m` }, { key: 'x', header: '', align: 'right', cell: (l) => <Button size="icon" variant="ghost" aria-label="Delete" onClick={() => del.mutate(l.id)}><Trash2 className="h-4 w-4" /></Button> }]} />
+        <DataTable bare rows={locs.data} loading={locs.isLoading} error={locs.error} rowKey={(l) => l.id} emptyTitle="No geo-fence set" columns={[{ key: 'n', header: 'Location', cell: (l) => l.name }, { key: 'c', header: 'Coordinates', cell: (l) => `${l.latitude}, ${l.longitude}` }, { key: 'r', header: 'Radius', cell: (l) => `${l.radiusMeters} m` }, { key: 'x', header: '', align: 'right', cell: (l) => <ConfirmDeleteButton label={`Delete ${l.name}`} title={`Delete the ${l.name} location?`} description="Check-ins will no longer be allowed within this geo-fence." loading={del.isPending} onConfirm={() => del.mutateAsync(l.id)} /> }]} />
         <form className="grid gap-3 sm:grid-cols-5" onSubmit={(e) => { e.preventDefault(); create.mutate({ name: loc.name, latitude: Number(loc.latitude), longitude: Number(loc.longitude), radiusMeters: Number(loc.radiusMeters) }, { onSuccess: () => setLoc({ name: '', latitude: '', longitude: '', radiusMeters: '200' }) }); }}>
           <Input required placeholder="Name" aria-label="Name" value={loc.name} onChange={(e) => setLoc({ ...loc, name: e.target.value })} /><Input required type="number" step="any" placeholder="Latitude" aria-label="Latitude" value={loc.latitude} onChange={(e) => setLoc({ ...loc, latitude: e.target.value })} /><Input required type="number" step="any" placeholder="Longitude" aria-label="Longitude" value={loc.longitude} onChange={(e) => setLoc({ ...loc, longitude: e.target.value })} />
           <Input required type="number" min="20" placeholder="Radius (m)" aria-label="Radius" value={loc.radiusMeters} onChange={(e) => setLoc({ ...loc, radiusMeters: e.target.value })} /><div className="flex gap-2"><Button type="button" variant="outline" onClick={useMyLocation}>Use mine</Button><Button type="submit" disabled={create.isPending}>Add</Button></div>

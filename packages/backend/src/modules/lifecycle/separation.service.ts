@@ -41,15 +41,17 @@ export class SeparationService {
   async resign(user: AuthUser, dto: ResignDto) {
     const empId = this.access.requireEmployee(user);
     const emp = await this.prisma.employee.findUniqueOrThrow({ where: { id: empId } });
-    if (await this.prisma.employeeSeparation.findUnique({ where: { employeeId: empId } })) throw new BadRequestException('A separation is already in progress for you');
+    // one separation record per employee: a declined resignation is reused when they resign again (its decline stays in the audit log)
+    const previous = await this.prisma.employeeSeparation.findUnique({ where: { employeeId: empId } });
+    if (previous && previous.status !== 'REJECTED') throw new BadRequestException('A separation is already in progress for you');
     const notice = emp.noticeperiodDays ?? 30;
     const today = todayIST();
     const lwd = dto.lastWorkingDate ? toDateOnly(dto.lastWorkingDate) : addDays(today, notice);
     if (lwd < today) throw new BadRequestException('Last working date cannot be in the past');
-    const sep = await this.prisma.employeeSeparation.create({
-      data: { employeeId: empId, companyId: user.companyId, separationType: 'RESIGNATION', resignationDate: today, lastWorkingDate: lwd, noticePeriodDays: notice, exitInterviewNotes: dto.reason },
-      include: SEP_INCLUDE,
-    });
+    const fields = { separationType: 'RESIGNATION' as const, resignationDate: today, lastWorkingDate: lwd, noticePeriodDays: notice, exitInterviewNotes: dto.reason, status: 'PENDING' as const, decidedAt: null, decisionComment: null };
+    const sep = previous
+      ? await this.prisma.employeeSeparation.update({ where: { id: previous.id }, data: fields, include: SEP_INCLUDE })
+      : await this.prisma.employeeSeparation.create({ data: { ...fields, employeeId: empId, companyId: user.companyId }, include: SEP_INCLUDE });
     await this.notifications.notifyApproverOf(empId, user.companyId, { title: 'Resignation submitted', message: `${emp.firstName} ${emp.lastName} has resigned (LWD ${isoDate(lwd)})`, type: 'APPROVAL', link: '/approvals' });
     return sep;
   }
@@ -58,16 +60,17 @@ export class SeparationService {
     const emp = await this.prisma.employee.findFirst({ where: { id: dto.employeeId, companyId: user.companyId } });
     if (!emp) throw new NotFoundException('Employee not found');
     if (emp.status === 'LEFT') throw new BadRequestException('Employee has already left');
-    if (await this.prisma.employeeSeparation.findUnique({ where: { employeeId: emp.id } })) throw new BadRequestException('A separation already exists for this employee');
+    const previous = await this.prisma.employeeSeparation.findUnique({ where: { employeeId: emp.id } });
+    if (previous && previous.status !== 'REJECTED') throw new BadRequestException('A separation already exists for this employee');
     if (toDateOnly(dto.lastWorkingDate).getTime() < toDateOnly(emp.dateOfJoining).getTime()) throw new BadRequestException('The last working day cannot be before the date of joining');
-    const sep = await this.prisma.employeeSeparation.create({
-      data: {
-        employeeId: emp.id, companyId: user.companyId, separationType: dto.separationType, resignationDate: todayIST(), lastWorkingDate: toDateOnly(dto.lastWorkingDate),
-        noticePeriodDays: dto.noticePeriodDays ?? emp.noticeperiodDays ?? 30, exitInterviewNotes: dto.reason, status: 'APPROVED',
-        clearances: { create: CLEARANCE_DEPARTMENTS.map((department) => ({ department })) },
-      },
-      include: SEP_INCLUDE,
-    });
+    const fields = {
+      separationType: dto.separationType, resignationDate: todayIST(), lastWorkingDate: toDateOnly(dto.lastWorkingDate),
+      noticePeriodDays: dto.noticePeriodDays ?? emp.noticeperiodDays ?? 30, exitInterviewNotes: dto.reason, status: 'APPROVED' as const, decidedAt: new Date(), decisionComment: null,
+      clearances: { create: CLEARANCE_DEPARTMENTS.map((department) => ({ department })) },
+    };
+    const sep = previous
+      ? await this.prisma.employeeSeparation.update({ where: { id: previous.id }, data: fields, include: SEP_INCLUDE })
+      : await this.prisma.employeeSeparation.create({ data: { ...fields, employeeId: emp.id, companyId: user.companyId }, include: SEP_INCLUDE });
     await this.prisma.employee.update({ where: { id: emp.id }, data: { dateOfResignation: todayIST(), lastWorkingDate: sep.lastWorkingDate } });
     return sep;
   }
@@ -89,13 +92,17 @@ export class SeparationService {
     await this.access.assertCanApproveFor(user, s.employeeId);
     if (s.status !== 'PENDING') throw new BadRequestException('Already processed');
     if (!approve) {
-      await this.prisma.employeeSeparation.delete({ where: { id } });
+      // kept as REJECTED with who decided and why, instead of deleting it; the audit log keeps it even if they resign again
+      await this.prisma.$transaction([
+        this.prisma.employeeSeparation.update({ where: { id }, data: { status: 'REJECTED', decidedAt: new Date(), decisionComment: dto.comment ?? null } }),
+        this.prisma.auditLog.create({ data: { userId: user.userId, entityType: 'separation', entityId: id, action: 'DECLINE', changes: JSON.stringify({ employeeId: s.employeeId, resignationDate: s.resignationDate, lastWorkingDate: s.lastWorkingDate, reason: s.exitInterviewNotes, comment: dto.comment ?? null }) } }),
+      ]);
       await this.notifications.notifyEmployee(s.employeeId, { title: 'Resignation not accepted', message: dto.comment || 'Please speak to HR', type: 'LIFECYCLE', link: '/me/profile' });
       return { rejected: true };
     }
     const lwd = dto.lastWorkingDate ? toDateOnly(dto.lastWorkingDate) : s.lastWorkingDate!;
     await this.prisma.$transaction([
-      this.prisma.employeeSeparation.update({ where: { id }, data: { status: 'APPROVED', lastWorkingDate: lwd, clearances: { create: CLEARANCE_DEPARTMENTS.map((department) => ({ department })) } } }),
+      this.prisma.employeeSeparation.update({ where: { id }, data: { status: 'APPROVED', decidedAt: new Date(), decisionComment: dto.comment ?? null, lastWorkingDate: lwd, clearances: { create: CLEARANCE_DEPARTMENTS.map((department) => ({ department })) } } }),
       this.prisma.employee.update({ where: { id: s.employeeId }, data: { dateOfResignation: s.resignationDate, lastWorkingDate: lwd } }),
     ]);
     await this.notifications.notifyEmployee(s.employeeId, { title: 'Resignation accepted', message: `Your last working day is ${isoDate(lwd)}`, type: 'LIFECYCLE', link: '/me/profile' });

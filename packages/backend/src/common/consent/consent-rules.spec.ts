@@ -1,4 +1,4 @@
-import { breachBoardDeadline, NOTICE_VERSION, planErasure, requestDueDate, resolveConsents, isConsentPurpose, KYC_DOCUMENT_TYPE } from './consent-rules';
+import { breachBoardDeadline, NOTICE_VERSION, planErasure, requestDueDate, resolveConsents, isConsentPurpose, KYC_DOCUMENT_TYPE, keptOnPartialErasure } from './consent-rules';
 
 const at = (s: string) => new Date(s);
 
@@ -76,5 +76,10 @@ describe('request SLA and KYC documents', () => {
   it('keeps PAN/bank/PF proofs during partial erasure but not other documents', () => {
     for (const t of ['PAN Card', 'Bank passbook', 'UAN letter', 'PF nomination', 'ESI card']) expect(KYC_DOCUMENT_TYPE.test(t)).toBe(true);
     for (const t of ['Aadhaar', 'Resume', 'Photo', 'Offer letter']) expect(KYC_DOCUMENT_TYPE.test(t)).toBe(false);
+  });
+
+  it('a partial erasure keeps employment records as well as KYC proof', () => {
+    for (const t of ['Offer letter', 'Appointment letter', 'Relieving letter', 'Experience letter', 'Increment letter', 'Full and final settlement', 'PAN']) expect(keptOnPartialErasure(t)).toBe(true);
+    for (const t of ['Aadhaar', 'Passport', 'Address proof', 'Education certificate', 'Other', 'Resume']) expect(keptOnPartialErasure(t)).toBe(false);
   });
 });

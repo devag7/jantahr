@@ -135,7 +135,7 @@ export class DashboardService {
     const today = todayIST();
     const [emp, balances, punch, log, slips, announcements, holidays, policiesPending, myOpenLeaves, myTasks, pendingApprovals] = await Promise.all([
       this.prisma.employee.findUniqueOrThrow({ where: { id: empId }, include: { department: { select: { name: true } }, designation: { select: { name: true } }, reportingManager: { select: { firstName: true, lastName: true } } } }),
-      this.balances.getBalances(empId, new Date()),
+      this.balances.getBalances(empId, todayIST()),
       this.checkin.status(user),
       this.attendance.monthLog(user, empId, today.getUTCFullYear(), today.getUTCMonth() + 1),
       this.prisma.salarySlip.findMany({ where: { employeeId: empId, status: { in: ['APPROVED', 'PAID'] } }, orderBy: [{ year: 'desc' }, { month: 'desc' }], take: 3 }),

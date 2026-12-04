@@ -370,8 +370,13 @@ model EmployeeDocument {
   verifiedBy   String?
   verifiedAt   DateTime?
   createdAt    DateTime  @default(now())
+  /// Moved to the bin: hidden from lists, restorable by HR, purged with its file 30 days later
+  deletedAt    DateTime?
+  deletedBy    String?
 
   employee Employee @relation(fields: [employeeId], references: [id])
+
+  @@index([deletedAt])
 }
 
 model HolidayList {
@@ -643,6 +648,8 @@ model PayrollEntry {
   totalEmployerContribution Decimal?         @db.Decimal(15, 2)
   processedBy               String?
   processedAt               DateTime?
+  /// First time the run was approved (payslips published). Never cleared by a reopen: such a run cannot be deleted.
+  approvedAt                DateTime?
   createdAt                 DateTime         @default(now())
   updatedAt                 DateTime         @updatedAt
 
@@ -1211,6 +1218,9 @@ model EmployeeSeparation {
   relievingLetterIssued  Boolean         @default(false)
   experienceLetterIssued Boolean         @default(false)
   status                 ApprovalStatus  @default(PENDING)
+  /// Kept when a resignation is declined instead of deleting the record; cleared if the employee resigns again
+  decidedAt              DateTime?
+  decisionComment        String?         @db.Text
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
   employee               Employee        @relation(fields: [employeeId], references: [id])

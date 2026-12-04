@@ -115,7 +115,7 @@ export class PayrollRunService {
 
     await this.prisma.$transaction(async (tx) => {
       await tx.salarySlip.updateMany({ where: { payrollEntryId: runId }, data: { status: 'APPROVED' } });
-      await tx.payrollEntry.update({ where: { id: runId }, data: { status: 'APPROVED' } });
+      await tx.payrollEntry.update({ where: { id: runId }, data: { status: 'APPROVED', approvedAt: run.approvedAt ?? new Date() } });
       for (const s of slips) {
         const stored = s.postings as unknown as StoredPostings | null;
         const postings: SlipPostings = stored ?? (await this.legacyPostings(tx, s));
@@ -234,6 +234,8 @@ export class PayrollRunService {
   async deleteRun(user: AuthUser, runId: string) {
     const run = await this.getRun(user.companyId, runId);
     if (run.status === 'APPROVED' || run.status === 'PAID') throw new BadRequestException('Approved payroll cannot be deleted');
+    // reopened after approval: employees were notified and saw these payslips, so it can be corrected and approved again, never deleted
+    if (run.approvedAt) throw new BadRequestException('This run was approved once and its payslips were published. Correct it and approve it again; it cannot be deleted.');
     await this.prisma.$transaction([
       this.prisma.salarySlip.deleteMany({ where: { payrollEntryId: runId } }),
       this.prisma.payrollEntry.delete({ where: { id: runId } }),

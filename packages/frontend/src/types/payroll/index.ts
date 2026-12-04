@@ -20,7 +20,7 @@ export interface Slip {
   totalWorkingDays: number; paymentDays: number; absentDays: number; leaveWithoutPay: number; grossPay: number; totalDeductions: number; netPay: number; roundedTotal: number; taxRegime: TaxRegime;
   pfEmployee: number; esiEmployee: number; professionalTax: number; tds: number; loanDeduction: number; employerContribution: number; remarks: string | null; paidAt: string | null; earnings: SlipLine[]; deductions: SlipLine[];
 }
-export interface PayrollRun { id: string; month: number; year: number; status: PayrollStatus; employeeCount: number; totalGross: number | null; totalDeductions: number | null; totalNet: number | null; totalEmployerContribution: number | null; treatUnmarkedAsLop: boolean; processedAt: string | null }
+export interface PayrollRun { id: string; month: number; year: number; status: PayrollStatus; employeeCount: number; totalGross: number | null; totalDeductions: number | null; totalNet: number | null; totalEmployerContribution: number | null; treatUnmarkedAsLop: boolean; processedAt: string | null; approvedAt?: string | null }
 export interface PayrollRunDetail extends PayrollRun { slips: Slip[] }
 export interface RunResult { run: PayrollRun; generated: number; skipped: { employeeId: string; employeeCode: string; name: string; reason: string }[] }
 export interface TaxSubCategory { id: string; code: string; name: string; maxAmount: number }

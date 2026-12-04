@@ -18,6 +18,8 @@ export const employeesService = {
   documents: (id: string) => get<EmployeeDocument[]>(E.employees.documents(id)),
   addDocument: (id: string, form: FormData) => upload<EmployeeDocument>(E.employees.documents(id), form),
   removeDocument: (docId: string) => del<Ok>(E.employees.doc(docId)),
+  deletedDocuments: (id: string) => get<EmployeeDocument[]>(E.employees.docsDeleted(id)),
+  restoreDocument: (docId: string) => post<EmployeeDocument>(E.employees.docRestore(docId)),
   verifyDocument: (docId: string) => post<EmployeeDocument>(E.employees.docVerify(docId)),
   downloadDocument: (docId: string, name: string) => downloadFile(E.employees.docDownload(docId), undefined, name),
 };

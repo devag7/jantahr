@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DEFAULT_RETENTION_YEARS, KYC_DOCUMENT_TYPE, ErasurePlan, planErasure } from '../../common/consent/consent-rules';
+import { DEFAULT_RETENTION_YEARS, ErasurePlan, keptOnPartialErasure, planErasure } from '../../common/consent/consent-rules';
 import { StorageService } from '../../common/storage/storage.service';
 import { AuthUser } from '../../common/types';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -66,7 +66,7 @@ export class ErasureService {
     const full = plan.level === 'FULL';
 
     const removeFiles: string[] = [];
-    const docsToDrop = e.documents.filter((d) => full || !KYC_DOCUMENT_TYPE.test(d.documentType));
+    const docsToDrop = e.documents.filter((d) => full || !keptOnPartialErasure(d.documentType));
     removeFiles.push(...docsToDrop.map((d) => d.fileUrl));
     const selfies = await this.prisma.employeeCheckin.findMany({ where: { employeeId, selfieUrl: { not: null } }, select: { selfieUrl: true } });
     removeFiles.push(...selfies.map((s) => s.selfieUrl!));
@@ -111,7 +111,7 @@ export class ErasureService {
     return {
       level: plan.level, reason: plan.reason, retainUntil: plan.retainUntil ?? null,
       erased: ['Contact details, family & emergency contacts, addresses', 'Aadhaar number', 'Profile photo', 'Check-in selfies, GPS coordinates and IPs', 'Sessions and notifications', `${docsToDrop.length} document(s)`, ...(full ? ['Name, email, date of birth, PAN, bank and PF/ESI identifiers'] : [])],
-      retained: full ? ['Employee code and non-identifying payroll amounts'] : ['Name, work email, date of birth', 'PAN, bank account, UAN / ESIC / PF numbers', 'KYC documents', 'Payroll, leave and attendance records'],
+      retained: full ? ['Employee code and non-identifying payroll amounts'] : ['Name, work email, date of birth', 'PAN, bank account, UAN / ESIC / PF numbers', 'KYC documents', 'Offer, appointment, relieving and experience letters', 'Payroll, leave and attendance records'],
     };
   }
 

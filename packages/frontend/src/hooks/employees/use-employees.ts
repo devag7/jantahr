@@ -12,6 +12,8 @@ export const useMyProfile = () => useQuery({ queryKey: ['employees', 'me'], quer
 export const useDirectory = (search?: string, departmentId?: string) => useQuery({ queryKey: ['employees', 'directory', search, departmentId], queryFn: () => employeesService.directory(search, departmentId), placeholderData: keepPreviousData });
 export const useOrgChart = () => useQuery({ queryKey: ['employees', 'org-chart'], queryFn: employeesService.orgChart });
 export const useEmployeeDocuments = (id: string) => useQuery({ queryKey: ['employees', 'docs', id], queryFn: () => employeesService.documents(id), enabled: !!id });
+/** HR only: documents in the 30-day bin. */
+export const useDeletedDocuments = (id: string, enabled: boolean) => useQuery({ queryKey: ['employees', 'docs', id, 'deleted'], queryFn: () => employeesService.deletedDocuments(id), enabled: !!id && enabled });
 
 export const useCreateEmployee = () => useApiMutation((d: EmployeeInput) => employeesService.create(d), { invalidate: [employeeKeys.all, ['lifecycle'], ['reports']] });
 export const useUpdateEmployee = (id: string) => useApiMutation((d: Partial<EmployeeInput>) => employeesService.update(id, d), { invalidate: [employeeKeys.all], success: 'Employee updated' });
@@ -20,5 +22,6 @@ export const useSetEmployeeStatus = (id: string) => useApiMutation((s: EmployeeS
 export const useResetEmployeePassword = (id: string) => useApiMutation(() => employeesService.resetPassword(id));
 export const useImportEmployees = () => useApiMutation((csv: string) => employeesService.importCsv(csv), { invalidate: [employeeKeys.all, ['org']] });
 export const useAddDocument = (id: string) => useApiMutation((f: FormData) => employeesService.addDocument(id, f), { invalidate: [['employees', 'docs', id]], success: 'Document uploaded' });
-export const useRemoveDocument = (id: string) => useApiMutation((docId: string) => employeesService.removeDocument(docId), { invalidate: [['employees', 'docs', id]], success: 'Document removed' });
+export const useRemoveDocument = (id: string) => useApiMutation((docId: string) => employeesService.removeDocument(docId), { invalidate: [['employees', 'docs', id]], success: 'Document moved to the bin' });
+export const useRestoreDocument = (id: string) => useApiMutation((docId: string) => employeesService.restoreDocument(docId), { invalidate: [['employees', 'docs', id]], success: 'Document restored' });
 export const useVerifyDocument = (id: string) => useApiMutation((docId: string) => employeesService.verifyDocument(docId), { invalidate: [['employees', 'docs', id]], success: 'Document verified' });

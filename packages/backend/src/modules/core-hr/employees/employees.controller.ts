@@ -65,6 +65,12 @@ export class EmployeesController {
     return this.service.verifyDocument(user, docId);
   }
 
+  @Roles(...ADMIN_ROLES)
+  @Post('documents/:docId/restore')
+  restoreDoc(@CurrentUser() user: AuthUser, @Param('docId') docId: string) {
+    return this.service.restoreDocument(user, docId);
+  }
+
   @Delete('documents/:docId')
   removeDoc(@CurrentUser() user: AuthUser, @Param('docId') docId: string) {
     return this.service.deleteDocument(user, docId);
@@ -96,6 +102,12 @@ export class EmployeesController {
   @Get(':id/documents')
   documents(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.service.listDocuments(user, id);
+  }
+
+  @Roles(...ADMIN_ROLES)
+  @Get(':id/documents/deleted')
+  deletedDocuments(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.service.deletedDocuments(user, id);
   }
 
   @Post(':id/documents')

@@ -318,7 +318,9 @@ const oldLoanAfter = loansNow.find((l) => l.id === loanList.data?.[0]?.id);
 ok('reopen leaves a loan recovered in earlier months as it was', oldLoanAfter?.status === loanList.data?.[0]?.status && oldLoanAfter.paidInstallments === 6 && Number(oldLoanAfter.outstanding) === 0, oldLoanAfter);
 const newLoanAfter = loansNow.find((l) => l.id === newLoan.data?.id);
 ok('reopen puts back exactly the instalment approval recovered', newLoanAfter?.status === 'ACTIVE' && newLoanAfter.paidInstallments === 0 && Number(newLoanAfter.outstanding) === 5000, newLoanAfter);
-ok('delete current-month run', (await call('DELETE', `/payroll/runs/${curId}`, pay)).data?.ok === true);
+// it was approved once (payslips were published), so after the reopen it can be corrected but never deleted
+const delAfterReopen = await call('DELETE', `/payroll/runs/${curId}`, pay);
+ok('a run approved once cannot be deleted after a reopen', delAfterReopen.status === 400 && /approved once/.test(delAfterReopen.data?.message ?? ''), delAfterReopen.data);
 ok('close the smoke-test loan', (await call('POST', `/payroll/loans/${newLoan.data?.id}/close`, pay)).status < 300);
 
 // ---- lifecycle / performance / expenses / helpdesk / recruitment ----

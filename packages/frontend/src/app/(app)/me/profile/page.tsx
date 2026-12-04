@@ -54,7 +54,10 @@ function ResignCard({ e }: { e: Employee }) {
   const mine = seps.data?.find((s) => s.employeeId === e.id);
   return (
     <Card><CardHeader><CardTitle>Resignation</CardTitle></CardHeader><CardContent className="space-y-3 text-caption">
-      {mine ? (
+      {mine && mine.status === 'REJECTED' && (
+        <p className="rounded-md bg-muted/50 p-3 text-muted-foreground">Your resignation submitted on {formatDate(mine.resignationDate)} was declined{mine.decisionComment ? `: ${mine.decisionComment}` : '.'} You can submit a new one.</p>
+      )}
+      {mine && mine.status !== 'REJECTED' ? (
         <div className="space-y-2"><div className="flex items-center gap-2"><StatusBadge status={mine.status} label={mine.status === 'PENDING' ? 'Awaiting approval' : 'Accepted'} /><span className="text-muted-foreground">Last working day: <b className="text-foreground">{formatDate(mine.lastWorkingDate)}</b></span></div>
           {mine.status === 'APPROVED' && <p className="text-muted-foreground">Clearance: {mine.clearances.filter((c) => c.status !== 'PENDING').length}/{mine.clearances.length} departments cleared.</p>}</div>
       ) : (
