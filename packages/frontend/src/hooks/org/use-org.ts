@@ -30,6 +30,9 @@ export const useUpdateHolidayList = () => useApiMutation((v: { id: string; data:
 export const useDeleteHolidayList = () => useApiMutation(orgService.deleteHolidayList, { invalidate: [...inv], success: 'Holiday list deleted' });
 
 export const useCompanyModules = () => useQuery({ queryKey: ['org', 'modules'], queryFn: orgService.modules });
+/** What switching the leave year to `startMonth` would do (Super Admin); only fetched while a different pattern is picked. */
+export const useLeaveYearPreview = (startMonth: number, enabled: boolean) => useQuery({ queryKey: ['org', 'leave-year', startMonth], queryFn: () => orgService.leaveYearPreview(startMonth), enabled });
+export const useSetLeaveYear = () => useApiMutation((startMonth: number) => orgService.setLeaveYear(startMonth), { invalidate: [['org'], ['leave']], success: 'Leave year changed' });
 /** Saves the switched-off list, then reloads the session so navigation and Home pick it up at once. */
 export function useSetCompanyModules() {
   const bootstrap = useAuthStore((s) => s.bootstrap);

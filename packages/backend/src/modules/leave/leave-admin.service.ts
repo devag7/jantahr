@@ -96,7 +96,7 @@ export class LeaveAdminService {
         where: { leavePolicyId_employeeId_effectiveFrom: { leavePolicyId: policyId, employeeId: e.id, effectiveFrom } },
         create: { leavePolicyId: policyId, employeeId: e.id, companyId, effectiveFrom, assignedById: assignedById ?? undefined }, update: {},
       });
-      await this.allocations.allocateForEmployee(e.id, effectiveFrom.getUTCFullYear());
+      await this.allocations.allocateForEmployee(e.id, await this.allocations.leaveYearFor(companyId, effectiveFrom));
     }
     return { assigned: emps.length };
   }

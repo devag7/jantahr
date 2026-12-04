@@ -2,7 +2,7 @@ import type { FeatureKey } from '@/types/billing';
 export interface Department { id: string; name: string; parentDepartmentId: string | null; headId: string | null; employeeCount: number }
 export interface Designation { id: string; name: string; description: string | null; employeeCount: number }
 export interface CompanyProfile {
-  id: string; name: string; legalName: string; logo?: string | null; registrationNumber: string | null; pan: string | null; tan: string | null; pfNumber: string | null; esiNumber: string | null;
+  id: string; name: string; legalName: string; logo?: string | null; leaveYearStartMonth?: number; registrationNumber: string | null; pan: string | null; tan: string | null; pfNumber: string | null; esiNumber: string | null;
   ptRegistration: string | null; gstin: string | null; address: string | null; city: string | null; state: string | null; pincode: string | null; phone: string | null; email: string | null;
   website: string | null; pfEnabled: boolean; esiEnabled: boolean; ptEnabled: boolean; lwfEnabled: boolean; isMetroCity: boolean; weeklyOffDays: number[];
 }
@@ -26,3 +26,9 @@ export interface CompanyModule {
   dependents: FeatureKey[];
 }
 export interface CompanyModules { mandatory: { key: FeatureKey; label: string }[]; modules: CompanyModule[] }
+
+/** GET /company/leave-year/preview: what switching the leave year would do. */
+export interface LeaveYearPreview {
+  current: string; next: string; changes: boolean; message: string;
+  stretchTo?: string | null; firstNewYear?: string; allocations?: number; employees?: number; earlyAllocations?: number; blocked?: string | null; done?: boolean;
+}

@@ -212,6 +212,9 @@ model Company {
   isMetroCity        Boolean   @default(false)
   /// Modules a Super Admin switched off (Settings > Modules); see src/modules/billing/modules.ts
   disabledModules    String[]  @default([])
+  /// Month the leave year starts in: 1 = January-December (default), 4 = April-March. Changed only through
+  /// CompanyService.setLeaveYear, which stretches the current year to the new pattern's first start.
+  leaveYearStartMonth Int @default(1)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

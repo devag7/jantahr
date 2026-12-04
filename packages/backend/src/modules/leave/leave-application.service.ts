@@ -12,6 +12,7 @@ import { PayProfileService } from '../payroll/runs/pay-profile.service';
 import { computeLeaveDays } from './leave-days';
 import { ApplyLeaveDto, CompOffDto, EncashmentDto, LeaveListDto } from './leave.dto';
 import { LeaveBalanceService } from './leave-balance.service';
+import { leaveYearOf } from './leave-year';
 import { LeaveAllocationService } from './leave-allocation.service';
 import { errorMessage } from '../../common/utils/errors';
 
@@ -60,8 +61,9 @@ export class LeaveApplicationService {
     });
     const available = await this.balances.getAvailable(emp.id, lt.id, from);
     // leave that runs past 31 December is charged to each year's own allocation
-    const parts = yearPortions(calc, from, calc.totalDays, dto.halfDay ? isoDate(dto.halfDayDate ? toDateOnly(dto.halfDayDate) : from) : null);
-    await this.ensureYears(emp.id, parts);
+    const startMonth = await this.allocations.startMonthOf(user.companyId);
+    const parts = yearPortions(calc, from, calc.totalDays, dto.halfDay ? isoDate(dto.halfDayDate ? toDateOnly(dto.halfDayDate) : from) : null, startMonth);
+    await this.ensureYears(emp.id, parts, startMonth);
     const byYear = await Promise.all(parts.map(async (p) => ({ ...p, available: await this.balances.getAvailable(emp.id, lt.id, p.onDate) })));
     return { ...calc, available, byYear, leaveType: lt.name };
   }
@@ -147,8 +149,9 @@ export class LeaveApplicationService {
       from: app.fromDate, to: app.toDate, halfDay: app.halfDay, halfDayDate: app.halfDayDate, includeHolidays: lt.includeHolidays, sandwichRule: lt.sandwichRule, isNonWorking: nw.isNonWorking,
     });
 
-    const split = yearPortions(calc, app.fromDate, num(app.totalLeaveDays), app.halfDay && app.halfDayDate ? isoDate(app.halfDayDate) : null);
-    if (!lt.isLWP) await this.ensureYears(app.employeeId, split);
+    const startMonth = await this.allocations.startMonthOf(app.companyId);
+    const split = yearPortions(calc, app.fromDate, num(app.totalLeaveDays), app.halfDay && app.halfDayDate ? isoDate(app.halfDayDate) : null, startMonth);
+    if (!lt.isLWP) await this.ensureYears(app.employeeId, split, startMonth);
     try {
       await this.prisma.$transaction(async (tx) => {
         if (!lt.isLWP) {
@@ -211,11 +214,11 @@ export class LeaveApplicationService {
   }
 
   /**
-   * A leave reaching into next year needs next year's allocation, which the yearly rollover only creates on 1 January:
-   * create it now (the same idempotent allocation the rollover runs; carry-forward is kept in step on every approval).
+   * A leave reaching into next leave year needs that year's allocation, which the rollover only creates when the year
+   * starts: create it now (the same idempotent allocation the rollover runs; carry-forward is kept in step on approval).
    */
-  private async ensureYears(employeeId: string, parts: { year: number; onDate: Date }[]) {
-    const thisYear = todayIST().getUTCFullYear();
+  private async ensureYears(employeeId: string, parts: { year: number; onDate: Date }[], startMonth: number) {
+    const thisYear = leaveYearOf(startMonth, todayIST());
     for (const p of parts) if (p.year > thisYear) await this.allocations.allocateForEmployee(employeeId, p.year);
   }
 
@@ -289,7 +292,7 @@ export class LeaveApplicationService {
     const basicDa = await this.payProfile.getBasicDaMonthly(empId, year);
     if (!basicDa) throw new BadRequestException('No salary structure assigned yet: contact HR');
     const amount = round2((basicDa / 30) * dto.days);
-    const bounds = this.allocations.yearBounds(year.getUTCFullYear());
+    const bounds = this.allocations.yearBounds(await this.allocations.leaveYearFor(user.companyId, year), await this.allocations.startMonthOf(user.companyId));
     return this.prisma.leaveEncashment.create({ data: { employeeId: empId, leaveTypeId: lt.id, leavePeriodFrom: bounds.from, leavePeriodTo: bounds.to, encashableDays: dto.days, encashmentAmount: amount } });
   }
 
@@ -368,16 +371,20 @@ export class LeaveApplicationService {
  * December days from this year and the January days from next year. A half day counts 0.5. The parts always add up to
  * `total` (the days stored on the application); a single-year leave is one part on its from-date, as before.
  */
-export function yearPortions(calc: { countedDates: string[] }, from: Date, total: number, halfDayIso?: string | null): { year: number; days: number; onDate: Date }[] {
-  const fromYear = from.getUTCFullYear();
-  const byYear = new Map<number, number>();
+export function yearPortions(calc: { countedDates: string[] }, from: Date, total: number, halfDayIso?: string | null, startMonth = 1): { year: number; days: number; onDate: Date }[] {
+  const fromYear = leaveYearOf(startMonth, from);
+  const byYear = new Map<number, { days: number; first: string }>();
   for (const iso of calc.countedDates) {
-    const y = Number(iso.slice(0, 4));
-    byYear.set(y, (byYear.get(y) ?? 0) + (halfDayIso === iso ? 0.5 : 1));
+    const y = leaveYearOf(startMonth, toDateOnly(iso));
+    const cur = byYear.get(y) ?? { days: 0, first: iso };
+    cur.days += halfDayIso === iso ? 0.5 : 1;
+    if (iso < cur.first) cur.first = iso;
+    byYear.set(y, cur);
   }
   const years = [...byYear.keys()].sort((a, b) => a - b);
   if (years.length <= 1) return [{ year: fromYear, days: total, onDate: from }];
-  const parts = years.map((y) => ({ year: y, days: byYear.get(y)!, onDate: y === fromYear ? from : new Date(Date.UTC(y, 0, 1)) }));
+  // each later year is charged on its first counted day, which its own allocation covers (a stretched year included)
+  const parts = years.map((y) => ({ year: y, days: byYear.get(y)!.days, onDate: y === fromYear ? from : toDateOnly(byYear.get(y)!.first) }));
   const diff = Math.round((total - parts.reduce((t, p) => t + p.days, 0)) * 100) / 100;
   if (diff) parts[parts.length - 1].days = Math.round((parts[parts.length - 1].days + diff) * 100) / 100;
   return parts.filter((p) => p.days > 0);

@@ -438,6 +438,32 @@ ok('tenant B cannot open tenant A employee', (await call('GET', `/employees/${li
 ok('tenant B has own defaults', (await call('GET', '/leave/types', O)).data?.length === 8 && (await call('GET', '/payroll/structures', O)).data?.length === 1);
 ok('tenant B cannot see A payroll run', (await call('GET', `/payroll/runs/${runs.data[0].id}`, O)).status === 404);
 ok('tenant B cannot approve A leave', (await call('POST', `/leave/applications/${apply.data.id}/approve`, O, {})).status === 404);
+// leave year: tenant B switches January-December to April-March; its running year stretches to the next 31 March
+{
+  const me = (await call('GET', '/auth/me', O)).data;
+  const allocsOf = async () => (await call('GET', `/leave/allocations?employeeId=${me.employee.id}`, O)).data || [];
+  // a fresh seed may not have opened tenant B's current year yet: open it so there is a running balance to stretch
+  // tenant B is a bare new company (no leave policy yet): give its Super Admin one balance for this calendar year
+  const lt = ((await call('GET', '/leave/types', O)).data || []).find((t) => !t.isLWP && !t.isCompensatory && !t.applicableGender);
+  const y = today.slice(0, 4);
+  const ma = await call('POST', '/leave/allocations', O, { employeeId: me.employee.id, leaveTypeId: lt?.id, days: 5, fromDate: `${y}-01-01`, toDate: `${y}-12-31`, reason: 'smoke' });
+  ok('tenant B has a running balance for this calendar year', ma.status < 300, ma.data);
+  const before = await allocsOf();
+  const running = before.filter((x) => x.fromDate.slice(0, 10) <= today && x.toDate.slice(0, 10) >= today);
+  const yearEnd = running.map((x) => x.toDate.slice(0, 10)).sort().pop();
+  const endY = Number(yearEnd?.slice(0, 4));
+  const expectEnd = yearEnd?.slice(5) <= '03-31' ? `${endY}-03-31` : `${endY + 1}-03-31`;
+  ok('HR (not the Super Admin) cannot change the leave year', (await call('PUT', '/company/leave-year', hr, { startMonth: 4 })).status === 403);
+  const pv = await call('GET', '/company/leave-year/preview?startMonth=4', O);
+  ok('leave year preview: the running year stretches to the next 31 March', pv.status === 200 && pv.data?.stretchTo === expectEnd && pv.data?.allocations === running.length, pv.data);
+  const sw = await call('PUT', '/company/leave-year', O, { startMonth: 4 });
+  ok('Super Admin switches the leave year to April-March', sw.status === 200 && sw.data?.done === true, sw.data);
+  const after = await allocsOf();
+  ok('every running balance now ends on that 31 March, none duplicated', after.length === before.length && after.filter((x) => running.some((r) => r.id === x.id)).every((x) => x.toDate.slice(0, 10) === expectEnd), after.map((x) => x.toDate));
+  ok('the monthly accrual adds no overlapping year after the switch', (await call('POST', '/leave/accrual/run', O)).status < 300 && (await allocsOf()).length === before.length);
+  ok('balances still read after the switch', (await call('GET', '/leave/balance', O)).status === 200);
+  ok('switching to the same pattern again changes nothing', (await call('PUT', '/company/leave-year', O, { startMonth: 4 })).data?.changes === false);
+}
 const totpEnrol = await enrollTotp(O);
 ok('TOTP enrolled in Supabase', totpEnrol.session.status === 200, totpEnrol.session);
 ok('mfa sync turns on two-factor', (await call('POST', '/auth/mfa/sync', totpEnrol.session.accessToken)).data?.mfaEnabled === true);
