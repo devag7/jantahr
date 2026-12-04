@@ -29,4 +29,10 @@ describe('payroll changes to your own pay', () => {
     await expect(svc.assign(payroll, { employeeId: 'eOther', salaryStructureId: 's1', fromDate: '2026-04-01', base: 1 } as any)).rejects.toThrow(/Salary structure not found/);
     await expect(svc.createAdditional(payroll, { employeeId: 'eOther', salaryComponentId: 'c1', amount: 1, payrollDate: '2026-04-01' } as any)).rejects.toThrow(/non-statutory/);
   });
+
+  it('are allowed for the Super Admin, the company owner (often the only admin)', async () => {
+    const svc = setup();
+    const owner = { ...payroll, role: 'SUPER_ADMIN' };
+    await expect(svc.assign(owner, { employeeId: 'eSelf', salaryStructureId: 's1', fromDate: '2026-04-01', base: 1 } as any)).rejects.toThrow(/Salary structure not found/);
+  });
 });

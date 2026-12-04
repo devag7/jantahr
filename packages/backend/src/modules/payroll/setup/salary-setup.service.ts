@@ -137,9 +137,12 @@ export class SalarySetupService {
     };
   }
 
-  /** Payroll staff must not set their own pay, extras or loans: another payroll user has to make that change. */
+  /**
+   * HR and payroll staff must not set their own pay, extras or loans: another admin has to make that change. The
+   * Super Admin is the company's owner (often the only admin in a small company), so they may set their own.
+   */
   private assertNotSelf(user: AuthUser, employeeId: string) {
-    if (user.employeeId && employeeId === user.employeeId) throw new ForbiddenException('You cannot change your own pay: ask another HR or payroll admin to do it');
+    if (user.role !== 'SUPER_ADMIN' && user.employeeId && employeeId === user.employeeId) throw new ForbiddenException('You cannot change your own pay: ask another HR or payroll admin to do it');
   }
 
   // ---- assignments ---------------------------------------------------------
