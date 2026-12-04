@@ -92,7 +92,8 @@ export function QuickAction({ icon, label, color, onPress }: { icon: IconName; l
       android_ripple={Platform.OS === 'android' ? { color: colors.cardPressed, borderless: false, foreground: true } : undefined}
       style={({ pressed }) => [styles.quick, { opacity: Platform.OS !== 'android' && pressed ? 0.7 : 1 }]}>
       <IconTile icon={icon} color={color} size={52} />
-      <Text variant="caption" style={{ textAlign: 'center' }} numberOfLines={2}>{label}</Text>
+      {/* four to a row: past 130% text a one-word label ("Expenses") would break mid-word, so it stops growing there */}
+      <Text variant="caption" style={{ textAlign: 'center' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{label}</Text>
     </Pressable>
   );
 }

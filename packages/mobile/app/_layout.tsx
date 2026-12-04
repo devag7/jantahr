@@ -14,6 +14,7 @@ import { AuthProvider, useAuth } from '@/auth/auth';
 import { AppLockProvider } from '@/auth/lock';
 import { ToastProvider } from '@/ui/overlays';
 import { useTheme } from '@/ui/theme';
+import '@/ui/status-bar';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 

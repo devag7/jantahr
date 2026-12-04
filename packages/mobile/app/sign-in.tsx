@@ -3,7 +3,7 @@ import { Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDime
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
-import { StatusBar } from 'expo-status-bar';
+import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '@/auth/auth';
@@ -11,9 +11,12 @@ import { webUrl } from '@/lib/config';
 import { Button, Field, Text, type InputRef } from '@/ui/kit';
 import { BrandMark } from '@/ui/brand';
 import { radius, space, useTheme } from '@/ui/theme';
+import { overrideStatusBar } from '@/ui/status-bar';
 
 /** Sign-in: email and password, Google, then the authenticator code for accounts with two-factor. */
 export default function SignIn() {
+  // light icons over the cobalt screen, put back when it closes
+  useFocusEffect(React.useCallback(() => { overrideStatusBar('light'); return () => overrideStatusBar(null); }, []));
   const { status, notice, signIn, signInWithGoogle, googleAvailable, verifyTotp, signOut, bootstrap } = useAuth();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -122,7 +125,6 @@ export default function SignIn() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.brand }}>
-      <StatusBar style="light" />
       {Platform.OS === 'web' ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>{content}</ScrollView>
       ) : (
