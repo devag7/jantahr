@@ -66,7 +66,9 @@ const nextConfig = {
     ] }];
     if (!isCloud) return [...sw, ...security];
     // Next names its own request headers in Vary; they are repeated for hosts where this value replaces Next's
-    return [...sw, ...security, { source: PAGE, headers: [{ key: 'Vary', value: 'RSC, Next-Router-State-Tree, Next-Router-Prefetch, Accept' }] }];
+    // (Next 16's list, read from a `next start` response: rsc, next-router-state-tree, next-router-prefetch,
+    // next-router-segment-prefetch). Keep it in step with Next on upgrades, or cached RSC payloads can be served as pages.
+    return [...sw, ...security, { source: PAGE, headers: [{ key: 'Vary', value: 'RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Accept' }] }];
   },
   reactStrictMode: true,
   output: 'standalone',

@@ -107,7 +107,8 @@ await check('features: every group has an anchor, every row a plan, and the how-
 });
 
 await check('CSS: the scroll reveal never hides a screenshot (no opacity in its keyframes)', async () => {
-  const css = await Promise.all([...home.matchAll(/href="(\/_next\/static\/css\/[^"]+\.css)"/g)].map((m) => fetch(`${BASE}${m[1]}`).then((r) => r.text())));
+  // webpack builds put stylesheets in static/css, Turbopack (the default build since Next 16) in static/chunks
+  const css = await Promise.all([...home.matchAll(/href="(\/_next\/static\/(?:css|chunks)\/[^"]+\.css)"/g)].map((m) => fetch(`${BASE}${m[1]}`).then((r) => r.text())));
   const reveal = /@keyframes jh-reveal\s*\{([\s\S]*?)\}\s*\}/.exec(css.join('\n'))?.[1];
   assert.ok(reveal, 'jh-reveal keyframes not found');
   assert.doesNotMatch(reveal, /opacity/);
