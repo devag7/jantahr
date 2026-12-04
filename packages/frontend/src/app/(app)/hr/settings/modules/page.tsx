@@ -10,7 +10,9 @@ import { SaveBar } from '@/components/common/field';
 import { PageHeader } from '@/components/common/page-header';
 import { QueryBoundary } from '@/components/common/states';
 import { useAuth } from '@/hooks/auth/use-auth';
-import { useCompanyModules, useSetCompanyModules } from '@/hooks/org/use-org';
+import { useCompany, useCompanyModules, useLeaveYearPreview, useSetCompanyModules, useSetLeaveYear } from '@/hooks/org/use-org';
+import { NativeSelect } from '@/components/ui/native-select';
+import { ConfirmModal } from '@/components/common/modal';
 import type { FeatureKey } from '@/types/billing';
 import type { CompanyModules } from '@/types/org';
 
@@ -41,7 +43,59 @@ export default function ModulesPage() {
         <p role="status" className="rounded-lg border bg-card px-5 py-3 text-caption text-muted-foreground">Only the Super Admin can switch modules on or off. You can see what is on.</p>
       )}
       <QueryBoundary query={q} rows={8}>{(d) => <ModulesForm data={d} canEdit={canEdit} />}</QueryBoundary>
+      <LeaveYearCard canEdit={canEdit} />
     </div>
+  );
+}
+
+const PATTERNS = [{ month: 1, label: 'January to December' }, { month: 4, label: 'April to March' }];
+
+/**
+ * The leave year: January-December or April-March. Switching shows exactly what happens first (the running year is
+ * stretched to the day before the new pattern begins, so nothing lapses), and only the Super Admin can confirm it.
+ */
+function LeaveYearCard({ canEdit }: { canEdit: boolean }) {
+  const company = useCompany();
+  const current = company.data?.leaveYearStartMonth ?? 1;
+  const [pick, setPick] = React.useState(current);
+  React.useEffect(() => setPick(current), [current]);
+  const preview = useLeaveYearPreview(pick, canEdit && pick !== current);
+  const save = useSetLeaveYear();
+  const [confirm, setConfirm] = React.useState(false);
+  const p = preview.data;
+  return (
+    <Card>
+      <CardHeader><CardTitle>Leave year</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-caption text-muted-foreground">When yearly leave is granted, carried forward and encashed. Holidays, tax and payroll months are not affected.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="ly" className="text-caption font-semibold">Leave year runs</label>
+          <NativeSelect id="ly" className="w-56" value={pick} disabled={!canEdit || save.isPending} onChange={(e) => setPick(Number(e.target.value))}>
+            {PATTERNS.map((o) => <option key={o.month} value={o.month}>{o.label}{o.month === current ? ' (current)' : ''}</option>)}
+          </NativeSelect>
+        </div>
+        {!canEdit && <p className="text-caption text-muted-foreground">Only the Super Admin can change the leave year.</p>}
+        {canEdit && pick !== current && (
+          preview.isLoading ? <p className="text-caption text-muted-foreground">Working out what changes…</p>
+          : p ? (
+            <div className="space-y-3 rounded-md border bg-muted/40 p-3 text-caption">
+              <p>{p.message}</p>
+              {!!p.allocations && <p className="text-muted-foreground">{p.allocations} leave balance(s) for {p.employees} employee(s) are stretched.</p>}
+              {p.blocked && <p role="alert" className="text-destructive">{p.blocked}</p>}
+              <div className="flex gap-2">
+                <Button disabled={!!p.blocked || save.isPending} onClick={() => setConfirm(true)}>Switch to {PATTERNS.find((o) => o.month === pick)?.label}</Button>
+                <Button variant="outline" disabled={save.isPending} onClick={() => setPick(current)}>Cancel</Button>
+              </div>
+            </div>
+          ) : null
+        )}
+        <ConfirmModal
+          open={confirm} onOpenChange={setConfirm} title="Change the leave year?" confirmLabel="Yes, change it" loading={save.isPending}
+          description={p?.message ?? ''}
+          onConfirm={() => save.mutate(pick, { onSuccess: () => setConfirm(false) })}
+        />
+      </CardContent>
+    </Card>
   );
 }
 

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Patch, Put, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Put, Req, Res, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
 import { StorageService } from '../../../common/storage/storage.service';
@@ -7,7 +7,7 @@ import { Public } from '../../../common/decorators/public.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { ADMIN_ROLES, AuthUser } from '../../../common/types';
 import { INDIAN_STATES } from '../master-data';
-import { CompanyLogoDto, CompanyService, UpdateCompanyDto, UpdateModulesDto } from './company.service';
+import { CompanyLogoDto, CompanyService, LeaveYearDto, UpdateCompanyDto, UpdateModulesDto } from './company.service';
 
 @Controller()
 export class CompanyController {
@@ -34,6 +34,19 @@ export class CompanyController {
   @Get('company/modules')
   modules(@CurrentUser() user: AuthUser) {
     return this.service.modules(user.companyId);
+  }
+
+  /** The leave year (January-December or April-March): what a switch would do, and the switch, for the Super Admin. */
+  @Roles('SUPER_ADMIN')
+  @Get('company/leave-year/preview')
+  leaveYearPreview(@CurrentUser() user: AuthUser, @Query() dto: LeaveYearDto) {
+    return this.service.leaveYearPreview(user.companyId, dto.startMonth);
+  }
+
+  @Roles('SUPER_ADMIN')
+  @Put('company/leave-year')
+  setLeaveYear(@CurrentUser() user: AuthUser, @Body() dto: LeaveYearDto) {
+    return this.service.setLeaveYear(user.companyId, user.userId, dto.startMonth);
   }
 
   /** Switching modules on and off is for the Super Admin alone. */

@@ -158,7 +158,8 @@ export class GreythrMigrationService {
   // ---- phase 2: reporting lines, salary, leave ----------------------------------
 
   private async link(actor: AuthUser, slice: PlannedEmployee[], dto: GreythrImportDto): Promise<RowResult[]> {
-    const year = todayIST().getUTCFullYear();
+    // the opening balances belong to the leave year running today, in the company's own pattern
+    const year = await this.leave.leaveYearFor(actor.companyId, todayIST());
     const out: RowResult[] = [];
     for (const e of slice) {
       const r: RowResult = { row: e.row, employeeCode: e.employeeCode, name: e.name, status: 'linked', messages: [] };

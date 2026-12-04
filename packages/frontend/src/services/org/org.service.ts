@@ -1,7 +1,7 @@
 import type { FeatureKey } from '@/types/billing';
 import { del, get, http, patch, post, put } from '@/lib/api/client';
 import { ENDPOINTS as E } from '@/lib/api/endpoints';
-import type { CalendarHoliday, CompanyModules, CompanyProfile, Department, Designation, HolidayList, SetupStatus } from '@/types/org';
+import type { CalendarHoliday, CompanyModules, CompanyProfile, Department, Designation, HolidayList, LeaveYearPreview, SetupStatus } from '@/types/org';
 import type { Ok } from '@/types/common';
 
 export const orgService = {
@@ -21,6 +21,8 @@ export const orgService = {
   setupStatus: () => get<SetupStatus>(E.company.setupStatus),
   modules: () => get<CompanyModules>(E.company.modules),
   setModules: (disabled: FeatureKey[]) => put<CompanyModules>(E.company.modules, { disabled }),
+  leaveYearPreview: (startMonth: number) => get<LeaveYearPreview>(E.company.leaveYearPreview, { startMonth }),
+  setLeaveYear: (startMonth: number) => put<LeaveYearPreview>(E.company.leaveYear, { startMonth }),
   states: () => get<string[]>(E.company.states),
   holidayCalendar: (year: number) => get<CalendarHoliday[]>(E.holidays.calendar, { year }),
   holidayLists: (year?: number) => get<HolidayList[]>(E.holidays.lists, { year }),

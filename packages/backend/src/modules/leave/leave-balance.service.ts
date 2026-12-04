@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { num, round2 } from '../../common/utils/money';
-import { todayIST, toDateOnly } from '../../common/utils/dates';
+import { addDays, todayIST, toDateOnly } from '../../common/utils/dates';
 import { PrismaService } from '../../prisma/prisma.service';
 
 import { Prisma } from '@prisma/client';
@@ -89,13 +89,13 @@ export class LeaveBalanceService {
    * same transaction, and record the difference in the ledger. Days already taken next year are kept even if the balance goes negative.
    */
   async resyncCarryForward(tx: Prisma.TransactionClient, employeeId: string, leaveTypeId: string, onDate: Date) {
-    const year = onDate.getUTCFullYear();
     const lt = await tx.leaveType.findUnique({ where: { id: leaveTypeId } });
     if (!lt?.isCarryForward) return;
-    const next = await tx.leaveAllocation.findFirst({ where: { employeeId, leaveTypeId, fromDate: new Date(Date.UTC(year + 1, 0, 1)) } });
-    if (!next) return;
-    const cur = await tx.leaveAllocation.findFirst({ where: { employeeId, leaveTypeId, fromDate: new Date(Date.UTC(year, 0, 1)) } });
+    // by the dates allocations cover, whatever the company's leave year: the one holding this leave, and the one after it
+    const cur = await tx.leaveAllocation.findFirst({ where: { employeeId, leaveTypeId, fromDate: { lte: onDate }, toDate: { gte: onDate } }, orderBy: { fromDate: 'desc' } });
     if (!cur) return; // nothing in JantaHR for this year to carry from: leave next year's figure as it was set
+    const next = await tx.leaveAllocation.findFirst({ where: { employeeId, leaveTypeId, fromDate: addDays(cur.toDate, 1) } });
+    if (!next) return;
     // an imported opening balance already includes whatever the old system carried: never add to it
     if (await tx.leaveLedgerEntry.findFirst({ where: { employeeId, leaveTypeId, transactionType: 'OPENING_BALANCE', fromDate: next.fromDate } })) return;
     const balance = num(cur.totalLeavesAllocated) - num(cur.usedLeaves);

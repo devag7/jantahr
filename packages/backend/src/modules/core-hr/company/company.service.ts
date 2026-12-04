@@ -1,12 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Transform, Type, TransformFnParams } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
 import { logoKind, logoProblem } from '../../../common/pdf/layout';
 import { EntitlementsService } from '../../billing/entitlements.service';
 import { FEATURES, PLANS, FeatureKey } from '../../billing/plans';
 import { MANDATORY_MODULES, MODULE_DEPENDENTS, TOGGLEABLE_MODULES, effectiveDisabled, validateDisabled } from '../../billing/modules';
+import { addDays, isoDate, todayIST } from '../../../common/utils/dates';
+import { LEAVE_YEAR_LABEL, LEAVE_YEAR_STARTS, LeaveYearStart, nextLeaveYearStart } from '../../leave/leave-year';
 
 const upper = ({ value }: TransformFnParams) => (typeof value === 'string' ? value.trim().toUpperCase() : value);
 
@@ -50,6 +52,10 @@ export class CompanyLogoDto {
 export const MAX_LOGO_BYTES = 512 * 1024;
 
 export { logoKind } from '../../../common/pdf/layout';
+
+export class LeaveYearDto {
+  @Type(() => Number) @IsInt() @IsIn(LEAVE_YEAR_STARTS as unknown as number[], { message: 'The leave year starts in January (1) or April (4)' }) startMonth!: number;
+}
 
 @Injectable()
 export class CompanyService {
@@ -153,4 +159,57 @@ export class CompanyService {
   update(companyId: string, dto: UpdateCompanyDto) {
     return this.prisma.company.update({ where: { id: companyId }, data: dto });
   }
+
+  // ---- leave year ----------------------------------------------------------------------------------------------
+
+  /**
+   * What switching the leave year to `startMonth` would do, without doing it. The current year is stretched rather
+   * than cut short: every allocation running today keeps going until the day before the new pattern's first year
+   * starts (switching Jan-Dec to Apr-Mar in December 2026 makes 2026 run to 31 Mar 2027), so nothing lapses or is
+   * granted again in between. Allocations already made for that gap (leave applied across the old year end) are
+   * folded in; if leave was already taken from them, the switch is refused until that leave is cancelled.
+   */
+  async leaveYearPreview(companyId: string, startMonth: number, today = todayIST()) {
+    if (!(LEAVE_YEAR_STARTS as readonly number[]).includes(startMonth)) throw new BadRequestException('The leave year starts in January or April');
+    const company = await this.get(companyId);
+    const current = company.leaveYearStartMonth ?? 1;
+    const running = await this.prisma.leaveAllocation.findMany({ where: { companyId, fromDate: { lte: today }, toDate: { gte: today } }, select: { id: true, employeeId: true, toDate: true } });
+    const base = { current: LEAVE_YEAR_LABEL[current as LeaveYearStart] ?? `month ${current}`, next: LEAVE_YEAR_LABEL[startMonth as LeaveYearStart] };
+    if (startMonth === current) return { ...base, changes: false as const, message: 'The leave year is already set this way.' };
+    if (!running.length) return { ...base, changes: true as const, stretchTo: null, allocations: 0, employees: 0, blocked: null, message: `No leave balances are running yet: the leave year will simply start in ${startMonth === 4 ? 'April' : 'January'}.` };
+    const yearEnd = running.reduce((m, a) => (a.toDate > m ? a.toDate : m), running[0].toDate);
+    const firstNew = nextLeaveYearStart(startMonth, addDays(yearEnd, 1));
+    const stretchTo = addDays(firstNew, -1);
+    const gap = await this.prisma.leaveAllocation.findMany({ where: { companyId, fromDate: { gt: today, lte: stretchTo } }, select: { id: true, usedLeaves: true } });
+    const used = gap.filter((a) => Number(a.usedLeaves) > 0).length;
+    return {
+      ...base, changes: true as const, stretchTo: isoDate(stretchTo), firstNewYear: isoDate(firstNew),
+      allocations: running.length, employees: new Set(running.map((a) => a.employeeId)).size, earlyAllocations: gap.length,
+      blocked: used ? `${used} balance(s) for the months after ${isoDate(yearEnd)} already have leave taken from them (leave applied across the year end). Cancel that leave, switch, then apply again.` : null,
+      message: `Current balances keep running until ${isoDate(stretchTo)} instead of ${isoDate(yearEnd)}: nothing lapses or is granted again on ${isoDate(addDays(yearEnd, 1))}, and earned leave keeps accruing every month. From ${isoDate(firstNew)} each leave year runs ${LEAVE_YEAR_LABEL[startMonth as LeaveYearStart].toLowerCase()}, with carry-forward from the stretched year.`,
+    };
+  }
+
+  /** Switches the leave year (Super Admin). See leaveYearPreview for exactly what happens to running balances. */
+  async setLeaveYear(companyId: string, actorUserId: string, startMonth: number, today = todayIST()) {
+    const p = await this.leaveYearPreview(companyId, startMonth, today);
+    if (!p.changes) return p;
+    if (p.blocked) throw new BadRequestException(p.blocked);
+    await this.prisma.$transaction(async (tx) => {
+      if (p.stretchTo) {
+        const stretchTo = new Date(`${p.stretchTo}T00:00:00Z`);
+        // early allocations for the gap are empty (checked above): drop them with their grant and carry entries
+        const gap = await tx.leaveAllocation.findMany({ where: { companyId, fromDate: { gt: today, lte: stretchTo } } });
+        for (const a of gap) {
+          await tx.leaveLedgerEntry.deleteMany({ where: { employeeId: a.employeeId, leaveTypeId: a.leaveTypeId, transactionType: { in: ['ALLOCATION', 'CARRY_FORWARD'] }, fromDate: a.fromDate } });
+          await tx.leaveAllocation.delete({ where: { id: a.id } });
+        }
+        await tx.leaveAllocation.updateMany({ where: { companyId, fromDate: { lte: today }, toDate: { gte: today } }, data: { toDate: stretchTo } });
+      }
+      await tx.company.update({ where: { id: companyId }, data: { leaveYearStartMonth: startMonth } });
+      await tx.auditLog.create({ data: { userId: actorUserId, entityType: 'company', entityId: companyId, action: 'LEAVE_YEAR', changes: JSON.stringify({ to: startMonth, stretchTo: p.stretchTo, allocations: p.allocations }) } });
+    });
+    return { ...p, done: true };
+  }
+
 }
