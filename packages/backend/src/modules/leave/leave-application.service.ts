@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { Prisma, Role, LeaveStatus } from '@prisma/client';
 import { AccessService } from '../../common/access/access.service';
 import { pageResult, paginate } from '../../common/dto/pagination.dto';
-import { ADMIN_ROLES, AuthUser } from '../../common/types';
+import { ADMIN_ROLES, AuthUser, PAYROLL_ROLES } from '../../common/types';
 import { addDays, diffDays, eachDay, isoDate, monthRange, todayIST, toDateOnly } from '../../common/utils/dates';
 import { num, round2 } from '../../common/utils/money';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -298,15 +298,20 @@ export class LeaveApplicationService {
 
   async listEncashments(user: AuthUser) {
     const scope = await this.access.scopeEmployeeIds(user);
-    return this.prisma.leaveEncashment.findMany({
+    const rows = await this.prisma.leaveEncashment.findMany({
       where: { employee: { companyId: user.companyId }, ...(scope ? { employeeId: { in: scope } } : {}) },
       include: { employee: { select: { firstName: true, lastName: true, employeeCode: true } }, leaveType: { select: { name: true } } }, orderBy: { createdAt: 'desc' }, take: 200,
     });
+    // the amount is a pay figure (basic + DA per day): managers see their team's requests, not what each one is worth
+    if (PAYROLL_ROLES.includes(user.role)) return rows;
+    return rows.map((r) => (r.employeeId === user.employeeId ? r : { ...r, encashmentAmount: null }));
   }
 
   async decideEncashment(user: AuthUser, id: string, approve: boolean) {
     const enc = await this.prisma.leaveEncashment.findFirst({ where: { id, employee: { companyId: user.companyId } } });
     if (!enc) throw new NotFoundException('Encashment not found');
+    // the payout lands in the approver's own salary: someone else has to decide it, admins included
+    if (user.employeeId && enc.employeeId === user.employeeId) throw new ForbiddenException('You cannot decide your own encashment request');
     if (enc.status !== 'PENDING') throw new BadRequestException('Already processed');
     if (!approve) return this.prisma.leaveEncashment.update({ where: { id }, data: { status: 'REJECTED' } });
     const comp = await this.prisma.salaryComponent.findFirst({ where: { companyId: user.companyId, abbr: 'LEAVEENC' } });

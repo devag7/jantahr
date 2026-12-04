@@ -34,9 +34,22 @@ export class TaxDeclarationService {
     return fiscalYearStartYear(todayIST());
   }
 
+  /**
+   * The financial year asked for, or the current one. Only last, this or next year: anything else is a bad request,
+   * and must never reach ensurePayrollPeriod, which would create a payroll period for that far year.
+   */
+  private fyOrCurrent(fyStartYear?: number) {
+    const current = this.currentFy();
+    if (fyStartYear === undefined) return current;
+    if (!Number.isInteger(fyStartYear) || fyStartYear < current - 1 || fyStartYear > current + 1) {
+      throw new BadRequestException(`Financial year must be between ${current - 1} and ${current + 1}`);
+    }
+    return fyStartYear;
+  }
+
   async getMine(user: AuthUser, fyStartYear?: number) {
     const empId = this.access.requireEmployee(user);
-    const fy = fyStartYear ?? this.currentFy();
+    const fy = this.fyOrCurrent(fyStartYear);
     const period = await this.runs.ensurePayrollPeriod(user.companyId, fy);
     const dec = await this.prisma.employeeTaxDeclaration.findUnique({
       where: { employeeId_payrollPeriodId: { employeeId: empId, payrollPeriodId: period.id } }, include: { details: { include: { subCategory: true } } },
@@ -46,7 +59,7 @@ export class TaxDeclarationService {
 
   async saveMine(user: AuthUser, dto: DeclarationDto) {
     const empId = this.access.requireEmployee(user);
-    const fy = dto.fyStartYear ?? this.currentFy();
+    const fy = this.fyOrCurrent(dto.fyStartYear);
     const period = await this.runs.ensurePayrollPeriod(user.companyId, fy);
     const existing = await this.prisma.employeeTaxDeclaration.findUnique({ where: { employeeId_payrollPeriodId: { employeeId: empId, payrollPeriodId: period.id } } });
     if (existing?.status === 'APPROVED') throw new BadRequestException('Your declaration is approved and locked. Contact HR to reopen it.');
@@ -81,7 +94,7 @@ export class TaxDeclarationService {
   }
 
   async list(companyId: string, fyStartYear?: number, status?: string) {
-    const fy = fyStartYear ?? this.currentFy();
+    const fy = this.fyOrCurrent(fyStartYear);
     const period = await this.runs.ensurePayrollPeriod(companyId, fy);
     return this.prisma.employeeTaxDeclaration.findMany({
       where: { companyId, payrollPeriodId: period.id, isSubmitted: true, ...(status ? { status: status as ApprovalStatus } : {}) },
@@ -101,7 +114,7 @@ export class TaxDeclarationService {
   /** Old vs New regime comparison for the employee's current CTC, using their declared investments. */
   async compareRegimes(user: AuthUser, fyStartYear?: number) {
     const empId = this.access.requireEmployee(user);
-    const fy = fyStartYear ?? this.currentFy();
+    const fy = this.fyOrCurrent(fyStartYear);
     const fyr = fiscalYearRange(fy);
     const emp = await this.prisma.employee.findUniqueOrThrow({ where: { id: empId } });
     const assignment = await this.profile.assignmentAt(empId, todayIST());

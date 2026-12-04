@@ -8,7 +8,8 @@ import { Cron } from '@nestjs/schedule';
 import { isCloud } from '../../common/edition/edition';
 import { runExclusive } from '../../common/utils/cron-lock';
 import { inProcessJobs } from '../../common/utils/jobs-mode';
-import { AuthUser } from '../../common/types';
+import { AuthSession, AuthUser } from '../../common/types';
+import { isPlatformAdmin } from '../../common/utils/platform-admin';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MailService } from '../notifications/mail.service';
@@ -429,9 +430,8 @@ export class BillingService {
   // ---------------------------------------------------------------------------
   // operator view
 
-  async tenants(user: AuthUser) {
-    const allowed = (this.config.get<string>('PLATFORM_ADMIN_EMAILS') || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-    if (!allowed.includes(user.email.toLowerCase())) throw new ForbiddenException();
+  async tenants(user: AuthUser, session: AuthSession | undefined) {
+    if (!isPlatformAdmin(this.config.get<string>('PLATFORM_ADMIN_EMAILS'), user, session)) throw new ForbiddenException();
     const companies = await this.prisma.company.findMany({ select: { id: true, name: true, state: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 500 });
     const subs = await this.prisma.subscription.findMany({ where: { companyId: { in: companies.map((c) => c.id) } } });
     const counts = await this.prisma.employee.groupBy({ by: ['companyId'], where: { status: { not: 'LEFT' } }, _count: true });

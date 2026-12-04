@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DEFAULT_RETENTION_YEARS, ErasurePlan, keptOnPartialErasure, planErasure } from '../../common/consent/consent-rules';
+import { AccessService } from '../../common/access/access.service';
 import { StorageService } from '../../common/storage/storage.service';
 import { AuthUser } from '../../common/types';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -15,7 +16,7 @@ const stamp = (d = new Date()) => d.toISOString().slice(0, 10);
 export class ErasureService {
   private readonly retentionYears: number;
   readonly applicantRetentionMonths: number;
-  constructor(private prisma: PrismaService, private storage: StorageService, config: ConfigService, private identity: IdentityService, private accounts: AccountDirectory) {
+  constructor(private prisma: PrismaService, private storage: StorageService, config: ConfigService, private identity: IdentityService, private accounts: AccountDirectory, private access: AccessService) {
     const n = Number(config.get('DATA_RETENTION_YEARS'));
     this.retentionYears = Number.isFinite(n) && n > 0 ? n : DEFAULT_RETENTION_YEARS;
     const m = Number(config.get('APPLICANT_RETENTION_MONTHS'));
@@ -58,6 +59,7 @@ export class ErasureService {
     const e = await this.prisma.employee.findFirst({ where: { id: employeeId, companyId: actor.companyId }, include: { documents: true } });
     if (!e) throw new NotFoundException('Employee not found');
     if (e.userId === actor.userId) throw new BadRequestException('You cannot erase your own record');
+    await this.access.assertCanManageAccount(actor, e.userId);
     const authId = (await this.prisma.user.findUnique({ where: { id: e.userId }, select: { authId: true } }))?.authId ?? null;
     if (dto.confirmEmployeeCode.trim() !== e.employeeCode) throw new BadRequestException('Employee code does not match: nothing was erased');
     if (e.anonymizedAt) throw new BadRequestException('This record is already fully anonymised');

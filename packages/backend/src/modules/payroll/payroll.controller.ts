@@ -50,12 +50,12 @@ export class PayrollController {
   @Roles(...PAYROLL_ROLES) @Post('assignments/bulk') bulkAssign(@CurrentUser() u: AuthUser, @Body() dto: BulkAssignmentDto) { return this.setup.bulkAssign(u, dto); }
 
   @Roles(...READ_ALL_ROLES) @Get('additional') additional(@CurrentUser() u: AuthUser, @Query('employeeId') employeeId?: string) { return this.setup.additional(u.companyId, employeeId); }
-  @Roles(...PAYROLL_ROLES) @Post('additional') createAdditional(@CurrentUser() u: AuthUser, @Body() dto: AdditionalSalaryDto) { return this.setup.createAdditional(u.companyId, dto); }
-  @Roles(...PAYROLL_ROLES) @Delete('additional/:id') deleteAdditional(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.setup.deleteAdditional(u.companyId, id); }
+  @Roles(...PAYROLL_ROLES) @Post('additional') createAdditional(@CurrentUser() u: AuthUser, @Body() dto: AdditionalSalaryDto) { return this.setup.createAdditional(u, dto); }
+  @Roles(...PAYROLL_ROLES) @Delete('additional/:id') deleteAdditional(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.setup.deleteAdditional(u, id); }
 
   @Roles(...READ_ALL_ROLES) @Get('loans') loans(@CurrentUser() u: AuthUser, @Query('employeeId') employeeId?: string) { return this.setup.loans(u.companyId, employeeId); }
-  @Roles(...PAYROLL_ROLES) @Post('loans') createLoan(@CurrentUser() u: AuthUser, @Body() dto: LoanDto) { return this.setup.createLoan(u.companyId, dto); }
-  @Roles(...PAYROLL_ROLES) @Post('loans/:id/close') closeLoan(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.setup.closeLoan(u.companyId, id); }
+  @Roles(...PAYROLL_ROLES) @Post('loans') createLoan(@CurrentUser() u: AuthUser, @Body() dto: LoanDto) { return this.setup.createLoan(u, dto); }
+  @Roles(...PAYROLL_ROLES) @Post('loans/:id/close') closeLoan(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.setup.closeLoan(u, id); }
 
   // ---- runs ----
   @Roles(...READ_ALL_ROLES) @Get('runs') runs(@CurrentUser() u: AuthUser) { return this.payrollRuns.listRuns(u.companyId); }

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AccessService } from '../../common/access/access.service';
@@ -36,7 +36,13 @@ export class LeaveController {
   @Roles(...ADMIN_ROLES) @Get('allocations') allocationsList(@CurrentUser() u: AuthUser, @Query('employeeId') employeeId?: string) { return this.admin.allocationsList(u.companyId, employeeId); }
   @Roles(...ADMIN_ROLES) @Post('allocations') manual(@CurrentUser() u: AuthUser, @Body() dto: ManualAllocationDto) { return this.admin.manualAllocation(u.companyId, dto); }
   @Roles(...ADMIN_ROLES) @Post('accrual/run') runAccrual(@CurrentUser() u: AuthUser) { return this.allocations.accrueEarnedLeaves(todayIST(), u.companyId); }
-  @Roles(...ADMIN_ROLES) @Post('rollover/:year') rollover(@CurrentUser() u: AuthUser, @Param('year') year: string) { return this.allocations.rolloverYear(Number(year), u.companyId); }
+  @Roles(...ADMIN_ROLES) @Post('rollover/:year')
+  rollover(@CurrentUser() u: AuthUser, @Param('year', ParseIntPipe) year: number) {
+    // a rollover writes allocations for that year: only last, this or next year makes sense, anything else is a typo or abuse
+    const now = todayIST().getUTCFullYear();
+    if (!Number.isInteger(year) || year < now - 1 || year > now + 1) throw new BadRequestException(`Year must be between ${now - 1} and ${now + 1}`);
+    return this.allocations.rolloverYear(year, u.companyId);
+  }
 
   @Get('balance')
   async balance(@CurrentUser() u: AuthUser, @Query('employeeId') employeeId?: string) {

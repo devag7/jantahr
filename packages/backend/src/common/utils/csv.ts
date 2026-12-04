@@ -1,9 +1,17 @@
+/**
+ * Text a spreadsheet would run as a formula (=, +, -, @, tab, CR first) gets a leading apostrophe, so an exported
+ * cell such as a leave reason can never execute in Excel or Sheets. Plain numbers like -1500.50 are left alone.
+ */
+export function neutraliseFormula(s: string): string {
+  return /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s) ? `'${s}` : s;
+}
+
 export function toCsv(rows: Record<string, unknown>[], columns?: string[]): string {
   if (!rows.length && !columns) return '';
   const cols = columns || Object.keys(rows[0]);
   const esc = (v: unknown) => {
     if (v === null || v === undefined) return '';
-    const s = v instanceof Date ? v.toISOString().slice(0, 10) : String(v);
+    const s = v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === 'string' ? neutraliseFormula(v) : String(v);
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n');

@@ -99,7 +99,11 @@ export class AuthService {
 
   /** Set a new password right after an email link (forgot password, magic link, invite). */
   async setPassword(user: AuthUser, session: AuthSession, newPassword: string) {
-    const recent = Date.now() - session.issuedAt < EMAIL_PROOF_WINDOW_MS;
+    // Measure from when the email link was used, not from the token's iat: a refreshed token gets a new iat but
+    // keeps the amr timestamps, so a session must not earn a fresh window just by staying open.
+    const proofTimes = EMAIL_PROOF.map((m) => session.methodTimes?.[m]).filter((t): t is number => typeof t === 'number');
+    const provedAt = proofTimes.length ? Math.max(...proofTimes) : session.issuedAt;
+    const recent = Date.now() - provedAt < EMAIL_PROOF_WINDOW_MS;
     if (!recent || !session.methods.some((m) => EMAIL_PROOF.includes(m))) {
       throw new ForbiddenException('Open the link from your email again, then choose a new password.');
     }

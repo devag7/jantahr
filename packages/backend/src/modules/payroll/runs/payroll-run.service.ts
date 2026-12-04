@@ -42,6 +42,8 @@ export class PayrollRunService {
 
   async createRun(user: AuthUser, month: number, year: number, opts: { departmentId?: string; treatUnmarkedAsLop?: boolean }) {
     if (month < 1 || month > 12) throw new BadRequestException('Invalid month');
+    // the run is filtered by this department: it must be this company's own
+    if (opts.departmentId && !(await this.prisma.department.findFirst({ where: { id: opts.departmentId, companyId: user.companyId }, select: { id: true } }))) throw new BadRequestException('Department not found');
     const existing = await this.prisma.payrollEntry.findUnique({ where: { companyId_month_year: { companyId: user.companyId, month, year } } });
     if (existing) {
       if (existing.status === 'APPROVED' || existing.status === 'PAID') throw new BadRequestException(`Payroll for ${month}/${year} is already ${existing.status.toLowerCase()}`);

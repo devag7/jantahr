@@ -16,6 +16,9 @@ import type { IncomingMessage, ServerResponse } from 'http';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: true });
+  // Vercel's edge sets X-Forwarded-For to the caller's address (one hop): without this every request looks like it
+  // came from the proxy, and the per-IP rate limits would count all users together.
+  if (process.env.VERCEL) app.set('trust proxy', 1);
   // Express 5 parses query strings with the simple parser; keep Express 4's extended (qs) parsing so nested and
   // bracketed query parameters from web and Android clients already in use read the same as before.
   app.set('query parser', 'extended');

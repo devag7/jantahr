@@ -17,6 +17,8 @@ export interface AuthSession {
   methods: string[];
   sessionId: string | null;
   issuedAt: number;
+  /** When each method was last used (ms), from the token's amr timestamps; refreshing a token keeps these. */
+  methodTimes?: Record<string, number>;
   metadata: Record<string, unknown>;
 }
 

@@ -28,10 +28,16 @@ export class AuthGuard implements CanActivate {
 
     let claims;
     try { claims = await this.supabase.verifyAccessToken(token); } catch { throw deny('Your session has expired. Please sign in again.', 'SESSION_INVALID'); }
-    const methods = (Array.isArray(claims.amr) ? claims.amr : []).map((a: unknown) => (typeof a === 'string' ? a : (a as { method?: string } | null)?.method)).filter(Boolean) as string[];
+    const amr = Array.isArray(claims.amr) ? claims.amr : [];
+    const methods = amr.map((a: unknown) => (typeof a === 'string' ? a : (a as { method?: string } | null)?.method)).filter(Boolean) as string[];
+    const methodTimes: Record<string, number> = {};
+    for (const a of amr) {
+      const m = a as { method?: unknown; timestamp?: unknown } | null;
+      if (m && typeof m.method === 'string' && typeof m.timestamp === 'number') methodTimes[m.method] = Math.max(methodTimes[m.method] ?? 0, m.timestamp * 1000);
+    }
     const session: AuthSession = {
       authId: claims.sub, email: String(claims.email ?? '').toLowerCase(), aal: claims.aal === 'aal2' ? 'aal2' : 'aal1', methods,
-      sessionId: typeof claims.session_id === 'string' ? claims.session_id : null, issuedAt: Number(claims.iat ?? 0) * 1000,
+      sessionId: typeof claims.session_id === 'string' ? claims.session_id : null, issuedAt: Number(claims.iat ?? 0) * 1000, methodTimes,
       metadata: (claims.user_metadata ?? {}) as Record<string, unknown>,
     };
     req.session = session;

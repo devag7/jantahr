@@ -59,7 +59,8 @@ const nextConfig = {
     // only this site may ask for the camera (check-in selfie) and location (geo-fenced check-in)
     const security = [{ source: '/:path*', headers: [
       { key: 'X-Frame-Options', value: 'DENY' },
-      { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+      // object-src is left out: PDFs opened in a blob tab inherit this policy and Chrome's PDF viewer counts as an object
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=()' },

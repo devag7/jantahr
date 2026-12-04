@@ -58,7 +58,12 @@ export class AttendanceController {
   @Roles(...ADMIN_ROLES) @Post('shifts') createShift(@CurrentUser() u: AuthUser, @Body() dto: ShiftTypeDto) { return this.shifts.createType(u.companyId, dto); }
   @Roles(...ADMIN_ROLES) @Patch('shifts/:id') updateShift(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() dto: UpdateShiftTypeDto) { return this.shifts.updateType(u.companyId, id, dto); }
   @Roles(...ADMIN_ROLES) @Delete('shifts/:id') deleteShift(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.shifts.deleteType(u.companyId, id); }
-  @Roles(...TEAM_VIEW_ROLES) @Get('shift-assignments') assignments(@CurrentUser() u: AuthUser, @Query('employeeId') employeeId?: string) { return this.shifts.assignments(u.companyId, employeeId); }
+  @Roles(...TEAM_VIEW_ROLES) @Get('shift-assignments')
+  async assignments(@CurrentUser() u: AuthUser, @Query('employeeId') employeeId?: string) {
+    // a manager sees their own team's rosters, not the whole company's
+    if (employeeId) await this.access.assertEmployeeAccess(u, employeeId);
+    return this.shifts.assignments(u.companyId, employeeId, employeeId ? null : await this.access.scopeEmployeeIds(u));
+  }
   @Roles(...ADMIN_ROLES) @Post('shift-assignments') assign(@CurrentUser() u: AuthUser, @Body() dto: ShiftAssignmentDto) { return this.shifts.assign(u.companyId, dto); }
   @Roles(...ADMIN_ROLES) @Post('roster') roster(@CurrentUser() u: AuthUser, @Body() dto: RosterDto) { return this.shifts.roster(u.companyId, dto); }
   @Roles(...ADMIN_ROLES) @Delete('shift-assignments/:id') removeAssignment(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.shifts.removeAssignment(u.companyId, id); }

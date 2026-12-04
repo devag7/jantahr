@@ -24,6 +24,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: '#F4F6FB',
   android: {
     package: 'com.devshipit.jantahr',
+    // HR and payroll data must not leave the phone through Android's cloud or adb backups
+    allowBackup: false,
     versionCode: Number(process.env.APP_VERSION_CODE ?? 20000),
     adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', monochromeImage: './assets/monochrome-icon.png', backgroundColor: '#2350E8' },
     ...(GOOGLE_SERVICES ? { googleServicesFile: GOOGLE_SERVICES } : {}),

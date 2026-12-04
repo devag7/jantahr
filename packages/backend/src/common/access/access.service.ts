@@ -98,6 +98,18 @@ export class AccessService {
     if (!(await this.canApproveFor(user, employeeId))) throw new ForbiddenException('You are not an approver for this employee');
   }
 
+  /**
+   * Only a Super Admin may act on the account of a Super Admin or HR Admin (sign-in, role, status, separation, erasure),
+   * other than their own: an HR Admin must not be able to lock out, separate or erase the people above or beside them.
+   */
+  async assertCanManageAccount(actor: AuthUser, targetUserId: string): Promise<void> {
+    if (actor.role === Role.SUPER_ADMIN || targetUserId === actor.userId) return;
+    const target = await this.prisma.user.findUnique({ where: { id: targetUserId }, select: { role: true } });
+    if (target && (target.role === Role.SUPER_ADMIN || target.role === Role.HR_ADMIN)) {
+      throw new ForbiddenException('Only a Super Admin can change the account of a Super Admin or HR Admin');
+    }
+  }
+
   requireEmployee(user: AuthUser): string {
     if (!user.employeeId) throw new ForbiddenException('No employee profile is linked to this account');
     return user.employeeId;

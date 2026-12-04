@@ -54,8 +54,14 @@ export class OrgService {
     }
   }
 
+  /** The head is shown by name on the org chart: it must be one of this company's employees. */
+  private async checkHead(companyId: string, headId?: string | null) {
+    if (headId && !(await this.prisma.employee.findFirst({ where: { id: headId, companyId }, select: { id: true } }))) throw new BadRequestException('Department head not found');
+  }
+
   async createDepartment(companyId: string, dto: DepartmentDto) {
     await this.checkParent(companyId, null, dto.parentDepartmentId);
+    await this.checkHead(companyId, dto.headId);
     return this.prisma.department.create({ data: { ...dto, companyId } });
   }
 
@@ -63,6 +69,7 @@ export class OrgService {
     const d = await this.prisma.department.findFirst({ where: { id, companyId } });
     if (!d) throw new NotFoundException('Department not found');
     await this.checkParent(companyId, id, dto.parentDepartmentId);
+    await this.checkHead(companyId, dto.headId);
     return this.prisma.department.update({ where: { id }, data: dto });
   }
 

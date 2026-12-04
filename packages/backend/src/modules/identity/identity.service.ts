@@ -7,6 +7,8 @@ import { errorMessage } from '../../common/utils/errors';
 const NO_SESSION = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } } as const;
 /** Supabase bans are durations; a century is "until HR reactivates". */
 const BAN_FOREVER = '876000h';
+/** Marks sign-in accounts made by createUser, so only those can be reused after an interrupted create. */
+const ADMIN_CREATED = 'jantahr_admin_created';
 
 /**
  * Supabase Auth administration. Supabase Auth is JantaHR's only identity provider: it holds passwords, sessions,
@@ -35,17 +37,21 @@ export class IdentityService implements OnModuleInit {
 
   /**
    * Creates the sign-in account for a new JantaHR user with a temporary password (email confirmed: the employer
-   * vouches for work addresses). An existing Supabase account that no JantaHR user is linked to (an orphan from an
-   * interrupted create, or an old self-signup that never finished) is taken over: its password is replaced, its
-   * factors removed and its sessions ended, so only the new credentials work.
+   * vouches for work addresses). An existing Supabase account that no JantaHR user is linked to is reset only when
+   * this method made it and nobody ever signed in with it (an orphan from an interrupted create). Any other account
+   * belongs to a person (a Google sign-in tried before HR added them, or a sign-up part-way through): it is linked
+   * as it is, never given a new password, so one company's admin can not seize another person's login.
    */
   async createUser(email: string, password: string): Promise<string> {
-    const { data, error } = await this.admin.auth.admin.createUser({ email, password, email_confirm: true });
+    const { data, error } = await this.admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { [ADMIN_CREATED]: true } });
     if (!error) return data.user.id;
     if (error.code !== 'email_exists' && !/already been registered/i.test(error.message)) this.fail('create the sign-in account', error);
     const existing = await this.findByEmail(email);
     if (!existing) this.fail('create the sign-in account', error);
     if (await this.prisma.user.findUnique({ where: { authId: existing.id } })) throw new ConflictException('A user with this email already exists');
+    // The person's own login (for example a Google sign-in tried before HR added them): link it as it is. Their
+    // password, factors and sessions stay theirs, so the admin gains nothing they could sign in with.
+    if (existing.app_metadata?.[ADMIN_CREATED] !== true || existing.last_sign_in_at) return existing.id;
     await this.setPassword(existing.id, password);
     for (const f of await this.factors(existing.id)) await this.admin.auth.admin.mfa.deleteFactor({ userId: existing.id, id: f.id });
     await this.revokeSessions(existing.id);
