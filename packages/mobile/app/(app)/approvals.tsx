@@ -66,7 +66,7 @@ export default function Approvals() {
   return (
     <Page onRefresh={refreshAll} refreshing={Object.values(q).some((x) => x.isRefetching)}>
       <Segmented value={current} onChange={setKind} options={visible.map((t) => ({ value: t.value, label: t.label, count: items[t.value].length }))} />
-      {query.isLoading ? <SkeletonCard rows={2} /> : query.isError ? <ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} /> : items[current].length === 0 ? (
+      {query.isLoading ? <SkeletonCard rows={2} /> : query.isError && !query.data ? <ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} /> : items[current].length === 0 ? (
         <EmptyState icon="checkmark-done-circle-outline" title="All caught up" message="Nothing is waiting for you here. New requests show up as they come in." />
       ) : (
         items[current].map((item) => (

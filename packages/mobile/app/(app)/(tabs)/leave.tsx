@@ -30,7 +30,7 @@ export default function Leave() {
       </View>
 
       <Section title="Balance">
-        {balance.isLoading ? <SkeletonCard rows={4} /> : balance.isError ? <ErrorState message={errorMessage(balance.error)} onRetry={() => void balance.refetch()} /> : (balance.data?.length ?? 0) === 0 ? (
+        {balance.isLoading ? <SkeletonCard rows={4} /> : balance.isError && !balance.data ? <ErrorState message={errorMessage(balance.error)} onRetry={() => void balance.refetch()} /> : (balance.data?.length ?? 0) === 0 ? (
           <EmptyState icon="calendar-outline" title="No leave policy yet" message="Your HR team has not assigned a leave policy to you." />
         ) : (
           <Card padded={false}>
@@ -56,7 +56,7 @@ export default function Leave() {
       </Section>
 
       <Section title="Your requests">
-        {leaves.isLoading ? <SkeletonCard rows={3} /> : leaves.isError ? <ErrorState message={errorMessage(leaves.error)} onRetry={() => void leaves.refetch()} /> : (leaves.data?.items.length ?? 0) === 0 ? (
+        {leaves.isLoading ? <SkeletonCard rows={3} /> : leaves.isError && !leaves.data ? <ErrorState message={errorMessage(leaves.error)} onRetry={() => void leaves.refetch()} /> : (leaves.data?.items.length ?? 0) === 0 ? (
           <EmptyState icon="airplane-outline" title="No leave taken yet" message="Requests you make show here with their approval status." />
         ) : (
           <Card padded={false}>

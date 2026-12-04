@@ -64,6 +64,12 @@ export default function More() {
         </Section>
       )}
 
+      <Section title="Company">
+        <Card padded={false}>
+          <Row icon="people-outline" iconTone={colors.holiday} title="People" subtitle="Find anyone, see their team, email or call" onPress={() => router.push('/people')} last />
+        </Card>
+      </Section>
+
       <Section title="Me">
         <Card padded={false}>
           <Row icon="notifications-outline" iconTone={colors.danger} title="Notifications" right={unread ? <Badge label={String(unread)} tone="danger" /> : undefined} onPress={() => router.push('/notifications')} />

@@ -6,7 +6,8 @@ The JantaHR phone app (packages/mobile). Tokens live in packages/mobile/src/ui/t
 
 - Mark: a heavy white J with a compact ice-blue HR at its cap line, on cobalt. Drawn as vector strokes
   (packages/mobile/assets/brand/mark.svg); never typeset.
-- Cobalt #2350E8 (deep #1B3FC2), ice #A9E7FF used only on cobalt.
+- Cobalt #2350E8 (deep #1B3FC2), ice #A9E7FF used only on cobalt. The website keeps Action Blue #0066cc; the owner
+  chose to keep both blues (4 Dec 2026), so do not move either product to the other's blue.
 
 ## Colour
 
@@ -25,7 +26,17 @@ money, hours and days.
 ## Shape and space
 
 8-point spacing; radius 14 (controls), 20 (cards), pill for buttons and chips; elevation by tone, a soft shadow only on
-floating surfaces.
+floating surfaces. Content is one column at most 720 dp wide, centred on tablets and unfolded foldables (`readable`
+and `CONTENT_MAX_WIDTH` in packages/mobile/src/ui/kit.tsx; `Page` applies it, lists that are not a `Page` use it too).
+
+## States and access
+
+- Loading shows a skeleton the shape of what is coming (`SkeletonCard`, `Skeleton`), never a lone spinner.
+- An empty list says why it is empty and, when there is one, offers the next step as a button.
+- A failed refresh keeps what was already loaded; the error screen is only for a first load that failed.
+- Every touch target is at least 48 dp (chips are 40 dp tall with slop to 48). A row that groups an avatar, a name
+  and a status is one TalkBack stop with one spoken label. Section titles are headers.
+- Checked on every build by scripts/journey.sh, which also walks key screens in dark mode and at 160% font size.
 
 ## Motion
 

@@ -3,7 +3,7 @@ import { Alert, Platform } from 'react-native';
 import type { AttendanceRequest, MonthLog, PunchInput, PunchStatus, RequestType } from '@/types/attendance';
 import type { Entitlements, FeatureKey } from '@/types/billing';
 import type { Paginated } from '@/types/common';
-import type { Employee, EmployeeDocument } from '@/types/employees';
+import type { DirectoryEntry, Employee, EmployeeDocument, OrgNode } from '@/types/employees';
 import type { AppNotification, NotificationList, Policy } from '@/types/engagement';
 import type { ExpenseClaim, TravelRequest } from '@/types/expenses';
 import type { CompOffRequest, LeaveApplication, LeaveApplyInput, LeaveBalance, LeavePreview, LeaveType } from '@/types/leave';
@@ -86,6 +86,16 @@ export const useCreateClaim = () => useAction(
 );
 export const useSubmitClaim = () => useAction((id: string) => api.post<ExpenseClaim>(`/expenses/claims/${id}/submit`), { invalidate: [['expenses'], ['approvals']], success: 'Claim submitted for approval' });
 export const useDeleteClaim = () => useAction((id: string) => api.del(`/expenses/claims/${id}`), { invalidate: [['expenses']], success: 'Draft deleted' });
+
+// ---------- people ----------
+// the whole directory once; search and the department filter run on the phone. The API returns at most
+// DIRECTORY_CAP people, so a company that big also searches on the server (`search`) to reach everyone.
+export const DIRECTORY_CAP = 500;
+export const useDirectory = (search?: string, enabled = true) => useQuery({
+  queryKey: ['people', 'directory', search ?? ''], enabled, staleTime: 10 * 60_000,
+  queryFn: () => api.get<DirectoryEntry[]>('/employees/directory', search ? { search } : undefined),
+});
+export const useOrgChart = () => useQuery({ queryKey: ['people', 'org'], queryFn: () => api.get<OrgNode[]>('/employees/org-chart'), staleTime: 10 * 60_000 });
 
 // ---------- me ----------
 export const useMyProfile = () => useQuery({ queryKey: ['me', 'employee'], queryFn: () => api.get<Employee>('/employees/me') });

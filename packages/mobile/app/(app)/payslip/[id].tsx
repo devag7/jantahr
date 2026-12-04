@@ -5,7 +5,7 @@ import { useSlip } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { openFile } from '@/lib/files';
 import { formatINR, formatPayMonth, monthLabel } from '@/lib/format';
-import { Button, Card, Divider, ErrorState, Loading, Page, Section, Text } from '@/ui/kit';
+import { Button, Card, Divider, ErrorState, Page, Section, SkeletonCard, Text } from '@/ui/kit';
 import { Legend } from '@/ui/visual';
 import { radius, space, useTheme } from '@/ui/theme';
 import { useToast } from '@/ui/overlays';
@@ -32,7 +32,7 @@ function Payslip() {
   return (
     <Page>
       <Stack.Screen options={{ title: s ? formatPayMonth(s.month, s.year) : 'Payslip' }} />
-      {slip.isLoading ? <Loading /> : slip.isError || !s ? <ErrorState message={errorMessage(slip.error)} onRetry={() => void slip.refetch()} /> : (
+      {slip.isLoading ? <SkeletonCard rows={5} /> : !s ? <ErrorState message={errorMessage(slip.error)} onRetry={() => void slip.refetch()} /> : (
         <>
           <Card style={{ gap: space.lg, paddingVertical: space.xl }}>
             <View style={{ gap: space.xs }}>

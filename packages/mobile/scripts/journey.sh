@@ -9,6 +9,8 @@ PKG=com.devshipit.jantahr
 OUT=journey
 mkdir -p "$OUT"
 fail=0
+# the dark and large-text pass below changes emulator settings; put them back however the run ends
+trap 'adb shell cmd uimode night no >/dev/null 2>&1; adb shell settings put system font_scale 1.0 >/dev/null 2>&1' EXIT
 
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml; }
 # taps the first element whose attributes contain $1 (for example 'text="Leave"' or 'content-desc="Work email"')
@@ -65,6 +67,11 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 tap 'content-desc="More'; shot employee-more;       expect employee-more "Vikram Singh"
 tap 'text="Notifications"'; shot employee-notifications
 adb shell input keyevent KEYCODE_BACK; sleep 1
+tap 'text="People"'; shot employee-people;     expect employee-people "people"
+# Enter submits the search, which also closes the keyboard (a Back press would leave the screen if no keyboard showed)
+type_into "Search people" "priya" && adb shell input keyevent KEYCODE_ENTER; shot employee-people-search 2; expect employee-people-search "Priya Nair"
+tap 'text="Priya Nair"'; shot employee-person;    expect employee-person "Reports to"; expect employee-person "Work email"
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
 tap 'content-desc="Home'; shot employee-home-again 2
 
 echo "--- manager"
@@ -98,6 +105,19 @@ code=$(modules '[]'); [ "$code" = 200 ] && echo "ok    modules switched back on"
 sign_in employee@jantahr.com Demo@1234
 shot modules-on-home 10; expect modules-on-home "Check in"
 tap 'content-desc="Payslips'; shot modules-on-payslips; expect modules-on-payslips "Sep 2026"
+
+echo "--- dark mode and large text"
+# a few key screens only: this job runs on every push to main
+adb shell cmd uimode night yes >/dev/null; sleep 3
+tap 'content-desc="Home'; shot dark-home 3;   expect dark-home "Check in"
+tap 'content-desc="Leave'; shot dark-leave;   expect dark-leave "Apply for leave"
+tap 'content-desc="More'; tap 'text="People"'; shot dark-people; expect dark-people "people"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell cmd uimode night no >/dev/null
+adb shell settings put system font_scale 1.6; sleep 3
+tap 'content-desc="Home'; shot large-text-home 3; expect large-text-home "Check in"
+tap 'content-desc="More'; shot large-text-more;   expect large-text-more "People"
+adb shell settings put system font_scale 1.0
 
 adb logcat -d > "$OUT/logcat.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && grep -q "Process: $PKG" "$OUT/logcat.txt"; then echo "::error::The app crashed"; grep -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -40; fail=1; fi

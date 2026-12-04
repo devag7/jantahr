@@ -241,12 +241,19 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
  * to edge, so the window no longer shrinks for it). Tab pages have no native header: give them `title` (and
  * `actions`) for a large title under the status bar.
  */
+/**
+ * Widest a column of content gets: phones use their full width, tablets and unfolded foldables get a readable
+ * column in the middle instead of rows stretched across the screen. Lists that are not a `Page` use `readable` too.
+ */
+export const CONTENT_MAX_WIDTH = 720;
+export const readable: ViewStyle = { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' };
+
 export function Page({ children, onRefresh, refreshing = false, style, title, subtitle, actions, ...p }: ScrollViewProps & {
   onRefresh?: () => void; refreshing?: boolean; title?: string; subtitle?: string; actions?: React.ReactNode;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const content = [{ padding: space.lg, gap: space.xl, paddingBottom: space.xxxl, paddingTop: title ? insets.top + space.md : space.lg }, style];
+  const content = [{ padding: space.lg, gap: space.xl, paddingBottom: space.xxxl, paddingTop: title ? insets.top + space.md : space.lg }, readable, style];
   const header = title ? (
     <View style={s.pageHead}>
       <View style={{ flex: 1, gap: 2 }}>
@@ -264,7 +271,8 @@ export function Page({ children, onRefresh, refreshing = false, style, title, su
 
 export function Pill({ children, onPress, ...p }: PressableProps & { children: React.ReactNode }) {
   const { colors } = useTheme();
-  return <Pressable {...p} onPress={onPress} style={({ pressed }) => [s.chip, { backgroundColor: pressed ? colors.cardPressed : colors.card, borderColor: colors.border }]}>{children}</Pressable>;
+  // 40 dp tall to sit in a row; the slop makes the touch area 48 dp
+  return <Pressable hitSlop={{ top: 4, bottom: 4 }} {...p} onPress={onPress} style={({ pressed }) => [s.chip, { backgroundColor: pressed ? colors.cardPressed : colors.card, borderColor: colors.border }]}>{children}</Pressable>;
 }
 
 const s = StyleSheet.create({

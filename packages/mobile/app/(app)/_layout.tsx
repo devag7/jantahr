@@ -36,6 +36,8 @@ export default function AppLayout() {
       <Stack.Screen name="payslip/[id]" options={{ title: 'Payslip' }} />
       <Stack.Screen name="approvals" options={{ title: 'Approvals' }} />
       <Stack.Screen name="team" options={{ title: 'My team' }} />
+      <Stack.Screen name="people/index" options={{ title: 'People' }} />
+      <Stack.Screen name="people/[id]" options={{ title: '' }} />
       <Stack.Screen name="holidays" options={{ title: 'Holidays' }} />
       <Stack.Screen name="documents" options={{ title: 'My documents' }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />

@@ -30,7 +30,7 @@ function Payslips() {
 
   return (
     <Page title="Payslips" onRefresh={() => void slips.refetch()} refreshing={slips.isRefetching}>
-      {slips.isLoading ? <SkeletonCard rows={5} /> : slips.isError ? <ErrorState message={errorMessage(slips.error)} onRetry={() => void slips.refetch()} /> : !latest ? (
+      {slips.isLoading ? <SkeletonCard rows={5} /> : slips.isError && !slips.data ? <ErrorState message={errorMessage(slips.error)} onRetry={() => void slips.refetch()} /> : !latest ? (
         <EmptyState icon="wallet-outline" title="No payslips yet" message="Your payslip appears here once your company runs payroll for the month." />
       ) : (
         <>

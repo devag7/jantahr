@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 import { useMyProfile, useUpdateMyProfile } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { formatDate, plural } from '@/lib/format';
-import { Button, Card, ErrorState, Field, LinkButton, Loading, Page, Row, Section, Text } from '@/ui/kit';
+import { Button, Card, ErrorState, Field, LinkButton, Page, Row, Section, SkeletonCard, Text } from '@/ui/kit';
 import { Avatar } from '@/ui/visual';
 import { space } from '@/ui/theme';
 import type { Employee } from '@/types/employees';
@@ -46,7 +46,7 @@ export default function Profile() {
     update.mutate(changed as Partial<Employee>, { onSuccess: () => setEdit(null) });
   };
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Page><SkeletonCard rows={4} /></Page>;
   if (q.isError || !e) return <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
   return (
     <Page>

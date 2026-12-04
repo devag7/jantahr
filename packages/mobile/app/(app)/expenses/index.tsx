@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useDeleteClaim, useMyClaims, useSubmitClaim } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { formatDate, formatINR, plural } from '@/lib/format';
-import { Button, Card, EmptyState, ErrorState, Loading, Page, StatusBadge, Text, statusTone } from '@/ui/kit';
+import { Button, Card, EmptyState, ErrorState, Page, SkeletonCard, StatusBadge, statusTone, Text } from '@/ui/kit';
 import { IconTile } from '@/ui/visual';
 import { space, useTheme } from '@/ui/theme';
 import type { ExpenseClaim } from '@/types/expenses';
@@ -29,7 +29,7 @@ function Expenses() {
   return (
     <Page onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
       <Button title="New claim" icon="add" onPress={() => router.push('/expenses/new')} />
-      {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : (q.data?.length ?? 0) === 0 ? (
+      {q.isLoading ? <SkeletonCard rows={3} /> : q.isError && !q.data ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : (q.data?.length ?? 0) === 0 ? (
         <EmptyState icon="receipt-outline" title="No claims yet" message="Add your travel, food or other work spends with a photo of the receipt." />
       ) : [
         (waiting > 0 || toPay > 0) && (

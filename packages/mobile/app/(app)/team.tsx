@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { useHasFeature, useManagerDashboard } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { Badge, Card, EmptyState, ErrorState, Loading, Page, Row, Section, Text } from '@/ui/kit';
+import { Badge, Button, Card, EmptyState, ErrorState, Page, Row, Section, SkeletonCard, Text } from '@/ui/kit';
 import { Avatar, AvatarStack, ProgressRing } from '@/ui/visual';
 import { space, useTheme } from '@/ui/theme';
 
@@ -16,7 +17,7 @@ export default function Team() {
   const d = q.data;
   return (
     <Page onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
-      {q.isLoading ? <Loading /> : q.isError || !d ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : (
+      {q.isLoading ? <SkeletonCard rows={4} /> : !d ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : (
         <>
           <Card style={styles.summary}>
             {presence ? (
@@ -39,10 +40,10 @@ export default function Team() {
             </View>
           </Card>
           <Section title={presence ? 'Today' : 'Your team'}>
-            {d.team.length === 0 ? <EmptyState icon="people-outline" title="No one reports to you" /> : (
+            {d.team.length === 0 ? <EmptyState icon="people-outline" title="No one reports to you" message="When HR sets you as someone's manager, they show here." action={<Button title="Find someone in People" kind="secondary" compact onPress={() => router.push('/people')} />} /> : (
               <Card padded={false}>
                 {d.team.map((m, i) => (
-                  <View key={m.id} style={[styles.member, i < d.team.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
+                  <View key={m.id} accessible accessibilityLabel={[m.name, m.designation, presence ? (m.presentToday ? 'in today' : 'not in') : null].filter(Boolean).join(', ')} style={[styles.member, i < d.team.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
                     <View>
                       <Avatar name={m.name} size={44} />
                       {presence && <View style={[styles.presence, { backgroundColor: m.presentToday ? colors.success : colors.textTertiary, borderColor: colors.card }]} />}

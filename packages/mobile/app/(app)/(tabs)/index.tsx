@@ -75,7 +75,7 @@ export default function Home() {
         {user?.employee && attendanceOn && remind ? <ReminderPrompt onDone={() => setRemind(false)} />
           : remind === false || !user?.employee ? <PushPrompt manager={isApprover(user)} /> : null}
 
-        {ess.isLoading ? <HomeSkeleton /> : ess.isError ? <ErrorState message={errorMessage(ess.error)} onRetry={() => void ess.refetch()} /> : d && (
+        {ess.isLoading ? <HomeSkeleton /> : ess.isError && !ess.data ? <ErrorState message={errorMessage(ess.error)} onRetry={() => void ess.refetch()} /> : d && (
           <>
             {approvals > 0 && (
               <Card padded={false}>

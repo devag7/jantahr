@@ -251,10 +251,11 @@ Product UI uses the tokens only: `text-fine` (12), `text-caption` (14), `text-bo
 
 ## Mobile
 
-`packages/mobile/src/theme.tsx` carries the same tokens in React Native: Parchment `#f5f5f7` canvas (iOS black in
-dark mode), 18pt cards with a hairline, 11pt fields with the `#86868b` border, pill buttons that press to 95%, Action
-Blue as the only accent (`#0071e3` fill / `#2997ff` text in dark mode), statuses as coloured text on neutral pills,
-native switches for consent, SF Pro through the system font at 34 / 21 / 17 / 14 / 12.
+The Android app has its own tokens in `packages/mobile/src/ui/theme.ts`, written up in `docs/DESIGN.md`. The two blues
+are deliberate and both stay (owner, 4 Dec 2026): the website's accent is Action Blue `#0066cc`; the app's is cobalt
+`#2350E8` (`#7C97FF` in dark mode), the brand mark's colour, also used for the Home hero, sign-in and splash. The app
+shares the identity hues, status wording, dates and money formats with the web (`packages/mobile/src/lib/format.ts`
+re-exports the web's formatters), and uses Inter at 28 / 20 / 16 / 13.
 
 ## Rebuild check
 
