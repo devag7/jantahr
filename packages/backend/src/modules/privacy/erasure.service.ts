@@ -111,7 +111,7 @@ export class ErasureService {
     return {
       level: plan.level, reason: plan.reason, retainUntil: plan.retainUntil ?? null,
       erased: ['Contact details, family & emergency contacts, addresses', 'Aadhaar number', 'Profile photo', 'Check-in selfies, GPS coordinates and IPs', 'Sessions and notifications', `${docsToDrop.length} document(s)`, ...(full ? ['Name, email, date of birth, PAN, bank and PF/ESI identifiers'] : [])],
-      retained: full ? ['Employee code and non-identifying payroll amounts'] : ['Name, work email, date of birth', 'PAN, bank account, UAN / ESIC / PF numbers', 'KYC documents', 'Offer, appointment, relieving and experience letters', 'Payroll, leave and attendance records'],
+      retained: full ? ['Employee code and non-identifying payroll amounts'] : ['Name, work email, date of birth', 'PAN, bank account, UAN / ESIC / PF numbers', 'KYC documents', 'Offer, appointment and relieving letters', 'Payroll, leave and attendance records'],
     };
   }
 

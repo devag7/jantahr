@@ -180,7 +180,8 @@ export class PayrollRunService {
         await tx.salarySlip.update({ where: { id: s.id }, data: { postings: keep ? (keep as unknown as Prisma.InputJsonValue) : Prisma.DbNull } });
       }
       await tx.salarySlip.updateMany({ where: { payrollEntryId: runId }, data: { status: 'GENERATED' } });
-      await tx.payrollEntry.update({ where: { id: runId }, data: { status: 'GENERATED' } });
+      // a run approved before approvedAt existed gets it now, so this reopen can't lead to a delete
+      await tx.payrollEntry.update({ where: { id: runId }, data: { status: 'GENERATED', approvedAt: run.approvedAt ?? new Date() } });
     });
     return this.getRun(user.companyId, runId);
   }

@@ -79,7 +79,7 @@ describe('request SLA and KYC documents', () => {
   });
 
   it('a partial erasure keeps employment records as well as KYC proof', () => {
-    for (const t of ['Offer letter', 'Appointment letter', 'Relieving letter', 'Experience letter', 'Increment letter', 'Full and final settlement', 'PAN']) expect(keptOnPartialErasure(t)).toBe(true);
-    for (const t of ['Aadhaar', 'Passport', 'Address proof', 'Education certificate', 'Other', 'Resume']) expect(keptOnPartialErasure(t)).toBe(false);
+    for (const t of ['Offer letter', 'OFFER_LETTER', 'Appointment letter', 'Relieving letter', 'PAN', 'Bank proof']) expect(keptOnPartialErasure(t)).toBe(true);
+    for (const t of ['Aadhaar', 'Passport', 'Address proof', 'Education certificate', 'Experience letter', 'Other', 'Resume']) expect(keptOnPartialErasure(t)).toBe(false);
   });
 });

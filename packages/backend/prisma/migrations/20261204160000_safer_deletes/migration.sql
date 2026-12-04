@@ -5,3 +5,4 @@ ADD COLUMN "deletedBy" TEXT;
 CREATE INDEX "EmployeeDocument_deletedAt_idx" ON "EmployeeDocument"("deletedAt");
 ALTER TABLE "EmployeeSeparation" ADD COLUMN "decidedAt" TIMESTAMP(3),
 ADD COLUMN "decisionComment" TEXT;
+ALTER TABLE "LeaveApplication" ADD COLUMN "yearSplit" JSONB;

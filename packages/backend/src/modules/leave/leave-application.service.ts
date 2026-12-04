@@ -60,7 +60,9 @@ export class LeaveApplicationService {
     });
     const available = await this.balances.getAvailable(emp.id, lt.id, from);
     // leave that runs past 31 December is charged to each year's own allocation
-    const byYear = await Promise.all(yearPortions(calc, from, calc.totalDays, dto.halfDay ? isoDate(dto.halfDayDate ? toDateOnly(dto.halfDayDate) : from) : null).map(async (p) => ({ ...p, available: await this.balances.getAvailable(emp.id, lt.id, p.onDate) })));
+    const parts = yearPortions(calc, from, calc.totalDays, dto.halfDay ? isoDate(dto.halfDayDate ? toDateOnly(dto.halfDayDate) : from) : null);
+    await this.ensureYears(emp.id, parts);
+    const byYear = await Promise.all(parts.map(async (p) => ({ ...p, available: await this.balances.getAvailable(emp.id, lt.id, p.onDate) })));
     return { ...calc, available, byYear, leaveType: lt.name };
   }
 
@@ -145,10 +147,12 @@ export class LeaveApplicationService {
       from: app.fromDate, to: app.toDate, halfDay: app.halfDay, halfDayDate: app.halfDayDate, includeHolidays: lt.includeHolidays, sandwichRule: lt.sandwichRule, isNonWorking: nw.isNonWorking,
     });
 
+    const split = yearPortions(calc, app.fromDate, num(app.totalLeaveDays), app.halfDay && app.halfDayDate ? isoDate(app.halfDayDate) : null);
+    if (!lt.isLWP) await this.ensureYears(app.employeeId, split);
     try {
       await this.prisma.$transaction(async (tx) => {
         if (!lt.isLWP) {
-          for (const p of yearPortions(calc, app.fromDate, num(app.totalLeaveDays), app.halfDay && app.halfDayDate ? isoDate(app.halfDayDate) : null)) await this.balances.consume(tx, app.employeeId, lt.id, p.days, p.onDate, lt.allowNegativeBalance);
+          for (const p of split) await this.balances.consume(tx, app.employeeId, lt.id, p.days, p.onDate, lt.allowNegativeBalance);
         }
         for (const iso of calc.countedDates) {
           const date = toDateOnly(iso);
@@ -159,7 +163,9 @@ export class LeaveApplicationService {
             update: { status: isHalf ? 'HALF_DAY' : 'ON_LEAVE', leaveTypeId: lt.id, leaveApplicationId: app.id },
           });
         }
-        await tx.leaveApplication.update({ where: { id }, data: { status: 'APPROVED', approverComment: comment, leaveApproverId: user.employeeId ?? app.leaveApproverId } });
+        await tx.leaveApplication.update({
+          where: { id }, data: { status: 'APPROVED', approverComment: comment, leaveApproverId: user.employeeId ?? app.leaveApproverId, yearSplit: split.map((p) => ({ year: p.year, days: p.days, onDate: isoDate(p.onDate) })) },
+        });
       });
     } catch (e) {
       if (errorMessage(e) === 'Insufficient leave balance') throw new BadRequestException('Employee no longer has sufficient balance for this leave');
@@ -189,15 +195,11 @@ export class LeaveApplicationService {
       await this.assertPayrollNotProcessed(app.employeeId, app.fromDate, app.toDate);
     }
     const lt = app.leaveType;
-    let portions = [{ year: app.fromDate.getUTCFullYear(), days: num(app.totalLeaveDays), onDate: app.fromDate }];
-    if (app.status === 'APPROVED' && !lt.isLWP && app.fromDate.getUTCFullYear() !== app.toDate.getUTCFullYear()) {
-      const emp = await this.prisma.employee.findUniqueOrThrow({ where: { id: app.employeeId } });
-      const nw = await this.calendar.nonWorkingDays(app.companyId, emp.state || emp.professionalTaxState, app.fromDate, app.toDate);
-      const calc = computeLeaveDays({
-        from: app.fromDate, to: app.toDate, halfDay: app.halfDay, halfDayDate: app.halfDayDate, includeHolidays: lt.includeHolidays, sandwichRule: lt.sandwichRule, isNonWorking: nw.isNonWorking,
-      });
-      portions = yearPortions(calc, app.fromDate, num(app.totalLeaveDays), app.halfDay && app.halfDayDate ? isoDate(app.halfDayDate) : null);
-    }
+    // refund exactly what approval charged; leave approved before the split was stored was charged whole on its from-date
+    const stored = Array.isArray(app.yearSplit) ? (app.yearSplit as { year: number; days: number; onDate: string }[]) : null;
+    const portions = stored?.length
+      ? stored.map((p) => ({ year: p.year, days: Number(p.days), onDate: toDateOnly(p.onDate) }))
+      : [{ year: app.fromDate.getUTCFullYear(), days: num(app.totalLeaveDays), onDate: app.fromDate }];
     await this.prisma.$transaction(async (tx) => {
       if (app.status === 'APPROVED') {
         if (!lt.isLWP) for (const p of portions) await this.balances.refund(tx, app.employeeId, lt.id, p.days, p.onDate);
@@ -206,6 +208,15 @@ export class LeaveApplicationService {
       await tx.leaveApplication.update({ where: { id }, data: { status: 'CANCELLED' } });
     });
     return this.getForDecision(user, id);
+  }
+
+  /**
+   * A leave reaching into next year needs next year's allocation, which the yearly rollover only creates on 1 January:
+   * create it now (the same idempotent allocation the rollover runs; carry-forward is kept in step on every approval).
+   */
+  private async ensureYears(employeeId: string, parts: { year: number; onDate: Date }[]) {
+    const thisYear = todayIST().getUTCFullYear();
+    for (const p of parts) if (p.year > thisYear) await this.allocations.allocateForEmployee(employeeId, p.year);
   }
 
   // ---- queries --------------------------------------------------------------

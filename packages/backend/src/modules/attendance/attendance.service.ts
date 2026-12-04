@@ -97,8 +97,16 @@ export class AttendanceService {
     });
     const keys = new Set<string>();
     const fromIso = isoDate(from), toIso = isoDate(to);
+    const windows = new Map<string, { start: Date; end: Date }>();
+    const windowOf = async (eid: string, d: Date) => {
+      const k = `${eid}|${isoDate(d)}`;
+      if (!windows.has(k)) windows.set(k, await this.workWindow(companyId, eid, d));
+      return windows.get(k)!;
+    };
     for (const r of rows) {
-      const day = isoDate(await this.workDateOf(companyId, r.employeeId, r.time));
+      const d = istDateOf(r.time);
+      const w = await windowOf(r.employeeId, d);
+      const day = isoDate(r.time < w.start ? addDays(d, -1) : r.time >= w.end ? addDays(d, 1) : d);
       if (day >= fromIso && day <= toIso) keys.add(`${r.employeeId}|${day}`);
     }
     let processed = 0;
@@ -121,7 +129,8 @@ export class AttendanceService {
     const ran = await runExclusive(this.prisma, 'attendance-nightly-finalise', async () => {
       // a company that switched attendance off is never auto-marked absent
       const companies = await this.prisma.company.findMany({ where: { NOT: { disabledModules: { has: 'attendance' } } }, select: { id: true } });
-      for (const c of companies) await this.processRange(c.id, yesterday, yesterday);
+      // the day before too: an overnight shift that began then was still open at the last run
+      for (const c of companies) await this.processRange(c.id, addDays(yesterday, -1), yesterday);
     });
     if (ran) this.logger.log(`Attendance finalised for ${isoDate(yesterday)}`);
     return ran;
