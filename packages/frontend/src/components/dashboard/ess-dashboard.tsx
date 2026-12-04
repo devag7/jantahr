@@ -21,7 +21,7 @@ export function EssDashboard() {
     <QueryBoundary query={q} rows={6}>
       {(d) => {
         const todos: Todo[] = [
-          ...(d.pendingApprovals && d.pendingApprovals.total > 0 ? [{ key: 'appr', text: `${d.pendingApprovals.total} request(s) awaiting your approval`, href: '/approvals', meta: `Leave ${d.pendingApprovals.leave} · Attendance ${d.pendingApprovals.attendance} · Expenses ${d.pendingApprovals.expenses}` }] : []),
+          ...(d.pendingApprovals && d.pendingApprovals.total > 0 ? [{ key: 'appr', text: `${d.pendingApprovals.total} request(s) awaiting your approval`, href: '/approvals', meta: [`Leave ${d.pendingApprovals.leave}`, on('attendance') && `Attendance ${d.pendingApprovals.attendance}`, on('expenses') && `Expenses ${d.pendingApprovals.expenses}`].filter(Boolean).join(' · ') }] : []),
           ...d.pendingPolicies.map((p) => ({ key: `p${p.id}`, text: `Acknowledge “${p.title}”`, href: '/me/policies', meta: 'Policy' })),
           ...d.onboardingTasks.map((t) => ({ key: `o${t.id}`, text: t.title, href: '/me/profile', meta: t.dueDate ? `Onboarding · due ${formatDate(t.dueDate, false)}` : 'Onboarding' })),
         ];

@@ -1,4 +1,5 @@
 'use client';
+import { useModuleOn } from '@/hooks/billing/use-module';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, Play } from 'lucide-react';
@@ -29,6 +30,8 @@ export default function PayrollPage() {
   const prev = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
   const [ym, setYm] = React.useState({ m: prev.getMonth() + 1, y: prev.getFullYear() });
   const [lop, setLop] = React.useState(false);
+  // with attendance switched off there is no attendance to read, so the loss-of-pay choice is not offered
+  const attendanceOn = useModuleOn()('attendance');
   const [open, setOpen] = React.useState(false);
   const [result, setResult] = React.useState<RunResult | null>(null);
   return (
@@ -57,7 +60,7 @@ export default function PayrollPage() {
         {!result ? (
           <div className="space-y-4">
             <MonthPicker month={ym.m} year={ym.y} onChange={(m, y) => setYm({ m, y })} />
-            <label className="flex items-start gap-2 text-caption"><Checkbox checked={lop} onCheckedChange={setLop} className="mt-0.5" /><span>Treat working days with no attendance record as loss of pay<span className="block text-fine text-muted-foreground">Off by default: unmarked days are paid and flagged. Use “Mark unmarked days absent” under Attendance → Tools for finer control.</span></span></label>
+            {attendanceOn && <label className="flex items-start gap-2 text-caption"><Checkbox checked={lop} onCheckedChange={setLop} className="mt-0.5" /><span>Treat working days with no attendance record as loss of pay<span className="block text-fine text-muted-foreground">Off by default: unmarked days are paid and flagged. Use “Mark unmarked days absent” under Attendance → Tools for finer control.</span></span></label>}
             <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button disabled={create.isPending} onClick={() => create.mutate({ month: ym.m, year: ym.y, treatUnmarkedAsLop: lop }, { onSuccess: setResult })}>{create.isPending ? 'Generating…' : 'Generate slips'}</Button></div>
           </div>
         ) : (

@@ -15,6 +15,9 @@ http.interceptors.request.use(async (config) => {
 export type AuthProblem = 'MFA_REQUIRED' | 'NO_ACCOUNT' | 'ACCOUNT_DISABLED' | 'SSO_NOT_IN_PLAN' | 'SESSION_INVALID';
 let onAuthProblem: (code: AuthProblem, message: string) => void = () => undefined;
 export function setAuthProblemHandler(fn: (code: AuthProblem, message: string) => void) { onAuthProblem = fn; }
+/** A Super Admin switched a module off after this tab loaded: the API refuses it with MODULE_OFF, so reload the switches. */
+let onModuleOff: () => void = () => undefined;
+export function setModuleOffHandler(fn: () => void) { onModuleOff = fn; }
 
 // An expired access token gets one refresh (single flight) and a retry; anything else goes to the auth store.
 let refreshing: Promise<string | null> | null = null;
@@ -36,6 +39,7 @@ http.interceptors.response.use(
       }
       onAuthProblem(code, body?.message ?? 'Please sign in again.');
     }
+    if (error.response?.status === 403 && (body as { code?: string } | undefined)?.code === 'MODULE_OFF') onModuleOff();
     return Promise.reject(error);
   },
 );

@@ -83,10 +83,10 @@ function TypesTab({ admin }: { admin: boolean }) {
         { key: 'f', header: 'Rules', cell: (t) => <div className="flex flex-wrap gap-1">{TYPE_FLAGS.filter((f) => t[f.key]).map((f) => <Badge key={f.key} variant="muted">{f.label}</Badge>)}{t.maxCarryForwardDays ? <Badge variant="muted">Carry ≤ {t.maxCarryForwardDays}</Badge> : null}{t.applicableGender && <Badge variant="info">{t.applicableGender.toLowerCase()} only</Badge>}</div> },
         { key: 'p', header: 'Paid', cell: (t) => (t.isPaid ? 'Yes' : 'No'), hideOnMobile: true },
         { key: 'a', header: '', align: 'right', cell: (t) => admin && <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setEdit(t)}>Edit</Button><ConfirmDeleteButton
-              label={`Delete ${t.name}`} title={inUse(t) ? `Remove ${t.name}? It is in use` : `Delete the ${t.name} leave type?`} confirmLabel={inUse(t) ? 'Remove anyway' : 'Delete'}
+              label={`Delete ${t.name}`} title={inUse(t) ? `${t.name} is in use. Do you still want to remove it?` : `Delete ${t.name}?`} confirmLabel={inUse(t) ? 'Yes, remove it' : 'Delete'}
               description={inUse(t)
-                ? `${t._count!.leaveApplications} leave request(s) and ${t._count!.leaveAllocations} balance(s) use ${t.name}. Removing it hides it from employees, balances and new requests, cancels pending requests for it, and takes it out of every leave policy. Leave already taken stays on record and on payslips. This cannot be undone from the screen.`
-                : 'No one has been allocated or applied for it, so it is deleted for good.'}
+                ? `${t._count!.leaveAllocations} employee balance(s) and ${t._count!.leaveApplications} leave request(s) use it. If you remove it, employees stop seeing it, pending requests for it are cancelled, and it leaves every leave policy. Leave already taken stays on record and on payslips.`
+                : 'No one has been given or has applied for this leave, so it is deleted.'}
               loading={del.isPending} onConfirm={() => del.mutateAsync({ id: t.id, force: inUse(t) })}
             /></div> },
       ]} />

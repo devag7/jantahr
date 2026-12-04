@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { useAuth } from '@/auth/auth';
 import { usePushNotifications } from '@/features/push';
 import { useHasFeature } from '@/features/queries';
-import { cancelReminders, useReminders } from '@/features/reminders';
+import { stopReminders, useReminders } from '@/features/reminders';
 import { font, type, useTheme } from '@/ui/theme';
 
 /** Signed-in screens: the tabs, then details and forms pushed over them (forms slide up as sheets). */
@@ -14,7 +14,7 @@ export default function AppLayout() {
   // attendance can be switched off for the company (web: Settings > Modules): then no check-in reminders either
   const attendanceOn = useHasFeature('attendance');
   useReminders(!!user?.employee && attendanceOn);
-  React.useEffect(() => { if (!attendanceOn) void cancelReminders(); }, [attendanceOn]);
+  React.useEffect(() => { if (!attendanceOn) void stopReminders(); }, [attendanceOn]);
   const sheet = { presentation: 'modal' as const, animation: 'slide_from_bottom' as const };
   return (
     <Stack

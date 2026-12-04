@@ -1,3 +1,4 @@
+import { useHasFeature } from '@/features/queries';
 import * as React from 'react';
 import { Alert, Linking, Switch } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
@@ -14,6 +15,8 @@ const web = (path: string) => () => void WebBrowser.openBrowserAsync(webUrl(path
 export default function Settings() {
   const { colors } = useTheme();
   const { user } = useAuth();
+  // no check-in reminders when attendance is switched off for the company
+  const attendanceOn = useHasFeature('attendance');
   const lock = useAppLock();
   const [push, setPush] = React.useState<PushState>('unsupported');
   React.useEffect(() => { void pushState().then(setPush); }, []);
@@ -50,8 +53,8 @@ export default function Settings() {
         <Section title="Notifications">
           <Card padded={false}>
             <Row icon="notifications-outline" iconTone={colors.danger} title="Push notifications" subtitle="Approvals, decisions on your requests and payslips"
-              right={<Switch value={push === 'on'} onValueChange={(v) => void togglePush(v)} accessibilityLabel="Push notifications" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} last={!user?.employee} />
-            {!!user?.employee && (
+              right={<Switch value={push === 'on'} onValueChange={(v) => void togglePush(v)} accessibilityLabel="Push notifications" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} last={!user?.employee || !attendanceOn} />
+            {!!user?.employee && attendanceOn && (
               <Row icon="alarm-outline" iconTone={colors.primary} title="Check-in reminders" subtitle="9:30 on working days, and 6:30 pm if you are still checked in"
                 right={<Switch value={remind === 'on'} onValueChange={(v) => void toggleRemind(v)} accessibilityLabel="Check-in reminders" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} last />
             )}
