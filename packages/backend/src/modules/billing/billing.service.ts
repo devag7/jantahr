@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional, UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BillingCycle, PlanCode, Prisma, Subscription } from '@prisma/client';
 import * as crypto from 'crypto';
@@ -11,6 +11,7 @@ import { inProcessJobs } from '../../common/utils/jobs-mode';
 import { AuthUser } from '../../common/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MailService } from '../notifications/mail.service';
 import { EntitlementsService } from './entitlements.service';
 import { gstFromInclusive, gstOnTaxable, invoiceNumber } from './gst';
 import { FEATURES, PLANS, PlanKey, TRIAL_DAYS, TRIAL_PLAN, periodPricePaise, gstRateFor } from './plans';
@@ -61,7 +62,7 @@ export class BillingService {
   /** 0.18, or 0 when the seller has no GSTIN and so may not charge GST */
   private readonly gstRate: number;
 
-  constructor(private prisma: PrismaService, private config: ConfigService, private entitlements: EntitlementsService, private notifications: NotificationsService) {
+  constructor(private prisma: PrismaService, private config: ConfigService, private entitlements: EntitlementsService, private notifications: NotificationsService, @Optional() private mail?: MailService) {
     const keyId = config.get<string>('RAZORPAY_KEY_ID');
     const keySecret = config.get<string>('RAZORPAY_KEY_SECRET');
     if (keyId && keySecret) {
@@ -326,6 +327,7 @@ export class BillingService {
           // gets a row here. Retry for a while in case the event outran the checkout, then set it aside.
           const stale = e instanceof UnknownSubscription && Date.now() - ev.createdAt.getTime() > UNKNOWN_SUBSCRIPTION_GRACE_MS;
           if (stale) processed++; else failed++;
+          if (!ev.error && !stale) await this.alertOperator(null, 'A Razorpay event could not be applied', `Event ${ev.id}: ${errorMessage(e)}. It is retried every 10 minutes.`);
           await tx.billingEvent.update({ where: { id: ev.id }, data: { error: `${stale ? 'ignored: ' : ''}${errorMessage(e)}`.slice(0, 2000), ...(stale ? { processedAt: new Date() } : {}) } });
         }
       }
@@ -357,15 +359,18 @@ export class BillingService {
       case 'subscription.pending':
         await this.prisma.subscription.update({ where: { id: sub.id }, data: { status: 'PAST_DUE' } });
         await this.notifications.notifyRoles(sub.companyId, ['SUPER_ADMIN'], { title: 'Payment failed', message: 'Your subscription renewal did not go through. Update the payment method to keep paid modules.', type: 'BILLING', link: '/hr/billing', email: true });
+        await this.alertOperator(sub.companyId, 'Payment failed', `The ${sub.plan} renewal did not go through. Razorpay will retry; the company's Super Admin was asked to update the payment method.`);
         break;
       case 'subscription.halted':
         await this.prisma.subscription.update({ where: { id: sub.id }, data: { status: 'HALTED', lapsedPlan: sub.plan } });
+        await this.alertOperator(sub.companyId, 'Subscription stopped after failed payments', `Razorpay gave up retrying the ${sub.plan} renewal, so the paid modules are now off for this company.`);
         break;
       case 'subscription.cancelled':
       case 'subscription.completed':
         // Cancelled immediately (for example with a refund from the Razorpay dashboard): access ends when the
         // subscription did, not at the end of the period that was paid for.
         await this.prisma.subscription.update({ where: { id: sub.id }, data: { status: 'CANCELLED', lapsedPlan: sub.plan, cancelAtPeriodEnd: false, currentPeriodEnd: ts(entity.ended_at) ?? ts(entity.current_end) ?? sub.currentPeriodEnd } });
+        if (body.event === 'subscription.cancelled') await this.alertOperator(sub.companyId, 'Subscription cancelled', `The ${sub.plan} subscription was cancelled in Razorpay.`);
         break;
       case 'subscription.updated':
         await this.prisma.subscription.update({ where: { id: sub.id }, data: { seats, pendingSeats: null } });
@@ -392,11 +397,33 @@ export class BillingService {
   /** Daily: end expired trials and finished cancellations, warn admins 3 days before a trial ends. */
   async sweep(now = new Date()) {
     if (!isCloud()) return { expiredTrials: 0, endedCancellations: 0, reminders: 0 };
+    const ending = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', trialEndsAt: { lt: now } }, select: { companyId: true } });
     const expired = await this.prisma.subscription.updateMany({ where: { status: 'TRIALING', trialEndsAt: { lt: now } }, data: { status: 'EXPIRED' } });
+    for (const s of ending) await this.alertOperator(s.companyId, 'Free trial ended', 'The trial ended without a plan, so payroll and the other paid modules are now off for this company.');
     const ended = await this.prisma.subscription.updateMany({ where: { status: 'CANCELLED', currentPeriodEnd: { lt: now } }, data: { status: 'EXPIRED' } });
     const soon = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', trialEndsAt: { gte: new Date(now.getTime() + 2 * DAY), lt: new Date(now.getTime() + 3 * DAY) } } });
-    for (const s of soon) await this.notifications.notifyRoles(s.companyId, ['SUPER_ADMIN'], { title: 'Your trial ends in 3 days', message: 'Choose a plan to keep payroll and the other paid modules. Your data stays safe either way.', type: 'BILLING', link: '/hr/billing', email: true });
+    for (const s of soon) {
+      await this.notifications.notifyRoles(s.companyId, ['SUPER_ADMIN'], { title: 'Your trial ends in 3 days', message: 'Choose a plan to keep payroll and the other paid modules. Your data stays safe either way.', type: 'BILLING', link: '/hr/billing', email: true });
+      await this.alertOperator(s.companyId, 'Free trial ends in 3 days', `The trial ends on ${s.trialEndsAt?.toISOString().slice(0, 10)}. Without a plan, payroll and the other paid modules switch off.`);
+    }
     return { expiredTrials: expired.count, endedCancellations: ended.count, reminders: soon.length };
+  }
+
+  /**
+   * Emails the people who run JantaHR (OPS_ALERT_EMAIL, else SUPPORT_EMAIL) about money: failed or stopped payments,
+   * cancellations, trials ending, and Razorpay events that could not be applied. Never throws, so an alert can not
+   * break the billing step that raised it.
+   */
+  async alertOperator(companyId: string | null, subject: string, detail: string) {
+    try {
+      const to = this.config.get<string>('OPS_ALERT_EMAIL') || this.config.get<string>('SUPPORT_EMAIL');
+      if (!to || !this.mail) return;
+      const name = companyId ? (await this.prisma.company.findUnique({ where: { id: companyId }, select: { name: true } }))?.name ?? companyId : 'JantaHR billing';
+      const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+      await this.mail.send(to, `[JantaHR] ${subject}: ${name}`.replace(/[\r\n]+/g, ' '), `<p><b>${esc(name)}</b></p><p>${esc(detail)}</p>`);
+    } catch (e) {
+      this.logger.error(`operator alert failed: ${errorMessage(e)}`);
+    }
   }
 
   // ---------------------------------------------------------------------------
