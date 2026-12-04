@@ -8,6 +8,9 @@
 -- look like gaps. Here a down API is recorded as a failure. The one thing this probe cannot record is an outage of
 -- Supabase itself (no Postgres, no pg_cron): those minutes have no row, and /status shows them as "no data", never as up.
 --
+-- If pg_net stops sending (its worker is missing from pg_stat_activity and net.http_request_queue grows), restart the
+-- database: Project Settings > General > Restart project menu > Fast database reboot. Seen on 2026-12-04 (pg_net 0.20.4).
+--
 -- Run once in the SQL editor AFTER the deploy that adds the "UptimeCheck" table (prisma migration 20261204140000_uptime_checks).
 -- Re-running replaces the functions and the two schedules. Change the two addresses for another deployment: every
 -- Enterprise dedicated deployment (its own Supabase project) runs this file too, against its own addresses (see /legal/sla).
@@ -22,8 +25,18 @@ do $$ begin
 end $$;
 
 -- Records the answers pg_net has received, drops checks whose answer never came, and keeps 120 days.
+--
+-- A check is matched only to an answer pg_net stored within ANSWER_WINDOW of sending it. pg_net's request ids restart at
+-- 1 when the database restarts (its queue and response log are cleared), so an old unanswered check could otherwise be
+-- matched to a later, unrelated request that reused its id. An answer that comes later than the window means pg_net was
+-- stalled and the check did not happen at its time: it is no data, not up and not down.
 create or replace function public.jantahr_uptime_collect() returns void language plpgsql security definer set search_path = '' as $$
+declare
+  answer_window constant interval := interval '3 minutes';
 begin
+  -- Unanswered checks older than 30 minutes go first, so they can never take a reused id's answer.
+  delete from public."UptimeCheck" where ok is null and "checkedAt" < now() - interval '30 minutes';
+
   update public."UptimeCheck" c set
     ok = coalesce(r.status_code between 200 and 299, false) and not coalesce(r.timed_out, false) and r.error_msg is null,
     "statusCode" = r.status_code,
@@ -35,10 +48,10 @@ begin
     end, 300),
     "requestId" = null
   from net._http_response r
-  where c."requestId" = r.id and c.ok is null;
+  where c."requestId" = r.id and c.ok is null
+    and r.created >= c."checkedAt" and r.created < c."checkedAt" + answer_window;
 
-  -- An answer that never arrived (pg_net restarted, or its 6-hour response log expired) is no data: not up, not down.
-  delete from public."UptimeCheck" where ok is null and "checkedAt" < now() - interval '30 minutes';
+  -- Checks whose answer came too late or never came (pg_net stalled or restarted) are no data once 30 minutes old (above).
   delete from public."UptimeCheck" where "checkedAt" < now() - interval '120 days';
 end $$;
 

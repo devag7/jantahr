@@ -1,4 +1,5 @@
 'use client';
+import { useModuleOn } from '@/hooks/billing/use-module';
 import * as React from 'react';
 import { Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -54,11 +55,14 @@ function AttritionTab() {
 
 export default function InsightsPage() {
   const { hasRole } = useAuth();
+  const attendanceOn = useModuleOn()('attendance');
+  // the anomalies read check-ins: with attendance switched off only attrition risk is left
+  const first = attendanceOn ? 'anomalies' : 'attrition';
   return (
     <>
       <PageHeader title="Analytics" description="Explainable signals to start conversations, not automated decisions." />
-      <Tabs defaultValue="anomalies"><TabsList><TabsTrigger value="anomalies">Attendance anomalies</TabsTrigger>{hasRole(ADMIN) && <TabsTrigger value="attrition">Attrition risk</TabsTrigger>}</TabsList>
-        <TabsContent value="anomalies" className="mt-4"><AnomaliesTab /></TabsContent>{hasRole(ADMIN) && <TabsContent value="attrition" className="mt-4"><AttritionTab /></TabsContent>}</Tabs>
+      <Tabs defaultValue={first}><TabsList>{attendanceOn && <TabsTrigger value="anomalies">Attendance anomalies</TabsTrigger>}{hasRole(ADMIN) && <TabsTrigger value="attrition">Attrition risk</TabsTrigger>}</TabsList>
+        {attendanceOn && <TabsContent value="anomalies" className="mt-4"><AnomaliesTab /></TabsContent>}{hasRole(ADMIN) && <TabsContent value="attrition" className="mt-4"><AttritionTab /></TabsContent>}</Tabs>
     </>
   );
 }

@@ -67,7 +67,7 @@ export class AiService {
       if (!s) return { intent: 'payslip', reply: 'No payslip has been published for you yet.' };
       return { intent: 'payslip', reply: `Your latest payslip is for ${MONTHS[s.month - 1]} ${s.year}: gross ${inr(num(s.grossPay))}, deductions ${inr(num(s.totalDeductions))}, net pay ${inr(num(s.netPay))}${s.tds ? ` (TDS ${inr(num(s.tds))})` : ''}.`, links: [{ label: 'Download payslip PDF', href: `/api-proxy/payroll/payslips/${s.id}/pdf` }] };
     }
-    if (empId && has(/(attendance|present|absent|late (mark|entry)|check.?in|working hours)/)) {
+    if (empId && has(/(attendance|present|absent|late (mark|entry)|check.?in|working hours)/) && (await this.entitlements.has(user.companyId, 'attendance'))) {
       const t = todayIST();
       const log = await this.attendance.monthLog(user, empId, t.getUTCFullYear(), t.getUTCMonth() + 1);
       const s = log.summary;
@@ -148,6 +148,7 @@ export class AiService {
   // Attendance anomaly detection (rule-based, explainable)
   // ===========================================================================
   async attendanceAnomalies(user: AuthUser, days = 30) {
+    await this.entitlements.assertFeature(user.companyId, 'attendance', false);
     const since = addDays(todayIST(), -days);
     const scope = await this.access.scopeEmployeeIds(user);
     const punches = await this.prisma.employeeCheckin.findMany({

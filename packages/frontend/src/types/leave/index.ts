@@ -2,6 +2,8 @@ export interface LeaveType {
   id: string; name: string; maxDaysAllowed: number | null; isCarryForward: boolean; maxCarryForwardDays: number | null; isEncashable: boolean; maxEncashableDays: number | null;
   isEarnedLeave: boolean; isLWP: boolean; isCompensatory: boolean; includeHolidays: boolean; sandwichRule: boolean; allowNegativeBalance: boolean; isPaid: boolean;
   maxContinuousDays: number | null; applicableGender: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  /** How many requests and balances use it (from the admin list) */
+  _count?: { leaveApplications: number; leaveAllocations: number };
 }
 export interface LeaveBalance { leaveTypeId: string; leaveType: string; allocated: number; carryForwarded: number; used: number; pending: number; available: number; isLWP: boolean; isEncashable: boolean; isPaid: boolean }
 export type LeaveStatus = 'OPEN' | 'APPROVED' | 'REJECTED' | 'CANCELLED';

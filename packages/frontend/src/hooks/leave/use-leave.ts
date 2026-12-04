@@ -23,7 +23,10 @@ export const useRejectLeave = () => useApiMutation((v: { id: string; comment?: s
 export const useCancelLeave = () => useApiMutation((id: string) => leaveService.cancel(id), { invalidate: [...ALL], success: 'Leave cancelled' });
 export const useCreateLeaveType = () => useApiMutation((d: Partial<LeaveType>) => leaveService.createType(d), { invalidate: [['leave']], success: 'Leave type created' });
 export const useUpdateLeaveType = () => useApiMutation((v: { id: string; data: Partial<LeaveType> }) => leaveService.updateType(v.id, v.data), { invalidate: [['leave']], success: 'Leave type saved' });
-export const useDeleteLeaveType = () => useApiMutation(leaveService.deleteType, { invalidate: [['leave']], success: 'Leave type deleted' });
+export const useDeleteLeaveType = () => useApiMutation(leaveService.deleteType, {
+  invalidate: [['leave']],
+  success: (r) => (r.removed === 'hidden' ? `Leave type removed${r.cancelledRequests ? `; ${r.cancelledRequests} pending request(s) cancelled` : ''}` : 'Leave type deleted'),
+});
 export const useSavePolicy = () => useApiMutation((v: { id?: string; name: string; details: { leaveTypeId: string; annualAllocation: number }[] }) => (v.id ? leaveService.updatePolicy(v.id, v) : leaveService.createPolicy(v)), { invalidate: [['leave']], success: 'Policy saved' });
 export const useAssignPolicy = () => useApiMutation((v: { id: string; allEmployees?: boolean; employeeIds?: string[] }) => leaveService.assignPolicy(v.id, v), { invalidate: [['leave']], success: (r) => `Policy assigned to ${r.assigned} employee(s)` });
 export const useManualAllocate = () => useApiMutation(leaveService.manualAllocate, { invalidate: [['leave']], success: 'Leave credited' });

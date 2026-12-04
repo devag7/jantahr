@@ -7,6 +7,11 @@ import { toCsv } from '../../common/utils/csv';
 import { isoDate } from '../../common/utils/dates';
 import { num } from '../../common/utils/money';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EntitlementsService } from '../billing/entitlements.service';
+import { FeatureKey } from '../billing/plans';
+
+/** Data sources that belong to a switchable module. */
+const ENTITY_MODULE: Record<string, FeatureKey> = { attendance: 'attendance', payroll: 'payroll' };
 
 export class FilterDto {
   @IsString() field: string;
@@ -79,17 +84,21 @@ const ENTITIES: Record<string, EntityCfg<unknown>> = {
 
 @Injectable()
 export class CustomReportService {
-  constructor(private prisma: PrismaService, private crypto: CryptoService) {}
+  constructor(private prisma: PrismaService, private crypto: CryptoService, private entitlements: EntitlementsService) {}
 
-  catalog(user: AuthUser) {
+  async catalog(user: AuthUser) {
     const sensitive = PAYROLL_ROLES.includes(user.role);
-    return Object.entries(ENTITIES).map(([key, e]) => ({
+    const off = new Set<string>();
+    for (const [entity, feature] of Object.entries(ENTITY_MODULE)) if (!(await this.entitlements.has(user.companyId, feature))) off.add(entity);
+    return Object.entries(ENTITIES).filter(([key]) => !off.has(key)).map(([key, e]) => ({
       entity: key, label: e.label,
       fields: Object.entries(e.fields).filter(([f]) => sensitive || !(e.sensitive || []).includes(f)).map(([f, v]) => ({ key: f, label: v.label })),
     }));
   }
 
   async run(user: AuthUser, dto: CustomReportDto) {
+    const needs = ENTITY_MODULE[dto.entity];
+    if (needs) await this.entitlements.assertFeature(user.companyId, needs, false);
     if (dto.entity === 'payroll' && !PAYROLL_ROLES.includes(user.role) && user.role !== 'AUDITOR') throw new BadRequestException('Not permitted');
     const cfg = ENTITIES[dto.entity];
     const sensitive = PAYROLL_ROLES.includes(user.role);
