@@ -37,6 +37,8 @@ sign_in() {
   adb shell am force-stop "$PKG"; adb shell pm clear "$PKG" >/dev/null
   adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
   sleep 8
+  # the sign-in screen once, before typing (its status bar icons should be light on cobalt)
+  [ -n "${SIGNIN_SHOT:-}" ] || { shot signin 0; SIGNIN_SHOT=1; }
   type_into "Work email" "$1"
   type_into "Password" "$2"
   adb shell input keyevent KEYCODE_BACK   # close the keyboard
@@ -71,6 +73,10 @@ tap 'text="People"'; shot employee-people;     expect employee-people "people"
 # Enter submits the search, which also closes the keyboard (a Back press would leave the screen if no keyboard showed)
 type_into "Search people" "priya" && adb shell input keyevent KEYCODE_ENTER; shot employee-people-search 2; expect employee-people-search "Priya Nair"
 tap 'text="Priya Nair"'; shot employee-person;    expect employee-person "Reports to"; expect employee-person "Work email"
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+# goals and reviews, read only (a goal written here would land in the manager's Approvals the next section uses)
+tap 'text="Goals and reviews"'; shot employee-goals 4; expect employee-goals "Ship payroll integrations"; expect employee-goals "Waiting for approval"
+tap 'text="Annual Review'; shot employee-review;  expect employee-review "Final rating"; absent employee-review "Salary"
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
 tap 'content-desc="Home'; shot employee-home-again 2
 
@@ -112,6 +118,8 @@ adb shell cmd uimode night yes >/dev/null; sleep 3
 tap 'content-desc="Home'; shot dark-home 3;   expect dark-home "Check in"
 tap 'content-desc="Leave'; shot dark-leave;   expect dark-leave "Apply for leave"
 tap 'content-desc="More'; tap 'text="People"'; shot dark-people; expect dark-people "people"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap 'text="Goals and reviews"'; shot dark-goals 4; expect dark-goals "Ship payroll integrations"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 # most people open the app already in dark mode: a cold start, where the status bar must have light icons too
 adb shell am force-stop "$PKG"; adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; shot dark-cold-home 8; expect dark-cold-home "Check in"

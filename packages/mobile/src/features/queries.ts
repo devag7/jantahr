@@ -11,7 +11,7 @@ import type { CompOffRequest, LeaveApplication, LeaveApplyInput, LeaveBalance, L
 import type { CalendarHoliday } from '@/types/org';
 import type { Slip } from '@/types/payroll';
 import type { Separation } from '@/types/lifecycle';
-import type { PendingGoal } from '@/types/performance';
+import type { Appraisal, AppraisalDetail, Goal, GoalInput, PendingGoal } from '@/types/performance';
 import type { EssDashboard, ManagerDashboard } from '@/types/reports';
 import { api, errorMessage } from '@/lib/api';
 import { setSwitchedOff } from '@/lib/nav';
@@ -101,6 +101,19 @@ export const useDirectory = (search?: string, enabled = true) => useQuery({
   queryFn: () => api.get<DirectoryEntry[]>('/employees/directory', search ? { search } : undefined),
 });
 export const useOrgChart = () => useQuery({ queryKey: ['people', 'org'], queryFn: () => api.get<OrgNode[]>('/employees/org-chart'), staleTime: 10 * 60_000 });
+
+// ---------- goals and reviews ----------
+export const useMyGoals = (on = true) => useQuery({ queryKey: ['goals', 'mine'], queryFn: () => api.get<Goal[]>('/performance/goals'), enabled: on });
+export const useMyAppraisals = (on = true) => useQuery({ queryKey: ['appraisals', 'mine'], queryFn: () => api.get<Appraisal[]>('/performance/appraisals/mine'), enabled: on });
+export const useAppraisal = (id: string) => useQuery({ queryKey: ['appraisals', id], queryFn: () => api.get<AppraisalDetail>(`/performance/appraisals/${id}`) });
+// a goal you set for yourself waits for your manager; the server refuses one that takes a period past 100% weight
+export const useCreateGoal = () => useAction((d: GoalInput) => api.post<Goal>('/performance/goals', d), { invalidate: [['goals']], success: 'Goal sent to your manager' });
+export const useUpdateGoal = () => useAction(({ id, ...d }: { id: string; achievedValue?: string; selfRating?: number; selfComment?: string }) => api.patch<Goal>(`/performance/goals/${id}`, d), {
+  invalidate: [['goals']], success: 'Progress saved',
+});
+export const useSelfReview = () => useAction(({ id, ...d }: { id: string; selfRating: number; selfComment: string }) => api.post(`/performance/appraisals/${id}/self-review`, d), {
+  invalidate: [['appraisals']], success: 'Self-review sent to your manager',
+});
 
 // ---------- me ----------
 export const useMyProfile = () => useQuery({ queryKey: ['me', 'employee'], queryFn: () => api.get<Employee>('/employees/me') });
