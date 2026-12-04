@@ -9,7 +9,8 @@ export const leaveService = {
   types: () => get<LeaveType[]>(E.leave.types),
   createType: (d: Partial<LeaveType>) => post<LeaveType>(E.leave.types, d),
   updateType: (id: string, d: Partial<LeaveType>) => patch<LeaveType>(E.leave.type(id), d),
-  deleteType: (id: string) => del<Ok>(E.leave.type(id)),
+  /** `force` removes a type that is in use (HR confirmed the warning); it is hidden, and its history kept. */
+  deleteType: ({ id, force }: { id: string; force?: boolean }) => del<Ok & { removed: 'deleted' | 'hidden'; cancelledRequests: number }>(`${E.leave.type(id)}${force ? '?force=true' : ''}`),
   policies: () => get<LeavePolicy[]>(E.leave.policies),
   createPolicy: (d: { name: string; details: { leaveTypeId: string; annualAllocation: number }[] }) => post<LeavePolicy>(E.leave.policies, d),
   updatePolicy: (id: string, d: { name?: string; isActive?: boolean; details?: { leaveTypeId: string; annualAllocation: number }[] }) => patch<LeavePolicy>(E.leave.policy(id), d),

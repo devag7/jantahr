@@ -3,6 +3,8 @@
 #
 #   scripts/backup/backup.sh db      pg_dump (custom format) -> check it -> age-encrypt -> upload -> prune old copies
 #   scripts/backup/backup.sh files   copy the Storage bucket -> tar -> age-encrypt -> upload -> prune old copies
+#   scripts/backup/backup.sh newest db/|files/   print how many hours old the newest copy under that prefix is
+#                                    (9999 when there is none); used by the workflow to retry and to raise an alert
 #
 # Run nightly by .github/workflows/backup.yml. See docs/backup-restore.md for setup and restore.
 #
@@ -32,13 +34,14 @@ set -euo pipefail
 umask 077
 
 mode="${1:-}"
-case "$mode" in db|files) ;; *) echo "usage: $0 db|files" >&2; exit 2 ;; esac
+case "$mode" in db|files|newest) ;; *) echo "usage: $0 db|files|newest <prefix>" >&2; exit 2 ;; esac
 
 fail() { echo "::error::$*" >&2; echo "BACKUP FAILED: $*" >&2; exit 1; }
 need() { for v in "$@"; do [ -n "${!v:-}" ] || fail "secret or variable $v is not set"; done; }
 human() { numfmt --to=iec-i --suffix=B "$1" 2>/dev/null || echo "$1 bytes"; }
 fsize() { stat -c %s "$1" 2>/dev/null || stat -f %z "$1"; }
 
+if [ "$mode" = newest ]; then BACKUP_AGE_PUBLIC_KEY="${BACKUP_AGE_PUBLIC_KEY:-age1unused}"; fi
 need BACKUP_AGE_PUBLIC_KEY
 recipients=()
 for r in $BACKUP_AGE_PUBLIC_KEY; do
@@ -87,6 +90,17 @@ put_and_prune() { # $1 local file, $2 prefix (db/ or files/), $3 keep days, $4 k
   done < <(printf '%s\n' "$list" | tail -n +"$((keep + 1))")
   echo "Copies under $prefix: $((total - old)) kept, $old older than $days days removed"
 }
+
+# --- age of the newest copy --------------------------------------------------------------------------------------
+if [ "$mode" = newest ]; then
+  prefix="${2:-db/}"
+  [ $upload = 1 ] || fail "newest needs the R2 secrets"
+  latest="$(r2 s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$prefix" --output json \
+    | jq -r '[.Contents // [] | .[] | .LastModified] | sort | last // empty')" || fail "cannot list $prefix in the bucket"
+  if [ -z "$latest" ]; then echo 9999; exit 0; fi
+  echo $(( ($(date -u +%s) - $(date -u -d "$latest" +%s)) / 3600 ))
+  exit 0
+fi
 
 # --- database --------------------------------------------------------------------------------------------------
 if [ "$mode" = db ]; then

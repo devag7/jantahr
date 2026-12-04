@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import { Alert, Platform } from 'react-native';
 import type { AttendanceRequest, MonthLog, PunchInput, PunchStatus, RequestType } from '@/types/attendance';
 import type { Entitlements, FeatureKey } from '@/types/billing';
+import { useAuth } from '@/auth/auth';
 import type { Paginated } from '@/types/common';
 import type { DirectoryEntry, Employee, EmployeeDocument, OrgNode } from '@/types/employees';
 import type { AppNotification, NotificationList, Policy } from '@/types/engagement';
@@ -42,7 +43,11 @@ export const useEntitlements = () => useQuery({
 /** Features outside the company's plan are hidden rather than shown and refused (no purchase screens in the app). */
 export function useHasFeature(feature: FeatureKey) {
   const e = useEntitlements();
-  return !e.data || e.data.features.includes(feature) || e.data.readOnlyFeatures.includes(feature);
+  const { user } = useAuth();
+  // until entitlements load (cold start, offline) use the switches that came with sign-in, so a switched-off module
+  // never flashes on screen; plan limits are only known once entitlements arrive
+  if (!e.data) return !(user?.disabledModules ?? []).includes(feature);
+  return e.data.features.includes(feature) || e.data.readOnlyFeatures.includes(feature);
 }
 
 // ---------- attendance ----------

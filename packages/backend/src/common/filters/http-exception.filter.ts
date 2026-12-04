@@ -50,10 +50,23 @@ export class AllExceptionsFilter implements ExceptionFilter {
       error = 'Bad Request';
       message = 'Invalid data supplied';
       this.logger.warn(exception.message.split('\n').slice(-3).join(' '));
+    } else if (isClientHttpError(exception)) {
+      // Errors from Express middleware (the JSON body parser: body too large, malformed JSON, unsupported charset)
+      // carry their own 4xx status. With Nest 11 / Express 5 they reach this filter: a body over the 6 MB limit
+      // came back as a 500 until this branch.
+      status = exception.status;
+      error = exception.status === HttpStatus.PAYLOAD_TOO_LARGE ? 'Payload Too Large' : 'Bad Request';
+      message = exception.status === HttpStatus.PAYLOAD_TOO_LARGE ? 'The request is too large.' : 'The request could not be read.';
     } else {
       this.logger.error(`${req.method} ${req.url}`, (exception as Error)?.stack);
     }
 
     res.status(status).json({ statusCode: status, error, message, ...extra, timestamp: new Date().toISOString() });
   }
+}
+
+/** An http-errors style error (body-parser and other Express middleware) whose 4xx status is meant for the client. */
+function isClientHttpError(e: unknown): e is { status: number; expose: true } {
+  const x = e as { status?: unknown; expose?: unknown } | null;
+  return !!x && typeof x.status === 'number' && x.status >= 400 && x.status < 500 && x.expose === true;
 }

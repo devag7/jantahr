@@ -11,7 +11,7 @@ export const usePunchStatus = () => useQuery({ queryKey: ['attendance', 'status'
 export const useMonthLog = (year: number, month: number, employeeId?: string) => useQuery({ queryKey: ['attendance', 'log', year, month, employeeId], queryFn: () => attendanceService.monthLog(year, month, employeeId) });
 export const useDailyAttendance = (date?: string, departmentId?: string, search?: string) => useQuery({ queryKey: ['attendance', 'daily', date, departmentId, search], queryFn: () => attendanceService.daily(date, departmentId, search) });
 export const useAttendanceSummary = (year: number, month: number, departmentId?: string) => useQuery({ queryKey: ['attendance', 'summary', year, month, departmentId], queryFn: () => attendanceService.summary(year, month, departmentId) });
-export const useAttendanceRequests = (status?: string, scope?: 'approvals') => useQuery({ queryKey: ['attendance', 'requests', status, scope], queryFn: () => attendanceService.requests(status, scope) });
+export const useAttendanceRequests = (status?: string, scope?: 'approvals', enabled = true) => useQuery({ queryKey: ['attendance', 'requests', status, scope], queryFn: () => attendanceService.requests(status, scope), enabled });
 export const useShifts = () => useQuery({ queryKey: ['attendance', 'shifts'], queryFn: attendanceService.shifts, staleTime: 60_000 });
 export const useShiftAssignments = () => useQuery({ queryKey: ['attendance', 'assignments'], queryFn: attendanceService.assignments });
 export const useGeoLocations = () => useQuery({ queryKey: ['attendance', 'locations'], queryFn: attendanceService.locations });

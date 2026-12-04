@@ -24,7 +24,7 @@ export class LeaveController {
   @Get('types') types(@CurrentUser() u: AuthUser) { return this.admin.types(u.companyId); }
   @Roles(...ADMIN_ROLES) @Post('types') createType(@CurrentUser() u: AuthUser, @Body() dto: LeaveTypeDto) { return this.admin.createType(u.companyId, dto); }
   @Roles(...ADMIN_ROLES) @Patch('types/:id') updateType(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() dto: UpdateLeaveTypeDto) { return this.admin.updateType(u.companyId, id, dto); }
-  @Roles(...ADMIN_ROLES) @Delete('types/:id') deleteType(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.admin.deleteType(u.companyId, id); }
+  @Roles(...ADMIN_ROLES) @Delete('types/:id') deleteType(@CurrentUser() u: AuthUser, @Param('id') id: string, @Query('force') force?: string) { return this.admin.deleteType(u.companyId, id, u.userId, force === 'true'); }
 
   // policies
   @Roles(...ADMIN_ROLES) @Get('policies') policies(@CurrentUser() u: AuthUser) { return this.admin.policies(u.companyId); }

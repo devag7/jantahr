@@ -6,7 +6,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { ADMIN_ROLES, APPROVER_ROLES, AuthUser, READ_ALL_ROLES } from '../../common/types';
 import { CustomReportDto, CustomReportService } from './custom-report.service';
 import { DashboardService } from './dashboard.service';
-import { MIS_CATALOG, MisService } from './mis.service';
+import { MisService } from './mis.service';
 
 @Controller('reports')
 export class ReportsController {
@@ -16,7 +16,7 @@ export class ReportsController {
   @Roles(...APPROVER_ROLES) @Get('dashboard/manager') manager(@CurrentUser() u: AuthUser) { return this.dashboards.manager(u); }
   @Get('dashboard/ess') ess(@CurrentUser() u: AuthUser) { return this.dashboards.ess(u); }
 
-  @RequiresFeature('analytics') @Roles(...ADMIN_ROLES, ...READ_ALL_ROLES) @Get('mis') catalog() { return MIS_CATALOG; }
+  @RequiresFeature('analytics') @Roles(...ADMIN_ROLES, ...READ_ALL_ROLES) @Get('mis') catalog(@CurrentUser() u: AuthUser) { return this.mis.catalog(u.companyId); }
 
   @RequiresFeature('analytics')
   @Roles(...ADMIN_ROLES, ...READ_ALL_ROLES)

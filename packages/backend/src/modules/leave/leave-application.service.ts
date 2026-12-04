@@ -48,7 +48,7 @@ export class LeaveApplicationService {
 
   async preview(user: AuthUser, dto: ApplyLeaveDto) {
     const emp = await this.employeeFor(user, dto.employeeId);
-    const lt = await this.prisma.leaveType.findFirst({ where: { id: dto.leaveTypeId, companyId: user.companyId } });
+    const lt = await this.prisma.leaveType.findFirst({ where: { id: dto.leaveTypeId, companyId: user.companyId, removedAt: null } });
     if (!lt) throw new BadRequestException('Leave type not found');
     const from = toDateOnly(dto.fromDate);
     const to = toDateOnly(dto.toDate);
@@ -78,7 +78,7 @@ export class LeaveApplicationService {
   async apply(user: AuthUser, dto: ApplyLeaveDto) {
     const emp = await this.employeeFor(user, dto.employeeId);
     if (emp.status !== 'ACTIVE') throw new BadRequestException('Only active employees can apply for leave');
-    const lt = await this.prisma.leaveType.findFirst({ where: { id: dto.leaveTypeId, companyId: user.companyId } });
+    const lt = await this.prisma.leaveType.findFirst({ where: { id: dto.leaveTypeId, companyId: user.companyId, removedAt: null } });
     if (!lt) throw new BadRequestException('Leave type not found');
     if (lt.applicableGender && lt.applicableGender !== emp.gender) throw new BadRequestException(`${lt.name} is not applicable to you`);
 
@@ -280,7 +280,7 @@ export class LeaveApplicationService {
 
   async requestEncashment(user: AuthUser, dto: EncashmentDto) {
     const empId = this.access.requireEmployee(user);
-    const lt = await this.prisma.leaveType.findFirst({ where: { id: dto.leaveTypeId, companyId: user.companyId } });
+    const lt = await this.prisma.leaveType.findFirst({ where: { id: dto.leaveTypeId, companyId: user.companyId, removedAt: null } });
     if (!lt || !lt.isEncashable) throw new BadRequestException('This leave type is not encashable');
     const year = todayIST();
     const available = await this.balances.getAvailable(empId, lt.id, year);
@@ -323,7 +323,7 @@ export class LeaveApplicationService {
 
   async requestCompOff(user: AuthUser, dto: CompOffDto) {
     const empId = this.access.requireEmployee(user);
-    const lt = await this.prisma.leaveType.findFirst({ where: { companyId: user.companyId, isCompensatory: true } });
+    const lt = await this.prisma.leaveType.findFirst({ where: { companyId: user.companyId, isCompensatory: true, removedAt: null } });
     if (!lt) throw new BadRequestException('Compensatory leave is not configured');
     const from = toDateOnly(dto.workFromDate);
     const to = dto.workEndDate ? toDateOnly(dto.workEndDate) : from;

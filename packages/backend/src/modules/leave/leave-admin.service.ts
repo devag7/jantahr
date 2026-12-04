@@ -10,7 +10,11 @@ export class LeaveAdminService {
 
   // ---- types ----
   types(companyId: string) {
-    return this.prisma.leaveType.findMany({ where: { companyId }, orderBy: { name: 'asc' } });
+    // usage counts let the screen warn before an in-use type is removed
+    return this.prisma.leaveType.findMany({
+      where: { companyId, removedAt: null }, orderBy: { name: 'asc' },
+      include: { _count: { select: { leaveApplications: true, leaveAllocations: true } } },
+    });
   }
 
   createType(companyId: string, dto: LeaveTypeDto) {
@@ -22,12 +26,28 @@ export class LeaveAdminService {
     return this.prisma.leaveType.update({ where: { id }, data: dto });
   }
 
-  async deleteType(companyId: string, id: string) {
-    const lt = await this.prisma.leaveType.findFirst({ where: { id, companyId }, include: { _count: { select: { leaveApplications: true, leaveAllocations: true } } } });
+  /**
+   * Deletes an unused leave type. One that is in use is removed only with `force` (HR confirmed the warning): it leaves
+   * every policy, pending requests for it are cancelled, and it disappears from lists, balances and new requests. Past
+   * leave, attendance and payslips keep pointing at it, so no history is lost.
+   */
+  async deleteType(companyId: string, id: string, actorUserId: string, force = false) {
+    const lt = await this.prisma.leaveType.findFirst({ where: { id, companyId, removedAt: null }, include: { _count: { select: { leaveApplications: true, leaveAllocations: true } } } });
     if (!lt) throw new NotFoundException('Leave type not found');
-    if (lt._count.leaveApplications || lt._count.leaveAllocations) throw new BadRequestException('This leave type is in use and cannot be deleted');
-    await this.prisma.$transaction([this.prisma.leavePolicyDetail.deleteMany({ where: { leaveTypeId: id } }), this.prisma.leaveType.delete({ where: { id } })]);
-    return { ok: true };
+    const inUse = lt._count.leaveApplications > 0 || lt._count.leaveAllocations > 0;
+    if (!inUse) {
+      await this.prisma.$transaction([this.prisma.leavePolicyDetail.deleteMany({ where: { leaveTypeId: id } }), this.prisma.leaveType.delete({ where: { id } })]);
+      return { ok: true, removed: 'deleted' as const, cancelledRequests: 0 };
+    }
+    if (!force) throw new BadRequestException(`${lt.name} is in use (${lt._count.leaveApplications} requests, ${lt._count.leaveAllocations} balances). Confirm to remove it anyway.`);
+    const now = new Date();
+    const [, cancelled] = await this.prisma.$transaction([
+      this.prisma.leavePolicyDetail.deleteMany({ where: { leaveTypeId: id } }),
+      this.prisma.leaveApplication.updateMany({ where: { leaveTypeId: id, status: 'OPEN' }, data: { status: 'CANCELLED', approverComment: 'Leave type removed by HR' } }),
+      this.prisma.leaveType.update({ where: { id }, data: { removedAt: now } }),
+      this.prisma.auditLog.create({ data: { userId: actorUserId, entityType: 'leaveType', entityId: id, action: 'REMOVE_IN_USE', changes: JSON.stringify({ name: lt.name, requests: lt._count.leaveApplications, balances: lt._count.leaveAllocations }) } }),
+    ]);
+    return { ok: true, removed: 'hidden' as const, cancelledRequests: cancelled.count };
   }
 
   // ---- policies ----

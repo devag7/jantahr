@@ -14,6 +14,7 @@ import { AppraisalModal } from '@/components/performance/appraisal-modal';
 import { useAuth } from '@/hooks/auth/use-auth';
 import { useAttendanceRequests, useDecideRequest } from '@/hooks/attendance/use-attendance';
 import { useFeatureAccess } from '@/hooks/billing/use-billing';
+import { useModuleOn } from '@/hooks/billing/use-module';
 import { useClaims, useDecideClaim, useDecideTravel, useTravel } from '@/hooks/expenses/use-expenses';
 import { useApproveLeave, useCompOff, useDecideCompOff, useLeavePending, useRejectLeave } from '@/hooks/leave/use-leave';
 import { useDecideSeparation, useSeparations } from '@/hooks/lifecycle/use-lifecycle';
@@ -30,7 +31,7 @@ export default function ApprovalsPage() {
   const leave = useLeavePending();
   const approveLeave = useApproveLeave();
   const rejectLeave = useRejectLeave();
-  const att = useAttendanceRequests('PENDING', 'approvals');
+  const att = useAttendanceRequests('PENDING', 'approvals', useModuleOn()('attendance'));
   const decideAtt = useDecideRequest();
   const claims = useClaims('team', 'SUBMITTED');
   const decideClaim = useDecideClaim();

@@ -133,12 +133,18 @@ test of the `auth` schema and of your key copy.
 
 ### Keep in mind
 
-- **GitHub turns off scheduled workflows in a public repository after 60 days with no repository activity**
-  ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
-  If the repo goes quiet for two months the nightly backup stops, and the run history simply ends. Look at the Actions
-  tab now and then; to restart, enable the workflow again there.
-- Failure emails go to whoever last changed the cron line in the workflow (or, after a re-enable, whoever re-enabled
-  it), and follow that person's GitHub notification settings (Settings → Notifications → Actions)
+- **The job checks itself**, so nobody has to watch the Actions tab:
+  - **Retry:** GitHub sometimes skips or drops a scheduled run (the first night after this job was added never ran).
+    A second run at 08:37 IST backs up again only when the newest database copy in R2 is more than 20 hours old.
+  - **Alert:** every run ends by checking that R2 holds a database copy from the last 30 hours. If it doesn't, the job
+    fails and opens a **"Backup missing"** issue, or comments on the open one. The next good run closes the issue
+    itself. GitHub notifies you of new issues in your own repository, so this is the alert to rely on.
+  - **Staying on:** GitHub turns off scheduled workflows in a public repository after 60 days with no repository activity
+    ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
+    On the 1st and 15th the job re-enables itself through the API, which restarts that clock.
+- Failure emails go to whoever last changed the cron line in the workflow, or, after a re-enable, whoever re-enabled it.
+  Since the job re-enables itself, that can be GitHub's bot, so treat the "Backup missing" issue as the alert rather
+  than the email
   ([GitHub docs](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)).
   The merge of this change makes that the owner, as long as the owner merges it.
 - Actions minutes: standard GitHub-hosted runners are free for public repositories. The job is one short Ubuntu run a

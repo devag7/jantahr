@@ -1,5 +1,6 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { json } from 'express';
@@ -14,7 +15,10 @@ import type { IncomingMessage, ServerResponse } from 'http';
 };
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bodyParser: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: true });
+  // Express 5 parses query strings with the simple parser; keep Express 4's extended (qs) parsing so nested and
+  // bracketed query parameters from web and Android clients already in use read the same as before.
+  app.set('query parser', 'extended');
   const logger = new Logger('Bootstrap');
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -34,7 +38,7 @@ async function bootstrap() {
   // The OpenAPI description of the API, public and built on first request from the routes themselves (src/openapi).
   // Registered on the HTTP adapter so it sits outside the guards; it describes the API and holds no data.
   let openApi: unknown;
-  app.getHttpAdapter().get(`${prefix ? `/${prefix}` : ''}/openapi.json`, (_req: IncomingMessage, res: ServerResponse) => {
+  app.getHttpAdapter().get(`${prefix ? `/${prefix}` : ''}/openapi.json`, (_req: unknown, res: ServerResponse) => {
     try {
       openApi ??= openApiDocument(AppModule, prefix);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300' }).end(JSON.stringify(openApi));
