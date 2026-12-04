@@ -393,7 +393,19 @@ export class EmployeesService {
   async listDocuments(user: AuthUser, employeeId: string) {
     await this.access.assertEmployeeAccess(user, employeeId);
     if (!PAYROLL_ROLES.includes(user.role) && user.employeeId !== employeeId) throw new ForbiddenException('Documents are private to the employee and HR');
-    return this.prisma.employeeDocument.findMany({ where: { employeeId }, orderBy: { createdAt: 'desc' } });
+    return this.prisma.employeeDocument.findMany({ where: { employeeId, deletedAt: null }, orderBy: { createdAt: 'desc' } });
+  }
+
+  /** HR's bin: documents removed in the last 30 days, which can still be restored. */
+  async deletedDocuments(user: AuthUser, employeeId: string) {
+    await this.access.assertEmployeeAccess(user, employeeId);
+    return this.prisma.employeeDocument.findMany({ where: { employeeId, deletedAt: { not: null } }, orderBy: { deletedAt: 'desc' } });
+  }
+
+  async restoreDocument(user: AuthUser, docId: string) {
+    const doc = await this.docForUser(user, docId, true);
+    if (!doc.deletedAt) return doc;
+    return this.prisma.employeeDocument.update({ where: { id: doc.id }, data: { deletedAt: null, deletedBy: null } });
   }
 
   async addDocument(user: AuthUser, employeeId: string, dto: UploadDocumentDto, file?: Express.Multer.File, ticket?: string) {
@@ -405,9 +417,11 @@ export class EmployeesService {
     });
   }
 
-  private async docForUser(user: AuthUser, docId: string) {
+  private async docForUser(user: AuthUser, docId: string, includeDeleted = false) {
     const doc = await this.prisma.employeeDocument.findUnique({ where: { id: docId }, include: { employee: { select: { companyId: true, id: true } } } });
     if (!doc || doc.employee.companyId !== user.companyId) throw new NotFoundException('Document not found');
+    // a binned document stays out of reach except for HR, who can open or restore it
+    if (doc.deletedAt && !(includeDeleted || ADMIN_ROLES.includes(user.role))) throw new NotFoundException('Document not found');
     if (!PAYROLL_ROLES.includes(user.role) && user.employeeId !== doc.employeeId) throw new ForbiddenException();
     return doc;
   }
@@ -425,8 +439,9 @@ export class EmployeesService {
   async deleteDocument(user: AuthUser, docId: string) {
     const doc = await this.docForUser(user, docId);
     if (doc.verifiedAt && !ADMIN_ROLES.includes(user.role)) throw new ForbiddenException('Verified documents can only be removed by HR');
-    await this.storage.remove(doc.fileUrl);
-    await this.prisma.employeeDocument.delete({ where: { id: doc.id } });
+    if (doc.deletedAt) return { ok: true };
+    // moved to the bin: HR can restore it for 30 days, then the nightly housekeeping deletes it and its file for good
+    await this.prisma.employeeDocument.update({ where: { id: doc.id }, data: { deletedAt: new Date(), deletedBy: user.userId } });
     return { ok: true };
   }
 }

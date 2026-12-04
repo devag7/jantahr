@@ -12,7 +12,7 @@ export interface FnfSettlement {
   breakdown?: { encashDays: number; wagesMonthly: number; yearsOfService: number; gratuityEligible: boolean; noticeShortfallDays: number; noticeRecovery: number; loanRecovery: number }; notes?: string[];
 }
 export interface Separation {
-  id: string; employeeId: string; separationType: SeparationType; resignationDate: string | null; lastWorkingDate: string | null; noticePeriodDays: number; status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  id: string; employeeId: string; separationType: SeparationType; resignationDate: string | null; lastWorkingDate: string | null; noticePeriodDays: number; status: 'PENDING' | 'APPROVED' | 'REJECTED'; decidedAt?: string | null; decisionComment?: string | null;
   exitInterviewDone: boolean; exitInterviewNotes: string | null; relievingLetterIssued: boolean; experienceLetterIssued: boolean; clearances: Clearance[]; fnfSettlement: FnfSettlement | null;
   employee: { id: string; employeeCode: string; firstName: string; lastName: string; dateOfJoining: string; department: { name: string } | null; designation: { name: string } | null };
 }

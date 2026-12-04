@@ -124,6 +124,14 @@ if (someone?.id) {
   if (doc?.id) {
     const f = await fetchFile(`/employees/documents/${doc.id}/download`, hr);
     ok('document downloads byte for byte', f.status === 200 && f.buf.equals(pdfBytes), { status: f.status, len: f.buf.length });
+    // delete moves it to the bin: gone from the list, listed in HR's bin, restorable, and the file is still there
+    ok('deleting a document moves it to the bin', (await call('DELETE', `/employees/documents/${doc.id}`, hr)).status === 200);
+    const listed = (await call('GET', `/employees/${someone.id}/documents`, hr)).data || [];
+    const binned = (await call('GET', `/employees/${someone.id}/documents/deleted`, hr)).data || [];
+    ok('a binned document leaves the list and appears in the bin', !listed.some((d) => d.id === doc.id) && binned.some((d) => d.id === doc.id && d.deletedAt), { listed: listed.length, binned: binned.length });
+    ok('HR restores it from the bin', (await call('POST', `/employees/documents/${doc.id}/restore`, hr)).status < 300 && ((await call('GET', `/employees/${someone.id}/documents`, hr)).data || []).some((d) => d.id === doc.id));
+    const again = await fetchFile(`/employees/documents/${doc.id}/download`, hr);
+    ok('the restored document still downloads byte for byte', again.status === 200 && again.buf.equals(pdfBytes), { status: again.status });
   }
 }
 

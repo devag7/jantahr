@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DecisionButtons } from '@/components/approvals/decision-buttons';
 import { DataTable } from '@/components/common/data-table';
 import { Field, FormGrid } from '@/components/common/field';
-import { Modal } from '@/components/common/modal';
+import { Modal, ConfirmDeleteButton } from '@/components/common/modal';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { LeaveCalendar } from '@/components/leave/leave-calendar';
@@ -81,7 +81,7 @@ function TypesTab({ admin }: { admin: boolean }) {
         { key: 'n', header: 'Leave type', cell: (t) => <span className="font-semibold">{t.name}</span> },
         { key: 'f', header: 'Rules', cell: (t) => <div className="flex flex-wrap gap-1">{TYPE_FLAGS.filter((f) => t[f.key]).map((f) => <Badge key={f.key} variant="muted">{f.label}</Badge>)}{t.maxCarryForwardDays ? <Badge variant="muted">Carry ≤ {t.maxCarryForwardDays}</Badge> : null}{t.applicableGender && <Badge variant="info">{t.applicableGender.toLowerCase()} only</Badge>}</div> },
         { key: 'p', header: 'Paid', cell: (t) => (t.isPaid ? 'Yes' : 'No'), hideOnMobile: true },
-        { key: 'a', header: '', align: 'right', cell: (t) => admin && <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setEdit(t)}>Edit</Button><Button size="icon" variant="ghost" aria-label="Delete" onClick={() => del.mutate(t.id)}><Trash2 className="h-4 w-4" /></Button></div> },
+        { key: 'a', header: '', align: 'right', cell: (t) => admin && <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setEdit(t)}>Edit</Button><ConfirmDeleteButton label={`Delete ${t.name}`} title={`Delete the ${t.name} leave type?`} description="Only a leave type that no one has been allocated or applied for can be deleted." loading={del.isPending} onConfirm={() => del.mutateAsync(t.id)} /></div> },
       ]} />
       <Modal open={!!edit} onOpenChange={(o) => !o && setEdit(null)} size="lg" title={edit?.id ? 'Edit leave type' : 'New leave type'}
         footer={<><Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button><Button disabled={!edit?.name || create.isPending || update.isPending} onClick={save}>Save</Button></>}>

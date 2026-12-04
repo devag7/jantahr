@@ -12,7 +12,7 @@ export const ENDPOINTS = {
   employees: {
     list: '/employees', directory: '/employees/directory', orgChart: '/employees/org-chart', me: '/employees/me', import: '/employees/import',
     one: (id: string) => `/employees/${id}`, status: (id: string) => `/employees/${id}/status`, resetPassword: (id: string) => `/employees/${id}/reset-password`,
-    documents: (id: string) => `/employees/${id}/documents`, doc: (docId: string) => `/employees/documents/${docId}`, docDownload: (docId: string) => `/employees/documents/${docId}/download`,
+    documents: (id: string) => `/employees/${id}/documents`, doc: (docId: string) => `/employees/documents/${docId}`, docsDeleted: (id: string) => `/employees/${id}/documents/deleted`, docRestore: (docId: string) => `/employees/documents/${docId}/restore`, docDownload: (docId: string) => `/employees/documents/${docId}/download`,
     docVerify: (docId: string) => `/employees/documents/${docId}/verify`,
   },
   holidays: { calendar: '/holidays/calendar', lists: '/holidays/lists', list: (id: string) => `/holidays/lists/${id}` },

@@ -176,6 +176,23 @@ const clUsedAfter = await clUsedIn(wk[2].slice(0, 4));
 ok('balance reduced by 2', clUsedAfter === clUsedBefore + 2, { before: clUsedBefore, after: clUsedAfter });
 const cancel = await call('POST', `/leave/applications/${apply.data.id}/cancel`, emp);
 ok('cancel approved future leave restores balance', cancel.data?.status === 'CANCELLED' && (await call('GET', '/leave/balance', emp)).data.find((b) => b.leaveType === 'Casual Leave').used === cl.used);
+// leave across 31 December: each year's days come from that year's allocation (next year's is created on demand), and a cancel gives back exactly that
+{
+  const yr = cur.y, from = `${yr}-12-29`, to = `${yr + 1}-01-02`;
+  const pv = await call('POST', '/leave/preview', emp, { leaveTypeId: clType.id, fromDate: from, toDate: to });
+  const parts = pv.data?.byYear || [];
+  ok('cross-year preview splits the days by year', parts.length === 2 && parts[0].year === yr && parts[1].year === yr + 1 && parts.reduce((t, p) => t + p.days, 0) === pv.data.totalDays, pv.data);
+  if (parts.length === 2 && parts.every((p) => p.available >= p.days)) {
+    const [b0, b1] = [await clUsedIn(yr), await clUsedIn(yr + 1)];
+    const x = await call('POST', '/leave/applications', emp, { leaveTypeId: clType.id, fromDate: from, toDate: to, reason: 'smoke: year end' });
+    ok('apply cross-year leave', x.status === 201, x.data);
+    ok('approve cross-year leave', (await call('POST', `/leave/applications/${x.data?.id}/approve`, mgr, {})).data?.status === 'APPROVED');
+    const [a0, a1] = [await clUsedIn(yr), await clUsedIn(yr + 1)];
+    ok('each year is charged its own days', a0 === b0 + parts[0].days && a1 === b1 + parts[1].days, { b0, b1, a0, a1, parts });
+    ok('cancel cross-year leave', (await call('POST', `/leave/applications/${x.data?.id}/cancel`, emp)).data?.status === 'CANCELLED');
+    ok('cancel refunds each year exactly', (await clUsedIn(yr)) === b0 && (await clUsedIn(yr + 1)) === b1);
+  } else console.log('  - cross-year leave: not enough Casual Leave left to apply; split checked by preview only');
+}
 ok('leave calendar', (await call('GET', `/leave/calendar?year=${cur.y}&month=${cur.m}`, mgr)).status === 200);
 ok('maternity not for male', (await call('POST', '/leave/applications', emp, { leaveTypeId: types.data.find((t) => t.name === 'Maternity Leave').id, fromDate: wk[3], toDate: plusDays(wk[3], 2) })).status === 400);
 const encash = await call('POST', '/leave/encashments', emp, { leaveTypeId: types.data.find((t) => t.name === 'Privilege Leave').id, days: 2 });
@@ -318,7 +335,9 @@ const oldLoanAfter = loansNow.find((l) => l.id === loanList.data?.[0]?.id);
 ok('reopen leaves a loan recovered in earlier months as it was', oldLoanAfter?.status === loanList.data?.[0]?.status && oldLoanAfter.paidInstallments === 6 && Number(oldLoanAfter.outstanding) === 0, oldLoanAfter);
 const newLoanAfter = loansNow.find((l) => l.id === newLoan.data?.id);
 ok('reopen puts back exactly the instalment approval recovered', newLoanAfter?.status === 'ACTIVE' && newLoanAfter.paidInstallments === 0 && Number(newLoanAfter.outstanding) === 5000, newLoanAfter);
-ok('delete current-month run', (await call('DELETE', `/payroll/runs/${curId}`, pay)).data?.ok === true);
+// it was approved once (payslips were published), so after the reopen it can be corrected but never deleted
+const delAfterReopen = await call('DELETE', `/payroll/runs/${curId}`, pay);
+ok('a run approved once cannot be deleted after a reopen', delAfterReopen.status === 400 && /approved once/.test(delAfterReopen.data?.message ?? ''), delAfterReopen.data);
 ok('close the smoke-test loan', (await call('POST', `/payroll/loans/${newLoan.data?.id}/close`, pay)).status < 300);
 
 // ---- lifecycle / performance / expenses / helpdesk / recruitment ----

@@ -1,7 +1,7 @@
 'use client';
 import { UserAvatar } from '@/components/common/user-avatar';
 import { useAuth } from '@/hooks/auth/use-auth';
-import { formatDate } from '@/lib/format';
+import { formatDate, todayISO } from '@/lib/format';
 
 /**
  * The Home banner: the one committed use of Action Blue as a surface in the web app (docs/PRODUCT.md principle 2,
@@ -19,7 +19,7 @@ export function HomeHero() {
     <section aria-label="Welcome" className="mb-6 flex items-center gap-5 overflow-hidden rounded-lg bg-[#0066cc] px-6 py-7 text-white sm:px-8 sm:py-9 dark:bg-[#0058b0]">
       <UserAvatar name={name} className="hidden h-16 w-16 shrink-0 border-2 border-white/30 text-tagline sm:flex" />
       <div className="min-w-0">
-        <p className="text-caption text-white/80">{formatDate(new Date().toISOString())}</p>
+        <p className="text-caption text-white/80">{formatDate(todayISO())}</p>
         <h1 className="mt-1 text-[28px] font-semibold leading-tight sm:text-title">{greeting}, {e?.firstName ?? 'there'}</h1>
         {line && <p className="mt-1 truncate text-caption text-white/85">{line}</p>}
       </div>

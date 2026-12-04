@@ -49,7 +49,7 @@ export default function PayrollRunPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     {run.status === 'GENERATED' && <><label className="flex items-center gap-2 text-fine text-muted-foreground"><Checkbox checked={lop} onCheckedChange={setLop} />Unmarked days = LOP</label><Button variant="outline" disabled={action.isPending} onClick={() => action.mutate({ id, action: 'generate', treatUnmarkedAsLop: lop })}>{action.isPending && <Spinner className="mr-2" />}Regenerate</Button><Button disabled={action.isPending || negative.length > 0} onClick={() => setConfirm('approve')}><Check className="mr-2 h-4 w-4" />Approve payroll</Button></>}
                     {run.status === 'APPROVED' && <><Button variant="outline" onClick={() => setConfirm('reopen')}><RotateCcw className="mr-2 h-4 w-4" />Reopen</Button><Button onClick={() => setConfirm('paid')}>Mark as paid</Button></>}
-                    {(run.status === 'GENERATED' || run.status === 'DRAFT') && <Button variant="ghost" size="icon" aria-label="Delete run" onClick={() => setConfirm('delete')}><Trash2 className="h-4 w-4" /></Button>}
+                    {(run.status === 'GENERATED' || run.status === 'DRAFT') && !run.approvedAt && <Button variant="ghost" size="icon" aria-label="Delete run" onClick={() => setConfirm('delete')}><Trash2 className="h-4 w-4" /></Button>}
                   </div>
                 )}
               </div>

@@ -93,12 +93,23 @@ export async function upload<T>(url: string, form: FormData, signUrl: string = E
 /** The iPhone home-screen app: `navigator.standalone` exists only in Safari on iOS, and is true once installed. */
 const iosHomeScreenApp = () => typeof navigator !== 'undefined' && (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
+/**
+ * A failed download arrives as a Blob, so the server's message ("Payroll for 11/2026 is not approved") would be lost and
+ * people would see "Request failed with status code 400". Read the body back into JSON so `errorMessage` can show it.
+ */
+async function readBlobError(e: unknown): Promise<never> {
+  if (axios.isAxiosError(e) && e.response?.data instanceof Blob) {
+    try { e.response.data = JSON.parse(await e.response.data.text()); } catch { /* not JSON: keep the generic message */ }
+  }
+  throw e;
+}
+
 /** Fetches a protected file and hands it to the browser as a download / new tab. */
 export async function downloadFile(url: string, params?: object, fallbackName = 'download', openInTab = false): Promise<void> {
   // Stored files can exceed the serverless 4.5 MB response cap, so on the cloud edition the API may answer with a
   // short-lived signed link instead of the bytes. Generated files (payslips, reports) always come back as bytes.
   const direct = await usesDirectUploads();
-  const res = await http.get<Blob>(url, { params, responseType: 'blob', headers: direct ? { 'X-Download-Link': '1' } : undefined });
+  const res = await http.get<Blob>(url, { params, responseType: 'blob', headers: direct ? { 'X-Download-Link': '1' } : undefined }).catch(readBlobError);
   if (String(res.headers['content-type'] ?? '').startsWith(DOWNLOAD_LINK_TYPE)) {
     const link = JSON.parse(await res.data.text()) as { url: string };
     // A new tab either saves the file (attachment) or shows it, and never navigates the app away.

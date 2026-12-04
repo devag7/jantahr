@@ -32,12 +32,32 @@ export class AttendanceService {
   // Processing raw punches into daily attendance
   // ===========================================================================
 
+  /**
+   * The span of time whose punches belong to one work day. Normally midnight to midnight IST; a shift that ends after
+   * midnight (22:00-06:00) keeps the next morning's punches, up to its end plus the check-out allowance (at least four
+   * hours), and the following day starts only after that.
+   */
+  async workWindow(companyId: string, employeeId: string, date: Date): Promise<{ start: Date; end: Date }> {
+    const [shift, prev] = await Promise.all([this.shifts.shiftFor(companyId, employeeId, date), this.shifts.shiftFor(companyId, employeeId, addDays(date, -1))]);
+    const start = crossesMidnight(prev) ? overnightEnd(date, prev!) : istInstant(date, '00:00');
+    const end = crossesMidnight(shift) ? overnightEnd(addDays(date, 1), shift!) : istInstant(addDays(date, 1), '00:00');
+    return { start, end: end > start ? end : new Date(start.getTime() + 3600000) };
+  }
+
+  /** The work day a punch belongs to: the IST date, or the day before when it closes an overnight shift. */
+  async workDateOf(companyId: string, employeeId: string, instant: Date): Promise<Date> {
+    const d = istDateOf(instant);
+    const w = await this.workWindow(companyId, employeeId, d);
+    if (instant < w.start) return addDays(d, -1);
+    if (instant >= w.end) return addDays(d, 1);
+    return d;
+  }
+
   async processDay(employeeId: string, date: Date, source = 'AUTO') {
     const emp = await this.prisma.employee.findUnique({ where: { id: employeeId } });
     if (!emp) return null;
-    const dayStart = istInstant(date, '00:00');
-    const dayEnd = new Date(dayStart.getTime() + 86400000);
-    const punches = await this.prisma.employeeCheckin.findMany({ where: { employeeId, time: { gte: dayStart, lt: dayEnd } }, orderBy: { time: 'asc' } });
+    const window = await this.workWindow(emp.companyId, employeeId, date);
+    const punches = await this.prisma.employeeCheckin.findMany({ where: { employeeId, time: { gte: window.start, lt: window.end } }, orderBy: { time: 'asc' } });
     if (!punches.length) return null;
 
     const existing = await this.prisma.attendance.findUnique({ where: { employeeId_attendanceDate: { employeeId, attendanceDate: date } } });
@@ -50,7 +70,8 @@ export class AttendanceService {
     const shift = await this.shifts.shiftFor(emp.companyId, employeeId, date);
     const nw = await this.calendar.nonWorkingDays(emp.companyId, emp.state || emp.professionalTaxState, date, date);
     const d = deriveAttendance(punches.map((p) => p.time), shift && { ...shift, workingHours: num(shift.workingHours), halfDayThresholdHours: num(shift.halfDayThresholdHours) }, {
-      isToday: isoDate(date) === isoDate(todayIST()), nonWorking: nw.isNonWorking(date),
+      // still open while its window lasts, so a night shift isn't marked "missing check-out" at midnight
+      isToday: isoDate(date) === isoDate(todayIST()) || new Date() < window.end, nonWorking: nw.isNonWorking(date),
     });
     if (!d) return null;
     const last = punches[punches.length - 1];
@@ -68,12 +89,26 @@ export class AttendanceService {
   }
 
   async processRange(companyId: string, from: Date, to: Date, employeeIds?: string[]) {
-    const dayStart = istInstant(from, '00:00');
-    const dayEnd = new Date(istInstant(to, '00:00').getTime() + 86400000);
+    // a day of margin either side picks up overnight shifts that start or end across the range's edges
+    const dayStart = istInstant(addDays(from, -1), '00:00');
+    const dayEnd = istInstant(addDays(to, 2), '00:00');
     const rows = await this.prisma.employeeCheckin.findMany({
       where: { companyId, time: { gte: dayStart, lt: dayEnd }, ...(employeeIds ? { employeeId: { in: employeeIds } } : {}) }, select: { employeeId: true, time: true },
     });
-    const keys = new Set(rows.map((r) => `${r.employeeId}|${isoDate(istDateOf(r.time))}`));
+    const keys = new Set<string>();
+    const fromIso = isoDate(from), toIso = isoDate(to);
+    const windows = new Map<string, { start: Date; end: Date }>();
+    const windowOf = async (eid: string, d: Date) => {
+      const k = `${eid}|${isoDate(d)}`;
+      if (!windows.has(k)) windows.set(k, await this.workWindow(companyId, eid, d));
+      return windows.get(k)!;
+    };
+    for (const r of rows) {
+      const d = istDateOf(r.time);
+      const w = await windowOf(r.employeeId, d);
+      const day = isoDate(r.time < w.start ? addDays(d, -1) : r.time >= w.end ? addDays(d, 1) : d);
+      if (day >= fromIso && day <= toIso) keys.add(`${r.employeeId}|${day}`);
+    }
     let processed = 0;
     for (const k of keys) {
       const [eid, d] = k.split('|');
@@ -94,7 +129,8 @@ export class AttendanceService {
     const ran = await runExclusive(this.prisma, 'attendance-nightly-finalise', async () => {
       // a company that switched attendance off is never auto-marked absent
       const companies = await this.prisma.company.findMany({ where: { NOT: { disabledModules: { has: 'attendance' } } }, select: { id: true } });
-      for (const c of companies) await this.processRange(c.id, yesterday, yesterday);
+      // the day before too: an overnight shift that began then was still open at the last run
+      for (const c of companies) await this.processRange(c.id, addDays(yesterday, -1), yesterday);
     });
     if (ran) this.logger.log(`Attendance finalised for ${isoDate(yesterday)}`);
     return ran;
@@ -318,4 +354,16 @@ export class AttendanceService {
     await this.notifications.notifyEmployee(r.employeeId, { title: 'Attendance request approved', message: `Your ${r.requestType.toLowerCase().replace('_', ' ')} request for ${isoDate(r.fromDate)} was approved`, type: 'ATTENDANCE', link: '/me/attendance' });
     return this.prisma.attendanceRequest.findUniqueOrThrow({ where: { id } });
   }
+}
+
+const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + (m || 0); };
+
+/** A shift whose end time is earlier in the day than its start (22:00 to 06:00) runs past midnight. */
+export function crossesMidnight(shift: { startTime: string; endTime: string } | null | undefined): boolean {
+  return !!shift && toMin(shift.endTime) < toMin(shift.startTime);
+}
+
+/** When an overnight shift's punches stop counting: its end on `morning`, plus the check-out allowance (at least 4 hours). */
+function overnightEnd(morning: Date, shift: { endTime: string; allowCheckOutAfterMinutes: number }): Date {
+  return new Date(istInstant(morning, shift.endTime).getTime() + Math.max(shift.allowCheckOutAfterMinutes, 240) * 60000);
 }

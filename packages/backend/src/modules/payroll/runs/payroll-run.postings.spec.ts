@@ -126,4 +126,13 @@ describe('payroll approve / reopen postings', () => {
     expect([Number(old.outstanding), old.paidInstallments, old.status]).toEqual([0, 6, 'CLOSED']);
     expect(t.expenseClaim.find((c) => c.id === 'paidLongAgo')!.status).toBe('REIMBURSED');
   });
+
+  it('a run that was approved once cannot be deleted after a reopen', async () => {
+    const { t, svc } = seed({ postings: recorded });
+    await svc.approve(user, 'run');
+    expect(t.payrollEntry[0].approvedAt).toBeInstanceOf(Date);
+    await svc.reopen(user, 'run');
+    expect(t.payrollEntry[0].status).toBe('GENERATED');
+    await expect(svc.deleteRun(user, 'run')).rejects.toThrow(/approved once/);
+  });
 });
