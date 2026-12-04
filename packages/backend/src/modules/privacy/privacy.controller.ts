@@ -4,10 +4,11 @@ import { Role } from '@prisma/client';
 import { Response } from 'express';
 import { ConsentService } from '../../common/consent/consent.service';
 import { NOTICE_VERSION } from '../../common/consent/consent-rules';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { CurrentSession, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AccessService } from '../../common/access/access.service';
-import { ADMIN_ROLES, AuthUser } from '../../common/types';
+import { ADMIN_ROLES, AuthSession, AuthUser } from '../../common/types';
+import { isPlatformAdmin } from '../../common/utils/platform-admin';
 import { BreachService } from './breach.service';
 import { DataExportService } from './data-export.service';
 import { ErasureService } from './erasure.service';
@@ -60,9 +61,8 @@ export class PrivacyController {
   @Roles(...ADMIN_ROLES) @Post('erase/:employeeId') erase(@CurrentUser() u: AuthUser, @Param('employeeId') employeeId: string, @Body() dto: EraseDto) { return this.erasure.erase(u, employeeId, dto); }
   @Roles(...ADMIN_ROLES) @Post('applicants/anonymise') anonymiseApplicants(@CurrentUser() u: AuthUser, @Body() dto: AnonymiseApplicantsDto) { return this.erasure.anonymiseApplicants(u, dto); }
   /** Runs the platform-wide sweep (all tenants), so only platform operators (PLATFORM_ADMIN_EMAILS) may trigger it by hand. */
-  @Roles(Role.SUPER_ADMIN) @Post('housekeeping/run') runHousekeeping(@CurrentUser() u: AuthUser) {
-    const operators = (this.config.get<string>('PLATFORM_ADMIN_EMAILS') || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-    if (!operators.includes(u.email.toLowerCase())) throw new ForbiddenException();
+  @Roles(Role.SUPER_ADMIN) @Post('housekeeping/run') runHousekeeping(@CurrentUser() u: AuthUser, @CurrentSession() session: AuthSession) {
+    if (!isPlatformAdmin(this.config.get<string>('PLATFORM_ADMIN_EMAILS'), u, session)) throw new ForbiddenException();
     return this.housekeeping.sweep();
   }
 

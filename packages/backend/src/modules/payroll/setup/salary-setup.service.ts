@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthUser } from '../../../common/types';
 import { fiscalYearStartYear, monthRange, toDateOnly } from '../../../common/utils/dates';
 import { num, round2 } from '../../../common/utils/money';
@@ -137,8 +137,17 @@ export class SalarySetupService {
     };
   }
 
+  /**
+   * HR and payroll staff must not set their own pay, extras or loans: another admin has to make that change. The
+   * Super Admin is the company's owner (often the only admin in a small company), so they may set their own.
+   */
+  private assertNotSelf(user: AuthUser, employeeId: string) {
+    if (user.role !== 'SUPER_ADMIN' && user.employeeId && employeeId === user.employeeId) throw new ForbiddenException('You cannot change your own pay: ask another HR or payroll admin to do it');
+  }
+
   // ---- assignments ---------------------------------------------------------
   async assign(user: AuthUser, dto: AssignmentDto) {
+    this.assertNotSelf(user, dto.employeeId);
     const [emp, structure] = await Promise.all([
       this.prisma.employee.findFirst({ where: { id: dto.employeeId, companyId: user.companyId } }),
       this.prisma.salaryStructure.findFirst({ where: { id: dto.salaryStructureId, companyId: user.companyId, isActive: true } }),
@@ -202,7 +211,9 @@ export class SalarySetupService {
     if (locked) throw new BadRequestException('Payroll for that month is already approved');
   }
 
-  async createAdditional(companyId: string, dto: AdditionalSalaryDto) {
+  async createAdditional(user: AuthUser, dto: AdditionalSalaryDto) {
+    const companyId = user.companyId;
+    this.assertNotSelf(user, dto.employeeId);
     const [emp, comp] = await Promise.all([
       this.prisma.employee.findFirst({ where: { id: dto.employeeId, companyId } }),
       this.prisma.salaryComponent.findFirst({ where: { id: dto.salaryComponentId, companyId } }),
@@ -219,9 +230,10 @@ export class SalarySetupService {
     });
   }
 
-  async deleteAdditional(companyId: string, id: string) {
-    const a = await this.prisma.additionalSalary.findFirst({ where: { id, companyId } });
+  async deleteAdditional(user: AuthUser, id: string) {
+    const a = await this.prisma.additionalSalary.findFirst({ where: { id, companyId: user.companyId } });
     if (!a) throw new NotFoundException('Entry not found');
+    this.assertNotSelf(user, a.employeeId);
     await this.assertMonthOpen(a.employeeId, a.payrollDate);
     await this.prisma.additionalSalary.delete({ where: { id } });
     return { ok: true };
@@ -235,7 +247,9 @@ export class SalarySetupService {
     });
   }
 
-  async createLoan(companyId: string, dto: LoanDto) {
+  async createLoan(user: AuthUser, dto: LoanDto) {
+    const companyId = user.companyId;
+    this.assertNotSelf(user, dto.employeeId);
     if (!(await this.prisma.employee.findFirst({ where: { id: dto.employeeId, companyId } }))) throw new NotFoundException('Employee not found');
     const emi = Math.ceil(dto.principal / dto.totalInstallments);
     return this.prisma.employeeLoan.create({
@@ -243,9 +257,11 @@ export class SalarySetupService {
     });
   }
 
-  async closeLoan(companyId: string, id: string) {
-    const l = await this.prisma.employeeLoan.findFirst({ where: { id, companyId } });
+  async closeLoan(user: AuthUser, id: string) {
+    const l = await this.prisma.employeeLoan.findFirst({ where: { id, companyId: user.companyId } });
     if (!l) throw new NotFoundException('Loan not found');
+    // cancelling a loan writes off what is still owed
+    this.assertNotSelf(user, l.employeeId);
     return this.prisma.employeeLoan.update({ where: { id }, data: { status: 'CANCELLED' } });
   }
 

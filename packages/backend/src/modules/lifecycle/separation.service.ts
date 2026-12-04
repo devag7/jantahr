@@ -59,6 +59,7 @@ export class SeparationService {
   async initiate(user: AuthUser, dto: InitiateSeparationDto) {
     const emp = await this.prisma.employee.findFirst({ where: { id: dto.employeeId, companyId: user.companyId } });
     if (!emp) throw new NotFoundException('Employee not found');
+    await this.access.assertCanManageAccount(user, emp.userId);
     if (emp.status === 'LEFT') throw new BadRequestException('Employee has already left');
     const previous = await this.prisma.employeeSeparation.findUnique({ where: { employeeId: emp.id } });
     if (previous && previous.status !== 'REJECTED') throw new BadRequestException('A separation already exists for this employee');
@@ -77,18 +78,32 @@ export class SeparationService {
 
   async list(user: AuthUser) {
     const scope = await this.access.scopeEmployeeIds(user);
-    return this.prisma.employeeSeparation.findMany({ where: { companyId: user.companyId, ...(scope ? { employeeId: { in: scope } } : {}) }, include: SEP_INCLUDE, orderBy: { createdAt: 'desc' }, take: 200 });
+    const rows = await this.prisma.employeeSeparation.findMany({ where: { companyId: user.companyId, ...(scope ? { employeeId: { in: scope } } : {}) }, include: SEP_INCLUDE, orderBy: { createdAt: 'desc' }, take: 200 });
+    return rows.map((s) => this.redact(user, s));
   }
 
-  async getOne(user: AuthUser, id: string) {
+  private async find(user: AuthUser, id: string) {
     const s = await this.prisma.employeeSeparation.findFirst({ where: { id, companyId: user.companyId }, include: SEP_INCLUDE });
     if (!s) throw new NotFoundException('Separation not found');
     await this.access.assertEmployeeAccess(user, s.employeeId);
     return s;
   }
 
+  /**
+   * The F&F settlement holds pay figures (last salary, gratuity, net payable). Managers can see their reportees'
+   * separations, but not their money: only payroll roles and the employee themselves get the settlement.
+   */
+  private redact<T extends { employeeId: string; fnfSettlement: unknown }>(user: AuthUser, s: T): T {
+    if (PAYROLL_ROLES.includes(user.role) || s.employeeId === user.employeeId) return s;
+    return { ...s, fnfSettlement: null };
+  }
+
+  async getOne(user: AuthUser, id: string) {
+    return this.redact(user, await this.find(user, id));
+  }
+
   async decide(user: AuthUser, id: string, approve: boolean, dto: SeparationDecisionDto) {
-    const s = await this.getOne(user, id);
+    const s = await this.find(user, id);
     await this.access.assertCanApproveFor(user, s.employeeId);
     if (s.status !== 'PENDING') throw new BadRequestException('Already processed');
     if (!approve) {
@@ -116,13 +131,13 @@ export class SeparationService {
   }
 
   async exitInterview(user: AuthUser, id: string, notes: string) {
-    const s = await this.getOne(user, id);
+    const s = await this.find(user, id);
     return this.prisma.employeeSeparation.update({ where: { id: s.id }, data: { exitInterviewDone: true, exitInterviewNotes: [s.exitInterviewNotes, `Exit interview: ${notes}`].filter(Boolean).join('\n') } });
   }
 
   // ---- Full & Final ----
   async computeFnf(user: AuthUser, separationId: string, dto: FnfDto) {
-    const s = await this.getOne(user, separationId);
+    const s = await this.find(user, separationId);
     if (s.status !== 'APPROVED') throw new BadRequestException('Separation must be approved before F&F');
     const lwd = s.lastWorkingDate!;
     const emp = await this.prisma.employee.findUniqueOrThrow({ where: { id: s.employeeId } });
@@ -178,7 +193,7 @@ export class SeparationService {
   }
 
   async approveFnf(user: AuthUser, separationId: string) {
-    const s = await this.getOne(user, separationId);
+    const s = await this.find(user, separationId);
     if (!s.fnfSettlement) throw new BadRequestException('Compute the F&F settlement first');
     if (s.fnfSettlement.status === 'APPROVED') throw new BadRequestException('F&F already approved');
     const pending = s.clearances.filter((c) => c.status === 'PENDING').map((c) => c.department);
@@ -199,9 +214,10 @@ export class SeparationService {
 
   /** Marks the employee as LEFT and deactivates access. Requires approved F&F. */
   async complete(user: AuthUser, separationId: string) {
-    const s = await this.getOne(user, separationId);
+    const s = await this.find(user, separationId);
     if (s.fnfSettlement?.status !== 'APPROVED') throw new BadRequestException('Approve the F&F settlement before completing separation');
     const emp = await this.prisma.employee.findUniqueOrThrow({ where: { id: s.employeeId } });
+    await this.access.assertCanManageAccount(user, emp.userId);
     const [, account] = await this.prisma.$transaction([
       this.prisma.employee.update({ where: { id: emp.id }, data: { status: 'LEFT', lastWorkingDate: s.lastWorkingDate } }),
       this.prisma.user.update({ where: { id: emp.userId }, data: { isActive: false, sessionsRevokedAt: new Date() } }),
@@ -216,7 +232,7 @@ export class SeparationService {
 
   // ---- letters ----
   async letter(user: AuthUser, separationId: string, kind: 'relieving' | 'experience') {
-    const s = await this.getOne(user, separationId);
+    const s = await this.find(user, separationId);
     if (!PAYROLL_ROLES.includes(user.role) && !ADMIN_ROLES.includes(user.role)) throw new BadRequestException('Only HR can issue letters');
     if (s.fnfSettlement?.status !== 'APPROVED') throw new BadRequestException('Letters can be issued only after the F&F settlement is approved');
     const company = await this.prisma.company.findUniqueOrThrow({ where: { id: user.companyId } });

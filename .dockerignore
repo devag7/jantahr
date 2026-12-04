@@ -4,6 +4,13 @@
 **/.turbo
 **/.env
 **/.env.local
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+**/google-services.json
+**/*.p12
+**/*.jks
+**/*.keystore
 **/uploads
 **/*.log
 .git

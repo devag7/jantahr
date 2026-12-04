@@ -4,6 +4,7 @@ import { Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from './mail.service';
 import { PushService } from './push.service';
+import { escapeHtml } from '../../common/utils/html';
 
 export interface NotifyInput {
   title: string;
@@ -25,7 +26,7 @@ export class NotificationsService {
     void this.supabase.pingUser(userId); // live update for open tabs (no-op without Supabase Realtime)
     // the phone, if the user has the app with notifications on (awaited: a serverless function may stop after replying)
     await this.push.toUser(userId, { title: n.title, message: n.message, link: n.link, id: n.id });
-    if (input.email) await this.mail.send(n.user.email, input.title, `<p>${input.message}</p>`);
+    if (input.email) await this.mail.send(n.user.email, input.title, `<p>${escapeHtml(input.message)}</p>`);
     return n;
   }
 

@@ -19,6 +19,8 @@ import { AccountDirectory } from '../../identity/account-directory.service';
 import { IdentityService } from '../../identity/identity.service';
 import { CreateEmployeeDto, EmployeeFilterDto, UpdateEmployeeDto, UpdateSelfDto, UploadDocumentDto } from './employee.dto';
 import { errorMessage } from '../../../common/utils/errors';
+import { escapeHtml } from '../../../common/utils/html';
+import { platformAdminEmails } from '../../../common/utils/platform-admin';
 
 const INCLUDE = {
   department: { select: { id: true, name: true } },
@@ -166,13 +168,12 @@ export class EmployeesService {
     }
   }
 
-  /** Only a Super Admin may change the sign-in, role or status of a Super Admin or HR Admin (other than themselves). */
-  private async assertCanManageAccount(actor: AuthUser, targetUserId: string) {
-    if (actor.role === Role.SUPER_ADMIN || targetUserId === actor.userId) return;
-    const target = await this.prisma.user.findUnique({ where: { id: targetUserId }, select: { role: true } });
-    if (target && (target.role === Role.SUPER_ADMIN || target.role === Role.HR_ADMIN)) {
-      throw new ForbiddenException('Only a Super Admin can change the account of a Super Admin or HR Admin');
-    }
+  /**
+   * HR sets sign-in emails without a confirmation step (email_confirm), so an address on PLATFORM_ADMIN_EMAILS would hand
+   * an HR admin a JantaHR operator's identity. Those addresses are set up by the platform team, never from a tenant.
+   */
+  private assertNotPlatformEmail(email: string) {
+    if (platformAdminEmails(process.env.PLATFORM_ADMIN_EMAILS).includes(email.trim().toLowerCase())) throw new BadRequestException('This email address cannot be used for an employee account');
   }
 
   private async nextCode(companyId: string): Promise<string> {
@@ -185,6 +186,7 @@ export class EmployeesService {
     const checks: Promise<unknown>[] = [];
     if (dto.departmentId) checks.push(this.prisma.department.findFirstOrThrow({ where: { id: dto.departmentId, companyId } }).catch(() => { throw new BadRequestException('Department not found'); }));
     if (dto.designationId) checks.push(this.prisma.designation.findFirstOrThrow({ where: { id: dto.designationId, companyId } }).catch(() => { throw new BadRequestException('Designation not found'); }));
+    if (dto.defaultShiftId) checks.push(this.prisma.shiftType.findFirstOrThrow({ where: { id: dto.defaultShiftId, companyId } }).catch(() => { throw new BadRequestException('Shift not found'); }));
     for (const key of ['reportingManagerId', 'leaveApproverId'] as const) {
       const v = dto[key];
       if (v) {
@@ -221,6 +223,7 @@ export class EmployeesService {
     await this.entitlements.assertSeats(actor.companyId);
     await this.validateRefs(actor.companyId, dto);
     const email = dto.email.toLowerCase();
+    this.assertNotPlatformEmail(email);
     if (await this.prisma.user.findUnique({ where: { email } })) throw new BadRequestException('A user with this email already exists');
     const code = dto.employeeCode || (await this.nextCode(actor.companyId));
     if (await this.prisma.employee.findFirst({ where: { companyId: actor.companyId, employeeCode: code } })) throw new BadRequestException(`Employee code ${code} already exists`);
@@ -253,7 +256,7 @@ export class EmployeesService {
     // Post-create hooks must never fail employee creation
     await this.leave.onEmployeeJoined(employee.id).catch((e) => this.logger.warn(`leave allocation failed: ${e.message}`));
     if (opts.onboarding !== false) await this.onboarding.startFor(employee.id, actor.companyId).catch((e) => this.logger.warn(`onboarding start failed: ${e.message}`));
-    if (opts.welcomeEmail !== false) await this.mail.send(email, 'Welcome to JantaHR', `<p>Hi ${dto.firstName},</p><p>Your account has been created.</p><p>Login: ${email}<br/>Temporary password: <b>${tempPassword}</b></p><p>You will be asked to change it on first login.</p>`);
+    if (opts.welcomeEmail !== false) await this.mail.send(email, 'Welcome to JantaHR', `<p>Hi ${escapeHtml(dto.firstName)},</p><p>Your account has been created.</p><p>Login: ${email}<br/>Temporary password: <b>${tempPassword}</b></p><p>You will be asked to change it on first login.</p>`);
 
     return { ...this.view(employee, actor), temporaryPassword: tempPassword };
   }
@@ -264,10 +267,11 @@ export class EmployeesService {
     this.assertCanAssignRole(actor, dto.role);
     // status changes go through setStatus (sign-in ban, session revocation); ignore it here
     const { role, password, email, status: _status, ...rest } = dto;
-    if (role || password || (email && email.toLowerCase() !== existing.email.toLowerCase())) await this.assertCanManageAccount(actor, existing.userId);
+    if (role || password || (email && email.toLowerCase() !== existing.email.toLowerCase())) await this.access.assertCanManageAccount(actor, existing.userId);
     await this.validateRefs(actor.companyId, dto, id);
 
     if (email && email.toLowerCase() !== existing.email.toLowerCase()) {
+      this.assertNotPlatformEmail(email);
       if (await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } })) throw new BadRequestException('A user with this email already exists');
     }
     if (rest.employeeCode && rest.employeeCode !== existing.employeeCode) {
@@ -307,7 +311,7 @@ export class EmployeesService {
     const emp = await this.prisma.employee.findFirst({ where: { id, companyId: actor.companyId } });
     if (!emp) throw new NotFoundException('Employee not found');
     if (emp.userId === actor.userId) throw new BadRequestException('You cannot change your own status');
-    await this.assertCanManageAccount(actor, emp.userId);
+    await this.access.assertCanManageAccount(actor, emp.userId);
     const active = status === 'ACTIVE';
     const account = await this.prisma.user.findUniqueOrThrow({ where: { id: emp.userId } });
     if (account.authId) {
@@ -325,11 +329,14 @@ export class EmployeesService {
   async resetPassword(actor: AuthUser, id: string) {
     const emp = await this.prisma.employee.findFirst({ where: { id, companyId: actor.companyId } });
     if (!emp) throw new NotFoundException('Employee not found');
-    await this.assertCanManageAccount(actor, emp.userId);
+    await this.access.assertCanManageAccount(actor, emp.userId);
     const account = await this.prisma.user.findUniqueOrThrow({ where: { id: emp.userId } });
     const tempPassword = `Jh${crypto.randomBytes(5).toString('base64url')}9`;
     if (account.authId) await this.identity.setPassword(account.authId, tempPassword);
-    else account.authId = await this.identity.createUser(emp.email, tempPassword);
+    else {
+      this.assertNotPlatformEmail(emp.email);
+      account.authId = await this.identity.createUser(emp.email, tempPassword);
+    }
     await this.identity.revokeSessions(account.authId);
     await this.prisma.user.update({ where: { id: emp.userId }, data: { authId: account.authId, mustChangePassword: true, sessionsRevokedAt: new Date() } });
     this.accounts.forget(account.authId);

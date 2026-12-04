@@ -261,7 +261,7 @@ async function main() {
   await declFor('EMP004', 35000, 'OLD');
 
   const loanTarget = ids.get('EMP012')!;
-  await setup.createLoan(company.id, { employeeId: loanTarget, loanType: 'ADVANCE', principal: 60000, totalInstallments: 6, startDate: isoDate(historyStart), reason: 'Salary advance' });
+  await setup.createLoan(admin, { employeeId: loanTarget, loanType: 'ADVANCE', principal: 60000, totalInstallments: 6, startDate: isoDate(historyStart), reason: 'Salary advance' });
   const bonusComp = await prisma.salaryComponent.findFirstOrThrow({ where: { companyId: company.id, abbr: 'BONUS' } });
 
   let runs = 0;
@@ -269,7 +269,7 @@ async function main() {
     const start = utcDate(today.getUTCFullYear(), today.getUTCMonth() + 1 - k, 1);
     const year = start.getUTCFullYear();
     const month = start.getUTCMonth() + 1;
-    if (k === 2) await setup.createAdditional(company.id, { employeeId: ids.get('EMP005')!, salaryComponentId: bonusComp.id, amount: 50000, payrollDate: isoDate(addDays(start, 10)), reason: 'Spot award' });
+    if (k === 2) await setup.createAdditional(admin, { employeeId: ids.get('EMP005')!, salaryComponentId: bonusComp.id, amount: 50000, payrollDate: isoDate(addDays(start, 10)), reason: 'Spot award' });
     const res = await payrollRuns.createRun(admin, month, year, {});
     await payrollRuns.approve(admin, res.run.id);
     await payrollRuns.markPaid(admin, res.run.id);

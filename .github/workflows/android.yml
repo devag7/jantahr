@@ -42,7 +42,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read   # only the attach job below can write (to the GitHub release)
 
 env:
   PACKAGE_NAME: com.devshipit.jantahr
@@ -53,6 +53,8 @@ jobs:
     if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'android-v')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      name: ${{ steps.version.outputs.name }}
     defaults:
       run:
         working-directory: packages/mobile
@@ -70,7 +72,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Install
         run: npm ci --no-audit --no-fund
@@ -120,7 +122,8 @@ jobs:
 
       - name: Firebase config for push notifications
         env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          # pull-request builds get no secrets: they only prove the app builds
+          GOOGLE_SERVICES_JSON: ${{ github.event_name != 'pull_request' && secrets.GOOGLE_SERVICES_JSON || '' }}
         # without it the app builds and works the same, only without push
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json; echo "Push notifications: on" >> "$GITHUB_STEP_SUMMARY"
@@ -135,7 +138,7 @@ jobs:
       - name: Build the app bundle
         working-directory: packages/mobile/android
         env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: upload
         # phones are ARM; x86_64 covers Chromebooks and emulators
         run: ./gradlew --no-daemon :app:bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
@@ -152,12 +155,6 @@ jobs:
           name: jantahr-android-${{ steps.version.outputs.name }}
           path: packages/mobile/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-
-      - name: Attach the bundle to the GitHub release
-        if: github.event_name == 'release'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "../../dist/jantahr-${{ steps.version.outputs.name }}.aab" --clobber
 
       - name: Write "What's new" from the release notes
         if: steps.version.outputs.ship == 'true'
@@ -181,7 +178,7 @@ jobs:
 
       - name: Upload to Google Play
         if: steps.play.outputs.upload == 'true'
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: ${{ env.PACKAGE_NAME }}
@@ -191,3 +188,25 @@ jobs:
           # "draft" until the app has its first rolled-out release; "completed" sends it to testers straight away
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
           whatsNewDirectory: whatsnew
+
+  # The only job with write access: it attaches the signed bundle to the GitHub release.
+  attach:
+    needs: android
+    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'android-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: jantahr-android-${{ needs.android.outputs.name }}
+          path: dist
+      - name: Attach the bundle to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          NAME: ${{ needs.android.outputs.name }}
+        run: |
+          mv dist/app-release.aab "dist/jantahr-$NAME.aab"
+          gh release upload "$TAG" "dist/jantahr-$NAME.aab" --clobber --repo "${{ github.repository }}"

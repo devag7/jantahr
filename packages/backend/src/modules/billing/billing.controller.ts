@@ -2,10 +2,10 @@ import { Body, Controller, Get, Headers, HttpCode, Param, Post, Req, Res } from 
 import { ConfigService } from '@nestjs/config';
 import { Role } from '@prisma/client';
 import { Request, Response } from 'express';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { CurrentSession, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { AuthUser, READ_ALL_ROLES } from '../../common/types';
+import { AuthSession, AuthUser, READ_ALL_ROLES } from '../../common/types';
 import { BillingService, CheckoutDto, ConfirmCheckoutDto, SeatsDto } from './billing.service';
 import { EntitlementsService } from './entitlements.service';
 import { invoicePdf } from './invoice-pdf';
@@ -47,5 +47,5 @@ export class BillingController {
   }
 
   /** Operator dashboard (PLATFORM_ADMIN_EMAILS). */
-  @Get('platform/tenants') tenants(@CurrentUser() u: AuthUser) { return this.billing.tenants(u); }
+  @Get('platform/tenants') tenants(@CurrentUser() u: AuthUser, @CurrentSession() session: AuthSession) { return this.billing.tenants(u, session); }
 }

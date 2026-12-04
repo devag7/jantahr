@@ -46,9 +46,10 @@ export class ShiftService {
   }
 
   // ---- assignments / roster ----
-  assignments(companyId: string, employeeId?: string) {
+  /** `scope` (from AccessService.scopeEmployeeIds) limits the list to those employees when no single employee is asked for; null means the whole company. */
+  assignments(companyId: string, employeeId?: string, scope: string[] | null = null) {
     return this.prisma.shiftAssignment.findMany({
-      where: { companyId, ...(employeeId ? { employeeId } : {}) }, orderBy: { startDate: 'desc' }, take: 300,
+      where: { companyId, ...(employeeId ? { employeeId } : scope ? { employeeId: { in: scope } } : {}) }, orderBy: { startDate: 'desc' }, take: 300,
       include: { employee: { select: { employeeCode: true, firstName: true, lastName: true } }, shiftType: { select: { name: true, startTime: true, endTime: true } } },
     });
   }

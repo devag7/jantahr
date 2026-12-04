@@ -95,7 +95,14 @@ export class RecruitmentService {
     });
   }
 
+  /** A job's department and designation must be this company's own: ids are taken from the request body. */
+  private async assertJobRefs(companyId: string, dto: { departmentId?: string; designationId?: string }) {
+    if (dto.departmentId && !(await this.prisma.department.findFirst({ where: { id: dto.departmentId, companyId }, select: { id: true } }))) throw new BadRequestException('Department not found');
+    if (dto.designationId && !(await this.prisma.designation.findFirst({ where: { id: dto.designationId, companyId }, select: { id: true } }))) throw new BadRequestException('Designation not found');
+  }
+
   async createJob(companyId: string, dto: JobDto) {
+    await this.assertJobRefs(companyId, dto);
     const slug = `${slugify(dto.title)}-${Math.random().toString(36).slice(2, 7)}`;
     return this.prisma.jobOpening.create({
       data: { ...dto, companyId, slug, status: dto.status || 'DRAFT', closesOn: dto.closesOn ? toDateOnly(dto.closesOn) : null, publishedAt: dto.status === 'OPEN' ? new Date() : null },
@@ -105,6 +112,7 @@ export class RecruitmentService {
   async updateJob(companyId: string, id: string, dto: UpdateJobDto) {
     const j = await this.prisma.jobOpening.findFirst({ where: { id, companyId } });
     if (!j) throw new NotFoundException('Job not found');
+    await this.assertJobRefs(companyId, dto);
     const { closesOn, ...rest } = dto;
     return this.prisma.jobOpening.update({
       where: { id },
@@ -179,6 +187,8 @@ export class RecruitmentService {
     const a = await this.prisma.jobApplicant.findFirst({ where: { id: dto.applicantId, companyId } });
     if (!a) throw new NotFoundException('Applicant not found');
     if (new Date(dto.scheduledAt) < new Date()) throw new BadRequestException('Interview time is in the past');
+    // the interviewer gets a notification with the applicant's name: they must work for this company
+    if (dto.interviewerId && !(await this.prisma.employee.findFirst({ where: { id: dto.interviewerId, companyId }, select: { id: true } }))) throw new BadRequestException('Interviewer not found');
     const i = await this.prisma.interview.create({ data: { companyId, applicantId: a.id, round: dto.round, scheduledAt: new Date(dto.scheduledAt), durationMins: dto.durationMins ?? 45, mode: dto.mode ?? 'Video', interviewerId: dto.interviewerId } });
     if (a.stage === 'APPLIED' || a.stage === 'SCREENING') await this.prisma.jobApplicant.update({ where: { id: a.id }, data: { stage: 'INTERVIEW' } });
     await this.notifications.notifyEmployee(dto.interviewerId, { title: 'Interview scheduled', message: `${a.name}: ${dto.round} on ${new Date(dto.scheduledAt).toISOString().slice(0, 16).replace('T', ' ')} UTC`, type: 'RECRUITMENT', link: '/hr/recruitment' });

@@ -99,7 +99,8 @@ export class DeclarationDetailDto {
 }
 
 export class DeclarationDto {
-  @IsOptional() @Type(() => Number) @IsInt() fyStartYear?: number;
+  // a sane calendar range here; the service narrows it to last, this or next financial year
+  @IsOptional() @Type(() => Number) @IsInt() @Min(2000) @Max(2100) fyStartYear?: number;
   @IsEnum(TaxRegime) taxRegime: TaxRegime;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) monthlyRent?: number;
   @IsOptional() @IsBoolean() rentedInMetro?: boolean;

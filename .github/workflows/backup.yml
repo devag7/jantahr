@@ -137,3 +137,52 @@ jobs:
           if [ "$d" = 01 ] || [ "$d" = 15 ]; then
             gh api -X PUT "repos/${{ github.repository }}/actions/workflows/backup.yml/enable" && echo "Schedule re-enabled (the 60-day clock restarts)"
           else echo "Not the 1st or 15th: nothing to do"; fi
+
+  # Separate job so a slow or failed lookup never fails or delays the backup. Free: about 10 seconds a night.
+  renewals:
+    if: github.repository == 'devag7/jantahr' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '7 21 * * *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DOMAIN: devshipit.com          # registered at Spaceship: renew there
+      HOST: jantahr.devshipit.com    # TLS certificate issued and renewed by Vercel
+      DOMAIN_WARN_DAYS: 30
+      CERT_WARN_DAYS: 10             # Vercel renews about 30 days before expiry, so only a stuck renewal gets this close
+      TITLE: Renewal due
+    steps:
+      - name: Check domain and certificate expiry
+        id: check
+        run: |
+          now=$(date -u +%s); problems=""
+          # RDAP (no whois install needed). A failed lookup is reported in the log only, never as an alert.
+          dexp=$(curl -fsS --max-time 20 "https://rdap.verisign.com/com/v1/domain/$DOMAIN" | jq -r '.events[] | select(.eventAction=="expiration") | .eventDate' || true)
+          if [ -n "$dexp" ]; then
+            ddays=$(( ($(date -u -d "$dexp" +%s) - now) / 86400 ))
+            echo "Domain $DOMAIN expires $dexp ($ddays days)"
+            [ "$ddays" -le "$DOMAIN_WARN_DAYS" ] && problems="$problems- Domain **$DOMAIN** expires on ${dexp%%T*} ($ddays days). Renew it at Spaceship and turn on auto-renew, or the whole site goes offline that day.%0A"
+          else echo "::warning::Could not read the domain expiry date"; fi
+          cexp=$(echo | timeout 20 openssl s_client -servername "$HOST" -connect "$HOST:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2 || true)
+          if [ -n "$cexp" ]; then
+            cdays=$(( ($(date -u -d "$cexp" +%s) - now) / 86400 ))
+            echo "Certificate for $HOST expires $cexp ($cdays days)"
+            [ "$cdays" -le "$CERT_WARN_DAYS" ] && problems="$problems- The HTTPS certificate for **$HOST** expires on $cexp ($cdays days) and has not renewed. Check Vercel > Project > Settings > Domains.%0A"
+          else echo "::warning::Could not read the certificate"; fi
+          { echo "problems=$problems"; echo "checked=$([ -n "$dexp" ] && [ -n "$cexp" ] && echo yes || echo no)"; } >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the "Renewal due" issue
+        if: steps.check.outputs.problems != ''
+        env:
+          PROBLEMS: ${{ steps.check.outputs.problems }}
+        run: |
+          body="$(printf '%s' "$PROBLEMS" | sed 's/%0A/\n/g')"$'\n'"Checked $(TZ=Asia/Kolkata date '+%d %b %Y, %H:%M IST'). This issue closes itself once the dates are far enough away."
+          n="$(gh issue list --repo "${{ github.repository }}" --state open --search "in:title \"$TITLE\"" --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")"
+          if [ -n "$n" ]; then gh issue comment "$n" --repo "${{ github.repository }}" --body "$body";
+          else gh issue create --repo "${{ github.repository }}" --title "$TITLE" --body "$body"; fi
+
+      - name: Close the "Renewal due" issue once both dates are fine
+        if: steps.check.outputs.problems == '' && steps.check.outputs.checked == 'yes'
+        run: |
+          for n in $(gh issue list --repo "${{ github.repository }}" --state open --search "in:title \"$TITLE\"" --json number,title --jq "[.[] | select(.title == \"$TITLE\")][].number"); do
+            gh issue close "$n" --repo "${{ github.repository }}" --comment "Both dates are fine again."
+          done

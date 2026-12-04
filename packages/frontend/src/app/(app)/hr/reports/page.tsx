@@ -92,7 +92,7 @@ function CustomTab() {
       </CardContent></Card>
       <div className="min-w-0 space-y-3">
         {result ? (<><div className="flex items-center justify-between"><p className="text-caption text-muted-foreground">{result.total} row(s){result.truncated && ' (truncated at 5,000)'}</p>
-          <Button variant="outline" size="sm" onClick={() => { const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`; const csv = [result.columns.map((c) => esc(c.label)).join(','), ...result.rows.map((r) => result.columns.map((c) => esc(r[c.key])).join(','))].join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `${entity}-report.csv`; a.click(); }}>Download CSV</Button></div>
+          <Button variant="outline" size="sm" onClick={() => { const esc = (v: unknown) => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; }; const csv = [result.columns.map((c) => esc(c.label)).join(','), ...result.rows.map((r) => result.columns.map((c) => esc(r[c.key])).join(','))].join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `${entity}-report.csv`; a.click(); }}>Download CSV</Button></div>
           <ResultTable columns={result.columns} rows={result.rows} /></>) : <EmptyState title="Configure and run" description="Choose columns and filters, then run. Only fields you're permitted to see are offered." />}
       </div>
     </div>
