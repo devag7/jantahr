@@ -442,6 +442,8 @@ ok('tenant B cannot approve A leave', (await call('POST', `/leave/applications/$
 {
   const me = (await call('GET', '/auth/me', O)).data;
   const allocsOf = async () => (await call('GET', `/leave/allocations?employeeId=${me.employee.id}`, O)).data || [];
+  // a fresh seed may not have opened tenant B's current year yet: open it so there is a running balance to stretch
+  ok('tenant B opens its current leave year', (await call('POST', `/leave/rollover/${today.slice(0, 4)}`, O)).status < 300);
   const before = await allocsOf();
   const running = before.filter((x) => x.fromDate.slice(0, 10) <= today && x.toDate.slice(0, 10) >= today);
   const yearEnd = running.map((x) => x.toDate.slice(0, 10)).sort().pop();
