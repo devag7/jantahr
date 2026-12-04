@@ -70,6 +70,7 @@ const TYPE_FLAGS: { key: keyof LeaveType; label: string }[] = [
 function TypesTab({ admin }: { admin: boolean }) {
   const q = useLeaveTypes();
   const del = useDeleteLeaveType();
+  const inUse = (t: LeaveType) => !!t._count && (t._count.leaveApplications > 0 || t._count.leaveAllocations > 0);
   const create = useCreateLeaveType();
   const update = useUpdateLeaveType();
   const [edit, setEdit] = React.useState<Partial<LeaveType> | null>(null);
@@ -81,7 +82,13 @@ function TypesTab({ admin }: { admin: boolean }) {
         { key: 'n', header: 'Leave type', cell: (t) => <span className="font-semibold">{t.name}</span> },
         { key: 'f', header: 'Rules', cell: (t) => <div className="flex flex-wrap gap-1">{TYPE_FLAGS.filter((f) => t[f.key]).map((f) => <Badge key={f.key} variant="muted">{f.label}</Badge>)}{t.maxCarryForwardDays ? <Badge variant="muted">Carry ≤ {t.maxCarryForwardDays}</Badge> : null}{t.applicableGender && <Badge variant="info">{t.applicableGender.toLowerCase()} only</Badge>}</div> },
         { key: 'p', header: 'Paid', cell: (t) => (t.isPaid ? 'Yes' : 'No'), hideOnMobile: true },
-        { key: 'a', header: '', align: 'right', cell: (t) => admin && <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setEdit(t)}>Edit</Button><ConfirmDeleteButton label={`Delete ${t.name}`} title={`Delete the ${t.name} leave type?`} description="Only a leave type that no one has been allocated or applied for can be deleted." loading={del.isPending} onConfirm={() => del.mutateAsync(t.id)} /></div> },
+        { key: 'a', header: '', align: 'right', cell: (t) => admin && <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => setEdit(t)}>Edit</Button><ConfirmDeleteButton
+              label={`Delete ${t.name}`} title={inUse(t) ? `Remove ${t.name}? It is in use` : `Delete the ${t.name} leave type?`} confirmLabel={inUse(t) ? 'Remove anyway' : 'Delete'}
+              description={inUse(t)
+                ? `${t._count!.leaveApplications} leave request(s) and ${t._count!.leaveAllocations} balance(s) use ${t.name}. Removing it hides it from employees, balances and new requests, cancels pending requests for it, and takes it out of every leave policy. Leave already taken stays on record and on payslips. This cannot be undone from the screen.`
+                : 'No one has been allocated or applied for it, so it is deleted for good.'}
+              loading={del.isPending} onConfirm={() => del.mutateAsync({ id: t.id, force: inUse(t) })}
+            /></div> },
       ]} />
       <Modal open={!!edit} onOpenChange={(o) => !o && setEdit(null)} size="lg" title={edit?.id ? 'Edit leave type' : 'New leave type'}
         footer={<><Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button><Button disabled={!edit?.name || create.isPending || update.isPending} onClick={save}>Save</Button></>}>
