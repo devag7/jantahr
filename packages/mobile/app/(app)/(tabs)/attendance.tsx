@@ -58,8 +58,8 @@ function Attendance() {
           </View>
         )}
         <Divider />
-        {log.isLoading ? <SkeletonCard rows={5} /> : log.isError ? <ErrorState message={errorMessage(log.error)} onRetry={() => void log.refetch()} /> : all.length === 0 ? (
-          <EmptyState icon="calendar-outline" title="Nothing yet this month" />
+        {log.isLoading ? <SkeletonCard rows={5} /> : log.isError && !log.data ? <ErrorState message={errorMessage(log.error)} onRetry={() => void log.refetch()} /> : all.length === 0 ? (
+          <EmptyState icon="calendar-outline" title="Nothing yet this month" message="Days you check in show here." />
         ) : (
           <MonthGrid days={all} selected={day?.date ?? null} onSelect={setPicked} today={today} />
         )}

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useHolidays } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { MONTH_SHORT, isoDate, plural } from '@/lib/format';
-import { Badge, Card, EmptyState, ErrorState, Loading, Page, Segmented, Text } from '@/ui/kit';
+import { Badge, Card, EmptyState, ErrorState, Page, Segmented, SkeletonCard, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -21,7 +21,7 @@ export default function Holidays() {
   return (
     <Page onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
       <Segmented value={String(year)} onChange={(y) => setYear(Number(y))} options={[thisYear, thisYear + 1].map((y) => ({ value: String(y), label: String(y) }))} />
-      {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : list.length === 0 ? (
+      {q.isLoading ? <SkeletonCard rows={5} /> : q.isError && !q.data ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : list.length === 0 ? (
         <EmptyState icon="sunny-outline" title="No holidays listed" message="Your HR team has not published the holiday list for this year yet." />
       ) : (
         <Card padded={false}>

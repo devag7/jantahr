@@ -4,7 +4,7 @@ import { useMyDocuments } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { openFile } from '@/lib/files';
 import { formatDate } from '@/lib/format';
-import { Badge, Card, EmptyState, ErrorState, Loading, Page, Row } from '@/ui/kit';
+import { Badge, Card, EmptyState, ErrorState, Page, Row, SkeletonCard } from '@/ui/kit';
 import { useToast } from '@/ui/overlays';
 import { useTheme } from '@/ui/theme';
 
@@ -21,7 +21,7 @@ export default function Documents() {
   };
   return (
     <Page onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
-      {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : (q.data?.length ?? 0) === 0 ? (
+      {q.isLoading ? <SkeletonCard rows={3} /> : q.isError && !q.data ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : (q.data?.length ?? 0) === 0 ? (
         <EmptyState icon="document-attach-outline" title="No documents yet" message="Documents your HR team adds to your file show here." />
       ) : (
         <Card padded={false}>

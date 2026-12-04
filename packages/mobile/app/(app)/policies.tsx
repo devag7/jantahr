@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useAcknowledge, usePolicies } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { Badge, Button, Card, EmptyState, ErrorState, Loading, Page, Text } from '@/ui/kit';
+import { Badge, Button, Card, EmptyState, ErrorState, Page, SkeletonCard, Text } from '@/ui/kit';
 import { ProgressRing } from '@/ui/visual';
 import { space, useTheme } from '@/ui/theme';
 
@@ -17,8 +17,8 @@ export default function Policies() {
   const read = list.filter((p) => p.acknowledged).length;
   return (
     <Page onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
-      {q.isLoading ? <Loading /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : list.length === 0 ? (
-        <EmptyState icon="reader-outline" title="No policies yet" />
+      {q.isLoading ? <SkeletonCard rows={3} /> : q.isError && !q.data ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : list.length === 0 ? (
+        <EmptyState icon="reader-outline" title="No policies yet" message="Policies your HR team publishes show here for you to read and acknowledge." />
       ) : [
         <Card key="summary" style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
           <ProgressRing size={56} stroke={6} progress={read / list.length} color={read === list.length ? colors.success : colors.warning} track={colors.divider}>

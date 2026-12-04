@@ -37,7 +37,7 @@ export default function Notifications() {
   return (
     <Page onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
       <Stack.Screen options={{ headerRight: () => (q.data?.unreadCount ? <LinkButton title="Mark all read" onPress={() => readAll.mutate(undefined)} /> : null) }} />
-      {q.isLoading ? <SkeletonCard rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : items.length === 0 ? (
+      {q.isLoading ? <SkeletonCard rows={5} /> : q.isError && !q.data ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : items.length === 0 ? (
         <EmptyState icon="notifications-outline" title="No notifications" message="Approvals, decisions on your requests and payslips show up here." />
       ) : (
         [{ title: 'New', list: items.filter((n) => !n.isRead) }, { title: 'Earlier', list: items.filter((n) => n.isRead) }].filter((g) => g.list.length).map((g) => (

@@ -5,7 +5,7 @@ import { previewLeave, useApplyLeave, useHolidays, useLeaveBalance } from '@/fea
 import { errorMessage } from '@/lib/api';
 import { formatDate, plural } from '@/lib/format';
 import { CalendarPicker } from '@/ui/calendar';
-import { Button, Card, ErrorState, Field, Loading, Page, Section, Segmented, Text } from '@/ui/kit';
+import { Button, Card, ErrorState, Field, Page, Section, Segmented, SkeletonCard, Text } from '@/ui/kit';
 import { ProgressRing } from '@/ui/visual';
 import { leaveHue, space, useTheme } from '@/ui/theme';
 import type { LeavePreview } from '@/types/leave';
@@ -47,7 +47,7 @@ export default function ApplyLeave() {
   const short = !!preview?.data && !selected?.isLWP && preview.data.totalDays > preview.data.available;
   const submit = () => input && apply.mutate(input, { onSuccess: () => closeForm('/leave') });
 
-  if (balance.isLoading) return <Loading />;
+  if (balance.isLoading) return <Page><SkeletonCard rows={3} /></Page>;
   if (balance.isError) return <ErrorState message={errorMessage(balance.error)} onRetry={() => void balance.refetch()} />;
   return (
     <Page>

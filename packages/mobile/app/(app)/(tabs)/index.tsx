@@ -1,9 +1,9 @@
 import * as React from 'react';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { setStatusBarStyle } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { overrideStatusBar } from '@/ui/status-bar';
 import { isApprover, useAuth } from '@/auth/auth';
 import { PunchCard } from '@/features/punch-card';
 import { PushPrompt } from '@/features/push-prompt';
@@ -37,9 +37,9 @@ export default function Home() {
   const latest = slips[slips.length - 1];
   // light icons over the cobalt header while Home is showing
   useFocusEffect(React.useCallback(() => {
-    setStatusBarStyle('light');
-    return () => setStatusBarStyle(dark ? 'light' : 'dark');
-  }, [dark]));
+    overrideStatusBar('light');
+    return () => overrideStatusBar(null);
+  }, []));
 
   return (
     <ScrollView
@@ -75,7 +75,7 @@ export default function Home() {
         {user?.employee && attendanceOn && remind ? <ReminderPrompt onDone={() => setRemind(false)} />
           : remind === false || !user?.employee ? <PushPrompt manager={isApprover(user)} /> : null}
 
-        {ess.isLoading ? <HomeSkeleton /> : ess.isError ? <ErrorState message={errorMessage(ess.error)} onRetry={() => void ess.refetch()} /> : d && (
+        {ess.isLoading ? <HomeSkeleton /> : ess.isError && !ess.data ? <ErrorState message={errorMessage(ess.error)} onRetry={() => void ess.refetch()} /> : d && (
           <>
             {approvals > 0 && (
               <Card padded={false}>
