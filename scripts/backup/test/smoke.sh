@@ -53,6 +53,11 @@ expect_rm="$(printf 'db/jantahr-old-%02dd.dump.age\n' 31 35 40 45 50)"
 [ "$(sort "$FAKE_S3/rm.log")" = "$expect_rm" ] || { cat "$FAKE_S3/rm.log"; die "db prune removed the wrong copies"; }
 [ "$(find "$FAKE_S3/backups/db" -type f | wc -l)" = 8 ] || die "db/ should hold 8 copies after pruning"
 ok "db upload + prune: 5 removed, 8 kept (newest 7 plus one 29 days old)"
+hours="$(bash "$here/../backup.sh" newest db/)"
+[ "$hours" -le 1 ] || die "newest db copy reported as $hours hours old, expected 0 or 1"
+none="$(bash "$here/../backup.sh" newest nothing-here/)"
+[ "$none" = 9999 ] || die "an empty prefix should report 9999, got $none"
+ok "newest: today's copy is 0-1 hours old, an empty prefix reports 9999"
 
 # --- Storage files backup ----------------------------------------------------------------------------------------
 mkdir -p "$FAKE_S3/jantahr/payslips/c1" "$FAKE_S3/jantahr/receipts"

@@ -21,6 +21,8 @@ case "$1 $2" in
   "s3api head-object") stat -c %s "$FAKE_S3/$(opt --bucket "$@")/$(opt --key "$@")" ;;
   "s3api list-objects-v2")
     root="$FAKE_S3/$(opt --bucket "$@")"; prefix="$(opt --prefix "$@")"
+    # like S3: a prefix with nothing under it lists as empty, not as an error
+    [ -d "$root/$prefix" ] || { echo '{}'; exit 0; }
     find "$root/$prefix" -type f -printf '%P %TY-%Tm-%TdT%TH:%TM:%TS\n' 2>/dev/null \
       | jq -R -s --arg p "$prefix" '{Contents: [split("\n")[] | select(length > 0) | split(" ")
           | {Key: ($p + .[0]), LastModified: ((.[1] | split(".")[0]) + "+00:00")}]}' ;;
