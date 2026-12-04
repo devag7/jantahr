@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { create } from 'zustand';
-import { setAuthProblemHandler, type AuthProblem } from '@/lib/api/client';
+import { setAuthProblemHandler, setModuleOffHandler, type AuthProblem } from '@/lib/api/client';
 import { createClient, supabaseConfigured } from '@/lib/supabase/client';
 import { authService } from '@/services/auth/auth.service';
 import type { SessionUser } from '@/types/auth';
@@ -68,6 +68,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 }));
 
 // API responses that need the sign-in flow: re-derive the state (an MFA prompt, a disabled account, sign-out).
+// at most once every 30 seconds, however many requests a switched-off module refuses
+let lastModuleRefresh = 0;
+setModuleOffHandler(() => {
+  if (useAuthStore.getState().status !== 'authenticated' || Date.now() - lastModuleRefresh < 30_000) return;
+  lastModuleRefresh = Date.now();
+  void useAuthStore.getState().refreshUser();
+});
+
 setAuthProblemHandler((code) => {
   if (useAuthStore.getState().status !== 'authenticated') return;
   if (code === 'SESSION_INVALID') void useAuthStore.getState().logout();

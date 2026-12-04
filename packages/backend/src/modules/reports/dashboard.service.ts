@@ -96,7 +96,9 @@ export class DashboardService {
       byDepartment: byDept.map((d) => ({ name: d.departmentId ? deptName.get(d.departmentId) || 'Unknown' : 'Unassigned', count: d._count })).sort((a, b) => b.count - a.count),
       byGender: byGender.map((g) => ({ name: g.gender, count: g._count })),
       byEmploymentType: byType.map((t) => ({ name: t.employmentType || 'Unspecified', count: t._count })),
-      attendanceToday: { present: stat('PRESENT') + stat('WORK_FROM_HOME'), halfDay: stat('HALF_DAY'), absent: stat('ABSENT'), onLeave: stat('ON_LEAVE'), notMarked: Math.max(0, active - marked) },
+      attendanceToday: on('attendance')
+        ? { present: stat('PRESENT') + stat('WORK_FROM_HOME'), halfDay: stat('HALF_DAY'), absent: stat('ABSENT'), onLeave: stat('ON_LEAVE'), notMarked: Math.max(0, active - marked) }
+        : { present: 0, halfDay: 0, absent: 0, onLeave: stat('ON_LEAVE'), notMarked: 0 },
       pending: {
         leave: pendingLeave, attendanceRequests: on('attendance') ? pendingAtt : 0, expenses: on('expenses') ? pendingExp : 0, taxDeclarations: on('payroll') ? pendingDecl : 0,
         helpdesk: on('helpdesk') ? openTickets : 0, overdueOnboarding: on('lifecycle') ? overdueOnb : 0, separations: on('lifecycle') ? pendingSep : 0,
@@ -122,9 +124,9 @@ export class DashboardService {
     const on = await this.moduleOn(user.companyId);
     const present = new Set(att.filter((a) => ['PRESENT', 'WORK_FROM_HOME', 'HALF_DAY'].includes(a.status)).map((a) => a.employeeId));
     return {
-      teamSize: members.length, presentToday: present.size, onLeaveToday: att.filter((a) => a.status === 'ON_LEAVE').length,
+      teamSize: members.length, presentToday: on('attendance') ? present.size : 0, onLeaveToday: att.filter((a) => a.status === 'ON_LEAVE').length,
       pending: { leave: pendingLeave, attendanceRequests: on('attendance') ? pendingAtt : 0, expenses: on('expenses') ? pendingExp : 0 },
-      team: members.map((m) => ({ id: m.id, name: `${m.firstName} ${m.lastName}`.trim(), code: m.employeeCode, designation: m.designation?.name, presentToday: present.has(m.id) })),
+      team: members.map((m) => ({ id: m.id, name: `${m.firstName} ${m.lastName}`.trim(), code: m.employeeCode, designation: m.designation?.name, presentToday: on('attendance') && present.has(m.id) })),
       upcomingLeaves: onLeaveToday.map((l) => ({ employee: `${l.employee.firstName} ${l.employee.lastName}`.trim(), type: l.leaveType.name, from: isoDate(l.fromDate), to: isoDate(l.toDate) })),
       celebrations: await this.celebrations(user.companyId, 14, team),
     };

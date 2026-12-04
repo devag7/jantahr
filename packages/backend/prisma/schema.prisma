@@ -425,6 +425,8 @@ model LeaveType {
   allowNegativeBalance Boolean  @default(false)
   applicableAfterDays  Int?
   isPaid               Boolean  @default(true)
+  /// Removed by HR while in use: hidden from lists, balances and new requests; past leave and payslips keep it
+  removedAt            DateTime?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

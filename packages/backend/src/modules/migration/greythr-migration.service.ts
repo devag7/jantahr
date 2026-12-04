@@ -54,7 +54,7 @@ export class GreythrMigrationService {
       this.prisma.employee.findMany({ where: { companyId }, select: { id: true, employeeCode: true, email: true, firstName: true, middleName: true, lastName: true, status: true } }),
       this.prisma.department.findMany({ where: { companyId }, select: { name: true } }),
       this.prisma.designation.findMany({ where: { companyId }, select: { name: true } }),
-      this.prisma.leaveType.findMany({ where: { companyId }, select: { id: true, name: true, isLWP: true, isEarnedLeave: true, isCompensatory: true } }),
+      this.prisma.leaveType.findMany({ where: { companyId, removedAt: null }, select: { id: true, name: true, isLWP: true, isEarnedLeave: true, isCompensatory: true } }),
       this.prisma.salaryStructure.findMany({ where: { companyId }, select: { id: true, name: true, isActive: true } }),
       this.entitlements.for(companyId),
       this.prisma.employee.count({ where: { companyId, status: { not: 'LEFT' } } }),
@@ -69,7 +69,7 @@ export class GreythrMigrationService {
   async preview(actor: AuthUser, dto: GreythrPreviewDto) {
     const plan = await this.plan(actor, dto);
     const [leaveTypes, structures] = await Promise.all([
-      this.prisma.leaveType.findMany({ where: { companyId: actor.companyId }, select: { id: true, name: true, isLWP: true }, orderBy: { name: 'asc' } }),
+      this.prisma.leaveType.findMany({ where: { companyId: actor.companyId, removedAt: null }, select: { id: true, name: true, isLWP: true }, orderBy: { name: 'asc' } }),
       this.prisma.salaryStructure.findMany({ where: { companyId: actor.companyId, isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     ]);
     return {

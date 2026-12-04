@@ -19,7 +19,7 @@ export class LeaveBalanceService {
     const [allocs, open, types] = await Promise.all([
       this.prisma.leaveAllocation.findMany({ where: { employeeId, fromDate: { lte: date }, toDate: { gte: date } } }),
       this.prisma.leaveApplication.findMany({ where: { employeeId, status: 'OPEN' } }),
-      this.prisma.leaveType.findMany({ where: { leaveAllocations: { some: { employeeId } } } }),
+      this.prisma.leaveType.findMany({ where: { leaveAllocations: { some: { employeeId } }, removedAt: null } }),
     ]);
     const typeMap = new Map(types.map((t) => [t.id, t]));
     const rows = new Map<string, LeaveBalanceRow>();

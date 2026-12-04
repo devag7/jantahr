@@ -1,4 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { EntitlementsService } from '../billing/entitlements.service';
+import { FeatureKey } from '../billing/plans';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { AuthUser, PAYROLL_ROLES } from '../../common/types';
 import { toCsv } from '../../common/utils/csv';
@@ -34,11 +36,26 @@ export const MIS_CATALOG: { key: string; title: string; description: string; par
   { key: 'helpdesk-summary', title: 'Helpdesk summary', description: 'Tickets by category and status', params: [] },
 ];
 
+/** Reports that read a switchable module's data, and so follow that module's switch. */
+const REPORT_MODULE: Record<string, FeatureKey | undefined> = {
+  'attendance-summary': 'attendance', 'late-marks': 'attendance', 'payroll-cost': 'payroll', 'ctc-analysis': 'payroll',
+  'expense-summary': 'expenses', 'recruitment-funnel': 'recruitment', 'helpdesk-summary': 'helpdesk',
+};
+
 @Injectable()
 export class MisService {
-  constructor(private prisma: PrismaService, private crypto: CryptoService) {}
+  constructor(private prisma: PrismaService, private crypto: CryptoService, private entitlements: EntitlementsService) {}
+
+  /** The reports this company can run: those of a switched-off module (Settings > Modules) are left out. */
+  async catalog(companyId: string) {
+    const out: typeof MIS_CATALOG = [];
+    for (const r of MIS_CATALOG) if (!REPORT_MODULE[r.key] || (await this.entitlements.has(companyId, REPORT_MODULE[r.key]!))) out.push(r);
+    return out;
+  }
 
   async run(user: AuthUser, key: string, p: Params): Promise<ReportOutput> {
+    const needs = REPORT_MODULE[key];
+    if (needs) await this.entitlements.assertFeature(user.companyId, needs, false);
     // reports are the r_* methods below; the key maps to one of them
     const fn = (this as unknown as Record<string, ((user: AuthUser, p: Params) => Promise<ReportOutput>) | undefined>)[`r_${key.replace(/-/g, '_')}`];
     if (!fn) throw new BadRequestException(`Unknown report "${key}"`);

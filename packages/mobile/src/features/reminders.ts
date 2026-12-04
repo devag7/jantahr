@@ -2,7 +2,7 @@ import * as React from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import type { MonthLog, PunchStatus } from '@/types/attendance';
 import { usePunchStatus } from './queries';
 
@@ -60,6 +60,9 @@ export async function forgetReminders() {
   await afterRunning(cancelReminders);
 }
 
+/** Cancels every reminder after any rebuild in flight, so that rebuild cannot put them back (attendance switched off). */
+export const stopReminders = () => afterRunning(cancelReminders);
+
 /** Removes every scheduled reminder (also on sign-out). */
 export async function cancelReminders() {
   if (!supported) return;
@@ -113,7 +116,9 @@ export function syncReminders(punch?: PunchStatus | null): Promise<void> {
     let today: PunchStatus | null;
     try {
       [days, today] = await Promise.all([workingDays(), punch !== undefined ? Promise.resolve(punch) : api.get<PunchStatus>('/attendance/status')]);
-    } catch {
+    } catch (e) {
+      // attendance switched off for the company: no more reminders; any other failure (offline) keeps the old schedule
+      if (e instanceof ApiError && e.code === 'MODULE_OFF') return cancelReminders();
       return;
     }
     await cancelReminders();
