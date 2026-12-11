@@ -1,0 +1,83 @@
+// The public calculators must give the payroll engine's answer. These tests load the engine's own files and compare. `npm test`.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { PF_CEILING, codeWages, esi, inHand, incomeTax, pf, professionalTaxYear } from './payroll-calc.ts';
+import { calcESI, calcPF, pfCeilingForMonth } from '../../../../backend/src/modules/payroll/engine/statutory.ts';
+import { codeWages as engineCodeWages } from '../../../../backend/src/modules/payroll/engine/labour-code.ts';
+import { computeTax } from '../../../../backend/src/modules/payroll/engine/tax.ts';
+
+const WAGES = [0, 8000, 12500, 15000, 18000, 21000, 21001, 24999, 25000, 25001, 32000, 47500, 90000, 250000];
+
+test('PF ceiling matches the engine for wage months from October 2026', () => {
+  assert.equal(PF_CEILING, pfCeilingForMonth(2026, 12));
+  assert.equal(PF_CEILING, pfCeilingForMonth(2026, 10));
+});
+
+test('pf matches calcPF, capped and on full wages', () => {
+  for (const w of WAGES.filter((x) => x > 0)) {
+    for (const cap of [true, false]) {
+      const mine = pf(w, cap);
+      const engine = calcPF(w, PF_CEILING, cap);
+      for (const k of ['pfWages', 'employeeEpf', 'employerEps', 'employerEpf', 'employerTotal', 'edli', 'adminCharges']) assert.equal(mine[k], engine[k], `${k} at ₹${w}, cap ${cap}`);
+    }
+  }
+});
+
+test('pf: ₹25,000 basic gives ₹3,000 each side and ₹2,083 to EPS', () => {
+  const p = pf(25000);
+  assert.deepEqual([p.employeeEpf, p.employerTotal, p.employerEps, p.employerEpf], [3000, 3000, 2083, 917]);
+  assert.equal(p.employerCost, 3000 + 125 + 125);
+});
+
+test('esi matches calcESI, including the ₹21,000 ceiling and rounding up', () => {
+  for (const w of WAGES) {
+    const mine = esi(w);
+    const engine = calcESI(w);
+    assert.equal(mine.covered, engine.applicable, `covered at ₹${w}`);
+    assert.equal(mine.employee, engine.employee, `employee at ₹${w}`);
+    assert.equal(mine.employer, engine.employer, `employer at ₹${w}`);
+  }
+  assert.deepEqual([esi(15001).employee, esi(15001).employer], [113, 488]);
+});
+
+test('codeWages matches the labour-code rule', () => {
+  for (const [basic, gross] of [[10000, 40000], [20000, 40000], [30000, 40000], [0, 15000], [12000, 12000]]) {
+    assert.equal(codeWages(basic, gross).wages, engineCodeWages(basic, gross).wages, `basic ${basic}, gross ${gross}`);
+  }
+});
+
+test('incomeTax matches computeTax in both regimes, across the rebate edge and surcharge bands', () => {
+  for (const income of [0, 300000, 700000, 1275000, 1276000, 1300000, 1500000, 2500000, 6000000, 12000000, 30000000]) {
+    assert.equal(incomeTax('NEW', income).tax, computeTax({ regime: 'NEW', grossAnnualIncome: income }).totalTax, `new regime at ₹${income}`);
+    assert.equal(incomeTax('OLD', income, 150000).tax, computeTax({ regime: 'OLD', grossAnnualIncome: income, deductions: { section80C: 150000 } }).totalTax, `old regime at ₹${income}`);
+  }
+  assert.equal(incomeTax('NEW', 1275000).tax, 0);
+});
+
+test('professional tax: Karnataka ₹200 a month and ₹300 in February, nothing under ₹25,000', () => {
+  assert.deepEqual(professionalTaxYear('Karnataka', 40000), { monthly: 200, annual: 2500 });
+  assert.deepEqual(professionalTaxYear('Karnataka', 24000), { monthly: 0, annual: 0 });
+  assert.deepEqual(professionalTaxYear('No professional tax', 90000), { monthly: 0, annual: 0 });
+});
+
+test('inHand: the parts add back up to the CTC, and take-home is gross less deductions', () => {
+  const base = { basicShare: 0.5, pfCapped: true, gratuityInCtc: false, state: 'Karnataka', regime: 'NEW', other80C: 0 };
+  for (const ctc of [240000, 600000, 1200000, 2400000]) {
+    for (const gratuityInCtc of [false, true]) {
+      const s = inHand({ ...base, ctc, gratuityInCtc });
+      const parts = (s.grossMonthly + s.employerPfMonthly + s.employerEsiMonthly + s.gratuityMonthly) * 12;
+      assert.ok(Math.abs(parts - ctc) <= 24, `CTC ₹${ctc}: parts ${parts}`);
+      const yearly = (s.employeePfMonthly + s.employeeEsiMonthly) * 12 + professionalTaxYear('Karnataka', s.grossMonthly).annual + s.taxAnnual;
+      assert.equal(s.inHandAnnual, s.grossMonthly * 12 - yearly);
+    }
+  }
+});
+
+test('inHand: ₹12 lakh CTC in Bengaluru, new regime, PF capped', () => {
+  const s = inHand({ ctc: 1200000, basicShare: 0.5, pfCapped: true, gratuityInCtc: false, state: 'Karnataka', regime: 'NEW', other80C: 0 });
+  assert.equal(s.employerPfMonthly, 3000);
+  assert.equal(s.grossMonthly, 97000);
+  assert.equal(s.employeePfMonthly, 3000);
+  assert.equal(s.employeeEsiMonthly, 0);
+  assert.equal(s.taxAnnual, computeTax({ regime: 'NEW', grossAnnualIncome: 97000 * 12 }).totalTax);
+});

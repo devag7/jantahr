@@ -8,15 +8,17 @@ export interface SolutionSection { title: string; text?: string; points?: string
 export interface SolutionCta { href: string; label: string }
 
 /**
- * A focused landing page (free setup, payroll, free plan): a parchment hero with two actions, headed sections of
+ * A focused landing page (free setup, payroll, free plan, the calculators): a parchment hero with two actions, headed sections of
  * short points on white, optional questions, and the dark closing band of the home page. Copy lives in each page.
  */
-export function SolutionPage({ nav, title, lead, primary, secondary, sections, faq, closing }: {
+export function SolutionPage({ nav, title, lead, primary, secondary, tool, sections, faq, closing }: {
   nav: string;
   title: string;
   lead: string;
   primary: SolutionCta;
   secondary?: SolutionCta;
+  /** An interactive tool (a calculator) shown on its own band right under the hero. */
+  tool?: React.ReactNode;
   sections: SolutionSection[];
   faq?: { q: string; a: string }[];
   closing: { title: string; text: string; cta: SolutionCta };
@@ -35,6 +37,12 @@ export function SolutionPage({ nav, title, lead, primary, secondary, sections, f
             </div>
           </div>
         </section>
+
+        {tool && (
+          <section className="bg-card px-4 pt-16 sm:pt-20">
+            <div className="mx-auto max-w-[980px]">{tool}</div>
+          </section>
+        )}
 
         <section className="bg-card px-4 py-16 sm:py-20">
           <div className="mx-auto grid max-w-[980px] gap-x-12 gap-y-12 md:grid-cols-2">
