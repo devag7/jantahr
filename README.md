@@ -13,8 +13,12 @@ A web app for HR, an Android app for employees. Self-host it free, or use the cl
 [![Website](https://img.shields.io/badge/website-jantahr.devshipit.com-1d1d1f)](https://jantahr.devshipit.com)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-0066cc)](CONTRIBUTING.md)
 ![Made in India](https://img.shields.io/badge/made%20in-India-1d1d1f)
+[![GitHub stars](https://img.shields.io/github/stars/devag7/jantahr?style=social)](https://github.com/devag7/jantahr)
+[![Follow @devag7](https://img.shields.io/github/followers/devag7?label=Follow%20%40devag7&style=social)](https://github.com/devag7)
 
 **[Website](https://jantahr.devshipit.com)** · **[Try it free](https://jantahr.devshipit.com/signup)** · [All features](https://jantahr.devshipit.com/features) · [Self-host](deploy/self-hosted/README.md) · [Developer guide](docs/development.md) · [Discussions](https://github.com/devag7/jantahr/discussions)
+
+⭐ If JantaHR is useful to your team, <a href="https://github.com/devag7/jantahr">star the repo</a> so other Indian companies can find it.
 
 <br>
 
