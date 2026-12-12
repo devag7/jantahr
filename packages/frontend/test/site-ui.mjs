@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const BASE = (process.env.BASE || 'http://localhost:3000').replace(/\/+$/, '');
-const PAGES = ['/', '/features', '/pricing', '/free-setup', '/payroll-software', '/free-hr-software', '/self-hosting', '/developers', '/about', '/status', '/contact', '/legal/terms', '/legal/privacy', '/legal/refunds', '/legal/sla', '/legal/shipping', '/legal/delete-account'];
+const PAGES = ['/', '/features', '/pricing', '/free-setup', '/payroll-software', '/pf-calculator', '/salary-calculator', '/free-hr-software', '/self-hosting', '/developers', '/about', '/status', '/contact', '/legal/terms', '/legal/privacy', '/legal/refunds', '/legal/sla', '/legal/shipping', '/legal/delete-account'];
 const PLANS = readFileSync(new URL('../src/lib/plans/plans.generated.ts', import.meta.url), 'utf8');
 let failed = 0;
 
