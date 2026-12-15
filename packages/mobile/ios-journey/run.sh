@@ -10,7 +10,9 @@ flow() { # $1 flow file, then KEY=VALUE pairs
   local f="$1"; shift
   local args=(); for kv in "$@"; do args+=(-e "$kv"); done
   echo "--- $f $*"
-  if ! maestro --device "$DEVICE" test ${args[@]+"${args[@]}"} "$HERE/$f" > "$OUT/maestro-last.log" 2>&1; then
+  # one retry: the first flow can time out while Maestro's driver is still starting on a cold runner
+  if ! maestro --device "$DEVICE" test ${args[@]+"${args[@]}"} "$HERE/$f" > "$OUT/maestro-last.log" 2>&1 \
+    && ! maestro --device "$DEVICE" test ${args[@]+"${args[@]}"} "$HERE/$f" > "$OUT/maestro-last.log" 2>&1; then
     echo "::error::iPhone journey: $f $* failed"; tail -25 "$OUT/maestro-last.log"; fail=1
   fi
   cat "$OUT/maestro-last.log" >> "$OUT/maestro.log"

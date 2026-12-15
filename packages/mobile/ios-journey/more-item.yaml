@@ -1,18 +1,18 @@
 # Opens one row under More and keeps a screenshot. ITEM: the row's title; NAME: the screenshot's name.
-# A row reads to iOS as one element, "Title, subtitle", so the title is matched as a prefix.
+# A row reads to iOS as one element, "icon, Title, subtitle, chevron", so the title is matched anywhere in it.
 appId: com.devshipit.jantahr
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "Check (in|out)"
+    visible: "LEAVE LEFT"
     timeout: 60000
 - tapOn: "More"
 - scrollUntilVisible:
     element:
-      text: "${ITEM}.*"
+      text: ".*${ITEM}.*"
     direction: DOWN
     visibilityPercentage: 60
     timeout: 30000
-- tapOn: "${ITEM}.*"
+- tapOn: ".*${ITEM}.*"
 - waitForAnimationToEnd
 - takeScreenshot: ${NAME}

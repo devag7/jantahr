@@ -3,7 +3,7 @@ appId: com.devshipit.jantahr
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "Check (in|out)"
+    visible: "LEAVE LEFT"
     timeout: 60000
 - takeScreenshot: ${NAME}-home
 - assertNotVisible: ".*take-home.*"

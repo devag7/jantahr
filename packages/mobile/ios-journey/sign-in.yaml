@@ -20,6 +20,6 @@ appId: com.devshipit.jantahr
     text: "Not Now"
     optional: true
 - extendedWaitUntil:
-    visible: "Check (in|out)"
+    visible: "LEAVE LEFT"
     timeout: 60000
 - takeScreenshot: ${NAME}-home
