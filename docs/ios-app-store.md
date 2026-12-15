@@ -87,3 +87,35 @@ Sources:
 4. Privacy label, privacy policy, support URL, age rating all current.
 5. No outside-payment links outside the US storefront; IAP visible if used.
 6. Trader status set if the app is sold in the EU.
+
+## 8. Workarounds for rule 5.1.1(ix) on an individual account (JantaHR)
+
+Researched 2026-12-15. What the rule and real rejections show:
+- The rule covers regulated fields **or** apps "that require sensitive user information". Payroll is not on Apple's named list, but salary, PAN and ID data can be read as sensitive. This is App Review's judgement, so no route below is a guarantee.
+- Real rejections on Apple's forums ask for two things: the account must be an **organization**, and the **seller name must match whoever provides the service**. Apple has said a permission letter does not fix it. Cases were broader than expected: an app listing a client's events (https://developer.apple.com/forums/thread/717500), a handwashing app during COVID (https://developer.apple.com/forums/thread/131731), a clinic app with a mismatched seller name (https://developer.apple.com/forums/thread/750018).
+- The JantaHR Android app is **not** free of sensitive data today: it shows payslips (gross, deductions, take-home; the PDF carries masked PAN and UAN), HR-uploaded documents, expense claims, and a check-in selfie with location. Google Play has no equivalent of this rule, which is why Android never hit it.
+
+### Route A: companion-scope iPhone app (recommended first)
+Ship an iPhone app that does the everyday jobs and leaves money and identity data on the website.
+- **In the app**: sign in, attendance check-in (location only), leave apply/balance/calendar, approvals for managers, holidays, policies, team and people directory (work details only), goals, notifications.
+- **On the website, opened in Safari** (not shown inside the app): payslips and their PDFs, salary structure, documents, expense claims, bank/ID/personal details, all admin and payroll screens. Opening the site in Safari keeps that data out of the app; inside an in-app web view it would still count as the app showing it **[judgement]**.
+- **Selfie check-in off on iOS** for the first release (a face photo is sensitive data).
+- **App Store wording**: "JantaHR for employees: mark attendance, apply for leave, approve requests and get HR notifications. Payroll and documents stay on your company's JantaHR website." Category Business. No salary or payslip screenshots.
+- **Review Notes**: JantaHR is HR software sold to companies; employee accounts are created by the employer (no sign-up in the app); the iPhone app shows no salary, bank, tax ID, ID document or health data and stores none on the device; payroll stays on the web; demo employee login below.
+- **Privacy label**: contact info, location (check-in), user ID; no financial info, no sensitive info.
+- **Seller name must match the operator**: the seller shows as the account holder's legal name, so the site's "Operated by" line (terms, privacy, contact) must name the same person, not just "JantaHR". Apple's rejections turn on this match.
+- Later versions can add payslips back only after Route B.
+
+### Route B: publish from an organization account
+- Apple accepts only legal entities as organizations (sole proprietorships enroll as individuals); a D-U-N-S number is free through Apple's lookup and takes up to about a week (https://developer.apple.com/support/D-U-N-S/). An individual membership can be converted by contacting Apple Developer Support (https://developer.apple.com/help/account/membership/program-enrollment/). With an organization account, payslips and documents can come back into the iPhone app.
+
+### Route C: things that do not avoid the rule
+- **Custom apps (Apple Business Manager)** and **unlisted apps** still go through App Review under the same guidelines (https://support.apple.com/guide/deployment/dep0113f6e18, https://developer.apple.com/support/unlisted-app-distribution). Custom apps also need each client company to use Apple Business Manager.
+- **Enterprise Program** is for a company's own internal apps only, not for selling to clients **[general knowledge, not re-checked]**.
+
+### Route D: the web app on iPhone (works today, no review)
+- The site already works as an iPhone home-screen app via Safari's Add to Home Screen. No App Store, no review, all features including payslips. Web push for home-screen web apps has been on iOS since 16.4 **[general knowledge, not re-checked]**. Weakness: no App Store presence for marketing.
+
+### Order
+1. Route A for the first App Store release, with Route D as the fallback link for full features.
+2. If App Review still rejects under 5.1.1(ix): answer once in the Resolution Center with the scope above; if it stands, Route B.
