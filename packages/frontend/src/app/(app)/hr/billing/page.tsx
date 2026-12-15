@@ -67,7 +67,7 @@ function Cloud({ d }: { d: BillingOverview }) {
         <StatCard label="Payments" value={payable ? (d.provider === 'razorpay' ? 'Razorpay' : 'Test mode') : d.provider ? 'Unavailable' : 'Not set up'} hint={d.provider === 'mock' ? 'Development payments, no money moves' : undefined} tone={d.provider && !payable ? 'warning' : 'default'} />
       </div>
 
-      {androidApp && <p role="status" className="rounded-lg border bg-muted px-5 py-4 text-caption">Plans and payments are not available in the Android app.</p>}
+      {androidApp && <p role="status" className="rounded-lg border bg-muted px-5 py-4 text-caption">Plans and payments are not available in the mobile app.</p>}
       {owner && d.provider && !payable && !androidApp && (
         <p role="status" className="flex gap-3 rounded-lg border bg-muted px-5 py-4 text-caption"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden /><span>
           <span className="font-semibold">Online payment is temporarily unavailable.</span> Nothing has been charged and your current plan{sub?.status === 'TRIALING' ? ' and trial are' : ' is'} unchanged. Please try again later.

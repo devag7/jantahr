@@ -4,8 +4,9 @@ import { useEss, useHasFeature, useNotifications } from '@/features/queries';
 import { font, useTheme } from '@/ui/theme';
 
 /**
- * Android's own bottom navigation bar (Material 3: pill indicator, ripple, native switching), five destinations with
- * icon and label. Approvals and the rest live under More, whose badge counts what waits for this person.
+ * The system's own tab bar. Android: Material 3 (pill indicator, ripple). iPhone: the UIKit tab bar with SF Symbols,
+ * which iOS 26 draws as Liquid Glass over the content (its background props apply to iOS 18 and earlier only). Five
+ * destinations with icon and label. Approvals and the rest live under More, whose badge counts what waits for this person.
  */
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -19,6 +20,7 @@ export default function TabsLayout() {
   return (
     <NativeTabs
       backgroundColor={colors.card}
+      tintColor={colors.primary}
       indicatorColor={colors.primarySoft}
       rippleColor={colors.primarySoft}
       iconColor={{ default: colors.textSecondary, selected: colors.primary }}
@@ -29,23 +31,23 @@ export default function TabsLayout() {
     >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="home" />
+        <NativeTabs.Trigger.Icon md="home" sf={{ default: 'house', selected: 'house.fill' }} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="attendance" hidden={!attendanceOn}>
         <NativeTabs.Trigger.Label>Attendance</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="schedule" />
+        <NativeTabs.Trigger.Icon md="schedule" sf={{ default: 'clock', selected: 'clock.fill' }} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="leave">
         <NativeTabs.Trigger.Label>Leave</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="event" />
+        <NativeTabs.Trigger.Icon md="event" sf="calendar" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="payslips" hidden={!payrollOn}>
         <NativeTabs.Trigger.Label>Payslips</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="payments" />
+        <NativeTabs.Trigger.Icon md="payments" sf={{ default: 'indianrupeesign.circle', selected: 'indianrupeesign.circle.fill' }} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="more">
         <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="apps" />
+        <NativeTabs.Trigger.Icon md="apps" sf={{ default: 'square.grid.2x2', selected: 'square.grid.2x2.fill' }} />
         {pending > 0 && <NativeTabs.Trigger.Badge>{pending > 99 ? '99+' : String(pending)}</NativeTabs.Trigger.Badge>}
       </NativeTabs.Trigger>
     </NativeTabs>

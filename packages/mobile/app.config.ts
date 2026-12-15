@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * JantaHR for Android (and later iPhone): the same package as the earlier Play app, so installs update in place.
+ * JantaHR for Android and iPhone: the same package as the earlier Play app, so installs update in place.
  * Version and version code come from the release workflow (APP_VERSION, APP_VERSION_CODE). The defaults talk to the
  * production site; set EXPO_PUBLIC_* to point a development build at a local stack. The Supabase publishable key is
  * public by design (the website ships it too).
@@ -36,7 +36,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW',
     ],
   },
-  ios: { bundleIdentifier: 'com.devshipit.jantahr', supportsTablet: false },
+  ios: {
+    bundleIdentifier: 'com.devshipit.jantahr',
+    supportsTablet: false,
+    // one number per upload; the release workflow passes the run number
+    buildNumber: process.env.IOS_BUILD_NUMBER ?? '1',
+    // HTTPS and the system keychain only: exempt from export-compliance paperwork
+    config: { usesNonExemptEncryption: false },
+    // required-reason APIs the app's own code path uses through its libraries (secure store, files, timestamps)
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1'] },
+      ],
+    },
+  },
   web: { favicon: './assets/favicon.png', bundler: 'metro', output: 'single' },
   plugins: [
     'expo-router',

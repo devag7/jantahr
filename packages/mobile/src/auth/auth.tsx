@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [bootstrap]);
 
   const signInWithGoogle = React.useCallback(async () => {
-    if (!GoogleId) throw new Error('Google sign-in works in the Android app. Sign in with your email here.');
+    if (!GoogleId) throw new Error('Google sign-in is not available here. Sign in with your work email and password.');
     // Google signs the hash of a one-time nonce into the token and Supabase checks it against the nonce itself,
     // so a token copied from elsewhere cannot be replayed
     const nonce = `${Crypto.randomUUID()}${Crypto.randomUUID()}`;

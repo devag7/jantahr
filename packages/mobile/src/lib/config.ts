@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 interface Extra { siteUrl: string; apiUrl: string; supabaseUrl: string; supabaseKey: string; googleWebClientId: string }
@@ -11,8 +12,13 @@ export const SUPABASE_KEY = extra.supabaseKey ?? '';
 export const GOOGLE_WEB_CLIENT_ID = extra.googleWebClientId ?? '';
 export const SUPPORT_EMAIL = 'jantahr@devshipit.com';
 
+/** The settings app's name on this phone, for messages that send people there. */
+export const SYSTEM_SETTINGS = Platform.OS === 'ios' ? 'Settings' : 'Android settings';
+
 /**
- * A page of the website, opened from the app. `source=android-app` makes the site hide plan purchases for the
- * session, as Google Play's payments policy requires of anything reached from a Play app.
+ * A page of the website, opened from the app. `source=android-app` (or `ios-app` on iPhone) makes the site hide plan
+ * purchases for the session: Google Play's payments policy and App Store guideline 3.1.1 both require that of
+ * anything reached from a store app.
  */
-export const webUrl = (path: string) => `${SITE_URL}${path}${path.includes('?') ? '&' : '?'}source=android-app`;
+const SOURCE = Platform.OS === 'ios' ? 'ios-app' : 'android-app';
+export const webUrl = (path: string) => `${SITE_URL}${path}${path.includes('?') ? '&' : '?'}source=${SOURCE}`;

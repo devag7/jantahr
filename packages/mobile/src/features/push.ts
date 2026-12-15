@@ -18,7 +18,7 @@ const PROMPT_KEY = 'jantahr.push.prompted';
 
 export type PushState = 'unsupported' | 'on' | 'off' | 'ask' | 'blocked';
 
-if (supported) {
+if (Platform.OS !== 'web') {
   // shown as a banner even while the app is open: it is news the person would want either way
   Notifications.setNotificationHandler({
     handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),

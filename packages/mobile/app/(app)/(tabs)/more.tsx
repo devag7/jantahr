@@ -20,7 +20,7 @@ const sendFeedback = () => {
   const details = [
     `App: JantaHR ${Constants.expoConfig?.version ?? ''}`,
     `Phone: ${[device.Brand, device.Model].filter(Boolean).join(' ') || Platform.OS}`,
-    `${Platform.OS === 'android' ? 'Android API' : 'OS'}: ${Platform.Version}`,
+    `${Platform.OS === 'android' ? 'Android API' : Platform.OS === 'ios' ? 'iOS' : 'OS'}: ${Platform.Version}`,
   ].join('\n');
   const body = `What happened, or what would you like?\n\n\n---\n${details}`;
   void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('JantaHR app feedback')}&body=${encodeURIComponent(body)}`);

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { View } from 'react-native';
 import { markRemindersPrompted, reminderState, remindersPrompted, turnOnReminders, type ReminderState } from './reminders';
+import { SYSTEM_SETTINGS } from '@/lib/config';
 import { Button, Card, Text } from '@/ui/kit';
 import { useToast } from '@/ui/overlays';
 import { IconTile } from '@/ui/visual';
@@ -31,7 +32,7 @@ export function ReminderPrompt({ onDone }: { onDone: () => void }) {
     const state = await turnOnReminders().catch((): ReminderState => 'off').finally(() => setBusy(false));
     done();
     if (state === 'on') toast('We will remind you at 9:30 on working days', 'success');
-    else if (state === 'blocked') toast('Allow notifications for JantaHR in Android settings to get reminders', 'error');
+    else if (state === 'blocked') toast(`Allow notifications for JantaHR in ${SYSTEM_SETTINGS} to get reminders`, 'error');
   };
   return (
     <Card style={{ gap: space.md }}>

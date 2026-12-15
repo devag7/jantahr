@@ -1,12 +1,12 @@
 import { useHasFeature } from '@/features/queries';
 import * as React from 'react';
-import { Alert, Linking, Switch } from 'react-native';
+import { Alert, Linking, Platform, Switch } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '@/auth/auth';
 import { useAppLock } from '@/auth/lock';
 import { pushState, turnOffPush, turnOnPush, type PushState } from '@/features/push';
 import { reminderState, turnOffReminders, turnOnReminders, type ReminderState } from '@/features/reminders';
-import { webUrl } from '@/lib/config';
+import { SYSTEM_SETTINGS, webUrl } from '@/lib/config';
 import { Card, Page, Row, Section, Text } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
@@ -22,7 +22,7 @@ export default function Settings() {
   React.useEffect(() => { void pushState().then(setPush); }, []);
   const [remind, setRemind] = React.useState<ReminderState>('unsupported');
   React.useEffect(() => { void reminderState().then(setRemind); }, []);
-  const blocked = () => Alert.alert('Notifications are blocked', 'Allow notifications for JantaHR in Android settings.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Open settings', onPress: () => void Linking.openSettings() }]);
+  const blocked = () => Alert.alert('Notifications are blocked', `Allow notifications for JantaHR in ${SYSTEM_SETTINGS}.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Open settings', onPress: () => void Linking.openSettings() }]);
   const toggleRemind = async (on: boolean) => {
     if (!on) { await turnOffReminders(); return setRemind('off'); }
     const s = await turnOnReminders();
@@ -32,11 +32,11 @@ export default function Settings() {
   const togglePush = async (on: boolean) => {
     if (!on) { await turnOffPush(); return setPush('off'); }
     // once Android has blocked the prompt, only its own settings can allow notifications again
-    if (push === 'blocked') return Alert.alert('Notifications are blocked', 'Allow notifications for JantaHR in Android settings.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Open settings', onPress: () => void Linking.openSettings() }]);
+    if (push === 'blocked') return Alert.alert('Notifications are blocked', `Allow notifications for JantaHR in ${SYSTEM_SETTINGS}.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Open settings', onPress: () => void Linking.openSettings() }]);
     setPush((await turnOnPush()).state);
   };
   const toggle = async (on: boolean) => {
-    if (on && !lock.available) return Alert.alert('No screen lock on this phone', 'Set up a fingerprint, face or PIN in Android settings first.');
+    if (on && !lock.available) return Alert.alert('No screen lock on this phone', Platform.OS === 'ios' ? 'Set up Face ID, Touch ID or a passcode in Settings first.' : 'Set up a fingerprint, face or PIN in Android settings first.');
     await lock.setEnabled(on);
   };
   return (
