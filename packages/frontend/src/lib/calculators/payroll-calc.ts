@@ -195,3 +195,19 @@ export function inHand(input: SalaryInput): SalaryResult {
 }
 
 export const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+
+/**
+ * HRA exemption, mirroring hraExemption in packages/backend/src/modules/payroll/engine/tax.ts and the metro list in
+ * tax-forms.ts: the least of HRA received, rent paid minus 10% of basic + DA, and 50% (metro) or 40% of basic + DA.
+ * Old tax regime only; the new regime gives no HRA exemption.
+ */
+export const HRA_METROS_FROM_2026 = ['Delhi', 'Mumbai', 'Kolkata', 'Chennai', 'Bengaluru', 'Hyderabad', 'Pune', 'Ahmedabad'];
+export interface HraResult { exempt: number; taxable: number; limits: { received: number; rentOverTenPercent: number; salaryShare: number }; metro: boolean }
+
+export function hraExemption(hraReceived: number, basicDa: number, rentPaid: number, metro: boolean): HraResult {
+  const received = Math.max(0, hraReceived);
+  const rentOverTenPercent = Math.max(0, rentPaid - 0.1 * basicDa);
+  const salaryShare = (metro ? 0.5 : 0.4) * Math.max(0, basicDa);
+  const exempt = received <= 0 || rentPaid <= 0 ? 0 : Math.round(Math.max(0, Math.min(received, rentOverTenPercent, salaryShare)));
+  return { exempt, taxable: Math.round(received) - exempt, limits: { received: Math.round(received), rentOverTenPercent: Math.round(rentOverTenPercent), salaryShare: Math.round(salaryShare) }, metro };
+}

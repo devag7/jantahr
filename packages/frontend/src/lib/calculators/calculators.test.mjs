@@ -81,3 +81,22 @@ test('inHand: ₹12 lakh CTC in Bengaluru, new regime, PF capped', () => {
   assert.equal(s.employeeEsiMonthly, 0);
   assert.equal(s.taxAnnual, computeTax({ regime: 'NEW', grossAnnualIncome: 97000 * 12 }).totalTax);
 });
+
+test('hraExemption matches the engine and its metro list', async () => {
+  const { hraExemption, HRA_METROS_FROM_2026 } = await import('./payroll-calc.ts');
+  const { hraExemption: engineHra } = await import('../../../../backend/src/modules/payroll/engine/tax.ts');
+  const { hraMetros } = await import('../../../../backend/src/modules/payroll/engine/tax-forms.ts');
+  assert.deepEqual([...HRA_METROS_FROM_2026].sort(), [...hraMetros(2026)].sort());
+  for (const basicDa of [0, 120000, 360000, 480000, 900000]) {
+    for (const hra of [0, 60000, 240000, 400000]) {
+      for (const rent of [0, 30000, 60000, 300000, 600000]) {
+        for (const metro of [true, false]) {
+          assert.equal(hraExemption(hra, basicDa, rent, metro).exempt, engineHra({ hraReceived: hra, basicPlusDa: basicDa, rentPaid: rent, metro }), `${basicDa}/${hra}/${rent}/${metro}`);
+        }
+      }
+    }
+  }
+  const r = hraExemption(240000, 480000, 300000, false);
+  assert.equal(r.exempt, 192000);
+  assert.equal(r.taxable, 48000);
+});
