@@ -1,10 +1,10 @@
 import * as React from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useMySlips } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
-import { webUrl } from '@/lib/config';
+import { webUrl, RECORDS_ON_WEB } from '@/lib/config';
 import { MONTH_SHORT, formatINR, formatPayMonth } from '@/lib/format';
 import { Card, EmptyState, ErrorState, Page, Row, Section, SkeletonCard, Text } from '@/ui/kit';
 import { MiniBars } from '@/ui/visual';
@@ -13,7 +13,7 @@ import { ModuleGate } from '@/features/module-gate';
 
 /** The latest take-home and how it has moved, then every payslip by year; each opens with its breakdown and the PDF. */
 /** Switched off for the company (web: Settings > Modules): payroll. */
-export default function PayslipsScreen() {
+function PayslipsScreenBody() {
   return <ModuleGate feature="payroll"><Payslips /></ModuleGate>;
 }
 
@@ -75,3 +75,8 @@ function Payslips() {
 const styles = StyleSheet.create({
   hero: { padding: space.lg, gap: space.lg },
 });
+
+/** Not in the iPhone app (RECORDS_ON_WEB): anything that still points here lands on Home. */
+export default function PayslipsScreen() {
+  return RECORDS_ON_WEB ? <Redirect href="/" /> : <PayslipsScreenBody />;
+}

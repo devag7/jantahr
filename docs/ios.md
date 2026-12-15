@@ -10,17 +10,27 @@ App Review until that list is ticked.
 | Area | iPhone 1.0 | Notes |
 |---|---|---|
 | Sign-in | Email and password, two-factor code, Face ID / Touch ID lock | No Google button on iPhone (see checklist section 4) |
-| Home, check-in and out | Yes | Location when in use, optional selfie |
+| Home, check-in and out | Yes | **Location only** (when in use). No selfie on iPhone |
 | Attendance calendar, regularisation, comp-off | Yes | |
 | Leave: balances, apply, history | Yes | |
-| Payslips and payslip detail, PDF share | Yes | System share sheet |
 | Approvals, My team, People directory | Yes | Manager screens appear by role |
-| Expenses, documents, holidays, policies | Yes | Camera for receipts |
+| Holidays, policies, notifications | Yes | |
 | Goals and reviews | Yes | When the company has the module on |
+| Expenses | Yes | Camera only for a receipt photo |
 | Check-in reminders | Yes | Local notifications, scheduled on the phone |
+| Payslips | **Website** | Home and More open `/me/payslips` in the in-app browser; no pay figures in the app |
+| HR documents | **Website** | More > My documents opens `/me/profile` |
+| Personal details (profile) | **Website** | More > Profile opens `/me/profile` |
 | Push from the server (approvals, decisions) | **Not yet** | Needs an APNs key and a server sender; second release |
 | Plans, billing, seat changes | **Never in the app** | App Store guideline 3.1.1; the site hides them for `source=ios-app` |
 | iPad | No | iPhone only (`supportsTablet: false`) |
+
+The iPhone app is deliberately the lighter one. Salary figures, HR documents (offer letter, ID proofs) and personal
+details are not shown or edited in it; those rows open the JantaHR website, where the person signs in again. One
+flag does it, `RECORDS_ON_WEB` in `packages/mobile/src/lib/config.ts` (true on iOS): the Payslips tab and Home pay
+card are hidden, the payslip, documents and profile screens redirect to Home, and the check-in card has no selfie
+switch. Android keeps all of them. The reason is App Review guideline 5.1.1(ix) (checklist section 0): the less
+sensitive data the app itself handles, the smaller the risk for an individual developer account.
 
 ## What "native" means here
 

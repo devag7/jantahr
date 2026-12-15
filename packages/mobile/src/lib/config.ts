@@ -12,6 +12,12 @@ export const SUPABASE_KEY = extra.supabaseKey ?? '';
 export const GOOGLE_WEB_CLIENT_ID = extra.googleWebClientId ?? '';
 export const SUPPORT_EMAIL = 'jantahr@devshipit.com';
 
+/**
+ * The iPhone app is the lighter one: payslips, HR documents and personal details stay on the website (opened in the
+ * in-app browser), and check-in uses location only, no selfie. Android keeps all of them as screens.
+ */
+export const RECORDS_ON_WEB = Platform.OS === 'ios';
+
 /** The settings app's name on this phone, for messages that send people there. */
 export const SYSTEM_SETTINGS = Platform.OS === 'ios' ? 'Settings' : 'Android settings';
 

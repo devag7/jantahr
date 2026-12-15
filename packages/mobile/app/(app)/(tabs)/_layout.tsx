@@ -1,6 +1,7 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { isApprover, useAuth } from '@/auth/auth';
 import { useEss, useHasFeature, useNotifications } from '@/features/queries';
+import { RECORDS_ON_WEB } from '@/lib/config';
 import { font, useTheme } from '@/ui/theme';
 
 /**
@@ -41,7 +42,7 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Leave</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="event" sf="calendar" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="payslips" hidden={!payrollOn}>
+      <NativeTabs.Trigger name="payslips" hidden={!payrollOn || RECORDS_ON_WEB}>
         <NativeTabs.Trigger.Label>Payslips</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="payments" sf={{ default: 'indianrupeesign.circle', selected: 'indianrupeesign.circle.fill' }} />
       </NativeTabs.Trigger>

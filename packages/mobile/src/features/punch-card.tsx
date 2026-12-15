@@ -2,6 +2,7 @@ import * as React from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePunch, usePunchStatus } from './queries';
+import { RECORDS_ON_WEB } from '@/lib/config';
 import { currentPosition, takeSelfie } from './device';
 import { formatTime } from '@/lib/format';
 import { Text } from '@/ui/kit';
@@ -75,11 +76,12 @@ export function PunchCard({ hero }: { hero?: boolean }) {
           {busy ? <ActivityIndicator color={hero ? colors.brand : colors.primaryText} /> : <Ionicons name={s?.checkedIn ? 'log-out-outline' : 'finger-print'} size={20} color={hero ? colors.brand : colors.primaryText} />}
           <Text bold style={{ color: hero ? colors.brand : colors.primaryText }}>{label}</Text>
         </Pressable>
-        <View style={styles.selfie}>
+        {/* iPhone checks in with location only */}
+        {!RECORDS_ON_WEB && <View style={styles.selfie}>
           <Ionicons name="camera-outline" size={16} color={muted} />
           <Text variant="caption" style={{ color: muted, flex: 1 }} numberOfLines={1}>{narrow ? 'Selfie' : 'Add a selfie'}</Text>
           <Switch value={selfie} onValueChange={setSelfie} accessibilityLabel="Add a selfie" trackColor={{ true: hero ? colors.ice : colors.primary, false: hero ? 'rgba(255,255,255,0.25)' : colors.border }} thumbColor="#FFFFFF" style={{ transform: [{ scale: 0.85 }] }} />
-        </View>
+        </View>}
       </View>
     </View>
   );

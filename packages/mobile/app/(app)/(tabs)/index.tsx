@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
 import { overrideStatusBar } from '@/ui/status-bar';
 import { isApprover, useAuth } from '@/auth/auth';
@@ -10,6 +11,7 @@ import { PushPrompt } from '@/features/push-prompt';
 import { ReminderPrompt, useReminderOffer } from '@/features/reminder-prompt';
 import { useEss, useHasFeature, useNotifications } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
+import { RECORDS_ON_WEB, webUrl } from '@/lib/config';
 import { MONTH_SHORT, formatDate, formatINR, formatPayMonth, plural } from '@/lib/format';
 import { Card, ErrorState, IconButton, LinkButton, Row, Section, Skeleton, SkeletonCard, Text } from '@/ui/kit';
 import { Avatar, IconTile, MiniBars, ProgressRing, QuickAction } from '@/ui/visual';
@@ -66,7 +68,7 @@ export default function Home() {
         <View style={styles.quickRow}>
           <QuickAction icon="calendar-outline" label="Apply leave" color={dark ? '#7C97FF' : '#2350E8'} onPress={() => router.push('/apply-leave')} />
           {attendanceOn && <QuickAction icon="create-outline" label="Fix a day" color={dark ? '#A78BFA' : '#7048E8'} onPress={() => router.push('/attendance-request')} />}
-          {payrollOn && <QuickAction icon="wallet-outline" label="Payslips" color={dark ? '#3DD598' : '#12805C'} onPress={() => router.push('/payslips')} />}
+          {payrollOn && <QuickAction icon="wallet-outline" label="Payslips" color={dark ? '#3DD598' : '#12805C'} onPress={() => (RECORDS_ON_WEB ? void WebBrowser.openBrowserAsync(webUrl('/me/payslips')) : router.push('/payslips'))} />}
           {hasExpenses
             ? <QuickAction icon="receipt-outline" label="Expenses" color={dark ? '#F5A524' : '#B45309'} onPress={() => router.push('/expenses')} />
             : <QuickAction icon="sunny-outline" label="Holidays" color={dark ? '#F5A524' : '#B45309'} onPress={() => router.push('/holidays')} />}
@@ -116,8 +118,8 @@ export default function Home() {
               </Section>
             )}
 
-            {/* payroll switched off for the company (web: Settings > Modules): no pay card */}
-            {payrollOn && latest && (
+            {/* payroll switched off for the company (web: Settings > Modules): no pay card; nor on iPhone, where pay stays on the website */}
+            {payrollOn && latest && !RECORDS_ON_WEB && (
               <Section title="Pay">
                 <Card padded={false}>
                   <Pressable onPress={() => router.push(`/payslip/${latest.id}`)} accessibilityRole="button" android_ripple={Platform.OS === 'android' ? { color: colors.cardPressed, foreground: true } : undefined} style={styles.pay}>

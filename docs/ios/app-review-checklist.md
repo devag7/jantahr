@@ -20,21 +20,30 @@ Guideline 5.1.1(ix): "Apps that provide services in highly regulated fields (suc
 healthcare, gambling, legal cannabis use, air travel and crypto exchanges) or that require sensitive user information
 should be submitted by a legal entity that provides the services, and not by an individual developer."
 
-**Our reading.** HR software is not one of the named fields. But the app shows payslips, and the service holds PAN and
-bank account numbers, which a reviewer may count as "sensitive user information". This is the most likely cause of a
-rejection that code cannot fix. Two ways to deal with it:
+**Our reading.** HR software is not one of the named fields. But the service holds salary, PAN and bank account
+numbers, which a reviewer may count as "sensitive user information". This is the most likely cause of a rejection
+that code cannot fix.
+
+**Decision (15 Dec 2026): stay on the individual account and ship a lighter iPhone app.** Payslips, HR documents and
+personal details are not in the iPhone build; they open on the website. Check-in uses location only, no selfie. What
+is left in the app is attendance, leave, approvals, holidays, policies, team, goals, expenses and notifications.
+The two ways to deal with the rule, for the record:
 
 - [owner] **Safest:** enrol as an organisation (needs a registered legal entity and a D-U-N-S number), so the seller
   name is the business that provides the service.
-- [ ] **If staying individual:** say so plainly in the review notes: the employer enters all HR data on the website;
-  the iPhone app only shows a signed-in employee their own records; the app never asks for PAN, bank or ID numbers;
-  the operator named in the privacy policy is the same person as the seller. Accept that Apple may still ask for an
-  organisation account, and do not argue the point more than once.
+- [ ] **Staying individual (chosen):** say so plainly in the review notes: the employer enters all HR data on the
+  website; the iPhone app is for attendance, leave and approvals; it shows no salary, payslip, bank, PAN or ID
+  data and never asks for any; the operator named in the privacy policy is the same person as the seller. Accept
+  that Apple may still ask for an organisation account, and do not argue the point more than once.
 
 Keep the app itself on the safe side of that line:
 
-- [x] No screen in the iPhone app collects PAN, Aadhaar, bank or card numbers (profile is read-only for those).
-- [ ] Check before each release that no new screen adds such a field.
+- [x] No screen in the iPhone app collects PAN, Aadhaar, bank or card numbers.
+- [x] No payslips, pay figures, HR documents or profile screens on iPhone (`RECORDS_ON_WEB`): the Payslips tab and
+      Home pay card are hidden, those routes redirect to Home, and the rows open the website instead.
+- [x] No check-in selfie on iPhone; the camera is used only for an expense receipt photo.
+- [ ] Check before each release that no new screen shows or collects such data on iPhone, and that screenshots and
+      the description do not show or promise payslips.
 
 ---
 
@@ -62,15 +71,18 @@ business apps are "we could not sign in".
 
 - [ ] Two demo logins in a demo company with realistic data: one **employee**, one **manager** (so Approvals and
       My team have content). Email and password only: no two-factor code, no Google.
-- [ ] The demo company's **check-in works from anywhere**: geofence off (or the office list empty) and selfie
-      optional. A reviewer in California must be able to press Check in and see it succeed.
-- [ ] Demo data is fresh: payslips for the last two months, leave balances, at least one pending approval for the
+- [ ] The demo company's **check-in works from anywhere**: geofence off (or the office list empty). A reviewer in
+      California must be able to press Check in and see it succeed.
+- [ ] The demo logins also work on the website, because Payslips, My documents and Profile open there and ask for
+      sign-in again. A website page that fails to load from the app reads as a broken feature (2.1(a)).
+- [ ] Demo data is fresh: leave balances, this month's attendance, at least one pending approval for the
       manager, a holiday list, one goal. Re-run the demo seed the day before submitting.
 - [ ] The demo passwords are not rotated by any scheduled job while the build is in review.
 - [ ] Review notes (2.3.1(a): "described with specificity ... generic descriptions will be rejected") say: what the
       app is, who creates accounts (the employer's HR team on the website), the two logins and what each shows, that
-      location is asked only on Check in, camera only for the optional selfie and expense receipts, that there is
-      nothing to buy in the app, and how account deletion works.
+      location is asked only on Check in, camera only for an expense receipt photo, that payslips, documents and
+      personal details open on the website by design, that there is nothing to buy in the app, and how account
+      deletion works.
 
 ## 3. Payments (3.1)
 
@@ -87,10 +99,11 @@ condition that the iPhone app shows no price, no plan names, no upgrade prompt a
 - [x] Every website page the app opens carries `?source=ios-app`, and the site hides plan purchase, seat changes and
       upgrade prompts for that session (`webUrl()` in `packages/mobile/src/lib/config.ts`, `inAndroidApp()` in
       `packages/frontend/src/components/pwa/pwa.ts`).
-- [ ] Walk every "opens the website" row on an iPhone build (More, Settings, Forgot password, the no-account screen)
+- [ ] Walk every "opens the website" row on an iPhone build (Payslips, My documents, Profile, More, Settings,
+      Forgot password)
       and confirm no pricing page, plan card or "Upgrade" button can be reached in two taps.
-- [ ] Decide whether "Create a workspace" on the no-account screen stays on iPhone. **Our reading:** creating a free
-      workspace is not a purchase, but the sign-up flow shows plans; hiding the button on iPhone is the safer choice.
+- [x] "Create a workspace" on the no-account screen is hidden on iPhone. **Our reading:** creating a free workspace
+      is not a purchase, but the sign-up flow shows plans.
 - [ ] App description and screenshots mention no prices (2.3.7: metadata "should not include prices").
 
 ## 4. Login services (4.8)
@@ -122,8 +135,8 @@ strictly apply; reviewers ask for it anyway. The app already has the path.
       Android push, Cloudflare R2 backups) and explains retention and deletion.
 - [ ] **App Privacy ("nutrition label")** in App Store Connect matches what the app sends. Draft, to be checked
       against the code at submission time: Contact info (name, email, phone: app functionality, linked to identity);
-      Location (precise, only at check-in: app functionality, linked); Photos (check-in selfie, receipt photos: app
-      functionality, linked); Financial info (salary and payslip data: app functionality, linked); Identifiers (user
+      Location (precise, only at check-in: app functionality, linked); Photos (receipt photos only: app
+      functionality, linked); Financial info (expense claim amounts; no salary data in the iPhone app); Identifiers (user
       ID: app functionality, linked); Diagnostics: none unless a crash reporter is added. **Tracking: No.**
 - [x] Privacy manifest declared in `app.config.ts` (`ios.privacyManifests`), tracking false.
 - [x] Export compliance answered in the build: `usesNonExemptEncryption: false` (HTTPS and the keychain only).
@@ -137,7 +150,8 @@ strictly apply; reviewers ask for it anyway. The app already has the path.
 services, tracking) in order to access functionality".
 
 - [x] Location: "when in use" only, asked when the person presses Check in, with a specific purpose string.
-- [x] Camera: asked only when taking a selfie or a receipt photo. No photo-library or microphone permission.
+- [x] Camera: asked only when photographing an expense receipt; the purpose string says exactly that. No
+      photo-library or microphone permission.
 - [x] Face ID purpose string present.
 - [x] Notifications are asked only when the person turns reminders on, never at launch.
 - [ ] On a real iPhone: deny location, then press Check in. The app must explain and keep working everywhere else.
@@ -149,8 +163,12 @@ services, tracking) in order to access functionality".
 
 4.2: "Your app should include features, content, and UI that elevate it beyond a repackaged website."
 
-- [x] Native screens throughout (React Native), system tab bar with SF Symbols, native stack headers and sheets.
-      Website pages open only for legal text, password reset and HR administration.
+- [x] Native screens for everything the app does (attendance, leave, approvals, team, goals, expenses), system tab
+      bar with SF Symbols, native stack headers and sheets. Website pages open for payslips, documents, personal
+      details, legal text, password reset and HR administration.
+- [ ] **Our reading:** with three areas on the website, a reviewer could cite 4.2. The native part must feel
+      complete on its own: check-in, the attendance calendar, applying for leave and approving must all work
+      without leaving the app, and the website rows must say "Opens the website".
 - [ ] iPhone pass on a real device or simulator, light and dark, largest and smallest current iPhone, Dynamic Type
       at the largest size: nothing clipped under the Dynamic Island, home indicator or the floating tab bar.
 - [ ] No Android patterns left on iPhone: no Material ripple, no Android-style back arrow, alerts use system
@@ -173,7 +191,7 @@ app or metadata".
 - [ ] Grep before each release: `grep -rniE "android|google play" packages/mobile/app packages/mobile/src` and
       confirm every hit is behind `Platform.OS === 'android'` or a code comment.
 - [ ] Screenshots are taken from the iPhone build (not the Android ones in `docs/android/store`), show Home,
-      Attendance, Leave, Payslip, Approvals, and contain no Android status bar or navigation bar.
+      Attendance, Leave, Approvals, Team, and contain no payslip, no Android status bar or navigation bar.
 - [ ] Name "JantaHR" (7 characters), subtitle under 30, keywords without competitor names (2.3.7).
 - [ ] Description promises only what the iPhone build does. Push notifications from the server are **not** in the
       first iPhone version (reminders are local); do not list them.

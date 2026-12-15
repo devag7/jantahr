@@ -60,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-web-browser',
     ['expo-location', { locationWhenInUsePermission: 'JantaHR uses your location when you check in, to confirm you are at an office your company has set up.' }],
-    ['expo-image-picker', { cameraPermission: 'JantaHR uses the camera for your check-in selfie and to photograph expense receipts.', photosPermission: false, microphonePermission: false }],
+    ['expo-image-picker', { cameraPermission: 'JantaHR uses the camera to photograph receipts for your expense claims.', photosPermission: false, microphonePermission: false }],
     ['expo-local-authentication', { faceIDPermission: 'Unlock JantaHR with Face ID.' }],
     // push: the white mark in the status bar, cobalt accents, and the "Updates" channel the server sends to
     ['expo-notifications', { icon: './assets/notification-icon.png', color: '#2350E8', defaultChannel: 'updates' }],

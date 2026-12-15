@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
+import { RECORDS_ON_WEB } from '@/lib/config';
 import { useSlip } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { openFile } from '@/lib/files';
@@ -13,7 +14,7 @@ import { ModuleGate } from '@/features/module-gate';
 
 /** One payslip: take-home first, then where it came from, then the PDF to save or share. */
 /** Switched off for the company (web: Settings > Modules): payroll. */
-export default function PayslipScreen() {
+function PayslipScreenBody() {
   return <ModuleGate feature="payroll"><Payslip /></ModuleGate>;
 }
 
@@ -82,3 +83,8 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   split: { flexDirection: 'row', height: 12, borderRadius: radius.pill, overflow: 'hidden', gap: 2 },
 });
+
+/** Not in the iPhone app (RECORDS_ON_WEB): anything that still points here lands on Home. */
+export default function PayslipScreen() {
+  return RECORDS_ON_WEB ? <Redirect href="/" /> : <PayslipScreenBody />;
+}
