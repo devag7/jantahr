@@ -158,7 +158,7 @@ export const Field = React.forwardRef<InputRef, TextInputProps & { label: string
       <TextInput
         ref={ref} placeholderTextColor={colors.textTertiary} cursorColor={colors.primary} selectionColor={colors.primary + '55'} {...p}
         onFocus={(e) => { setFocused(true); p.onFocus?.(e); }} onBlur={(e) => { setFocused(false); p.onBlur?.(e); }}
-        accessibilityLabel={label}
+        accessibilityLabel={label} testID={p.testID ?? `field:${label}`}
         style={[s.input, type.body, { color: colors.text, backgroundColor: colors.card, borderColor: error ? colors.danger : focused ? colors.primary : colors.border }, p.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md }, style as StyleProp<TextStyle>]}
       />
       {error ? <Text variant="caption" tone="danger">{error}</Text> : hint ? <Text variant="caption" tone="tertiary">{hint}</Text> : null}

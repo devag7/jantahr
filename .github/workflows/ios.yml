@@ -1,16 +1,18 @@
 name: iPhone app
 
 # The iPhone build of packages/mobile (the same code as the Android app). Nothing here needs a Mac at home.
-# - simulator: builds the release app for the iOS Simulator (no signing), opens it and fails when it crashes or
-#   does not stay open; keeps screenshots of the first screen in light and dark, and the app's log, as an artifact.
-#   Signed ad hoc ("sign to run locally"): an unsigned app gets no keychain, where the app keeps its session.
+# - simulator: starts this repository's API with the demo seed on the runner, builds the release app for the iOS
+#   Simulator pointed at it (never production; signed "to run locally", because an unsigned app gets no keychain,
+#   where the app keeps its session), then signs in as the demo employee and manager with Maestro
+#   (packages/mobile/ios-journey) and keeps a screenshot of every main screen, light and dark, as an artifact.
+#   Fails when a screen cannot be reached. Open the screenshots: a green run alone is not proof.
 # - testflight: on demand only. Archives a signed build and uploads it to App Store Connect (TestFlight). Needs the
 #   App Store Connect API key secrets listed in docs/ios.md; sending a build to App Review is done by hand in
 #   App Store Connect, after docs/ios/app-review-checklist.md is ticked off.
 
 on:
   pull_request:
-    paths: ['.github/workflows/ios.yml', 'packages/mobile/app.config.ts', 'packages/mobile/package-lock.json']
+    paths: ['.github/workflows/ios.yml', 'packages/mobile/app.config.ts', 'packages/mobile/package-lock.json', 'packages/mobile/ios-journey/**']
   workflow_dispatch:
     inputs:
       version:
@@ -32,59 +34,105 @@ env:
 jobs:
   simulator:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
+    env:
+      DATABASE_URL: postgresql://jantahr:jantahr_ci@localhost:5432/jantahr_ci?schema=public
+      JWT_SECRET: ci-only-jwt-secret-please-ignore
+      ENCRYPTION_KEY: ci-only-encryption-key
+      PORT: '3002'
+      GOTRUE_JWT_SECRET: ci-only-gotrue-jwt-secret-0123456789
+      GOTRUE_SERVICE_KEY: ci-only-service-key
+      SUPABASE_URL: http://localhost:9999
+      SUPABASE_PUBLISHABLE_KEY: anon-local
+      SUPABASE_SECRET_KEY: ci-only-service-key
+      SUPABASE_JWT_SECRET: ci-only-gotrue-jwt-secret-0123456789
+      EDITION: cloud
+      BILLING_PROVIDER: mock
+      STORAGE_DRIVER: local
     steps:
       - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with: { version: 9.6.0 }
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: packages/mobile/package-lock.json
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
 
-      - name: Generate the Xcode project
+      - name: Start Postgres, the API and the demo seed on this runner
+        working-directory: packages/backend
+        run: |
+          brew install postgresql@16 >/dev/null
+          export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+          brew services start postgresql@16
+          for i in $(seq 1 30); do pg_isready -q && break || sleep 2; done
+          psql postgres -c "create role jantahr login superuser password 'jantahr_ci'" -c "create database jantahr_ci owner jantahr"
+          pnpm install --frozen-lockfile
+          npx prisma generate && npx prisma migrate deploy && pnpm build
+          PORT=9999 nohup node test/support/gotrue-stub.mjs > gotrue.log 2>&1 &
+          pnpm prisma:seed > seed.log 2>&1 && tail -3 seed.log
+          nohup node dist/main.js > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:3002/health && break || sleep 2; done
+
+      - name: Generate the Xcode project (a build that talks to this runner)
         working-directory: packages/mobile
+        env:
+          EXPO_PUBLIC_API_URL: http://localhost:3002
+          EXPO_PUBLIC_SUPABASE_URL: http://localhost:9999
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: anon-local
         run: |
           npm ci --no-audit --no-fund
           npx expo prebuild --platform ios --no-install --clean
           cd ios && pod install
 
-      - name: Build for the simulator (release, unsigned)
+      - name: Build for the simulator (release, signed to run locally)
         working-directory: packages/mobile/ios
+        env:
+          EXPO_PUBLIC_API_URL: http://localhost:3002
+          EXPO_PUBLIC_SUPABASE_URL: http://localhost:9999
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: anon-local
         run: |
           set -o pipefail
           xcodebuild -workspace "$SCHEME.xcworkspace" -scheme "$SCHEME" -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= ONLY_ACTIVE_ARCH=NO \
-            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "^(error|warning: unused|\*\*)|error:" || true
+            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "^(error|\*\*)|error:" || true
           test -d "build/Build/Products/Release-iphonesimulator/$SCHEME.app"
 
-      - name: Open the app and keep screenshots
+      - name: Install Maestro
+        run: |
+          brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro || curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Sign in and walk the app on an iPhone simulator
         working-directory: packages/mobile/ios
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
           DEVICE=$(xcrun simctl list devices available -j | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const all=Object.entries(JSON.parse(s).devices).filter(([k])=>k.includes('iOS')).sort(([a],[b])=>b.localeCompare(a,undefined,{numeric:true})).flatMap(([,v])=>v);const d=all.find(x=>/^iPhone \d+ Pro$/.test(x.name))||all.find(x=>x.name.startsWith('iPhone'));if(!d){process.exit(1)}console.log(d.udid)})")
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
+          # a clean status bar for the screenshots, and a place to check in from
+          xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl location "$DEVICE" set 12.9716,77.5946 || true
           xcrun simctl install "$DEVICE" "build/Build/Products/Release-iphonesimulator/$SCHEME.app"
-          for MODE in light dark; do
-            xcrun simctl ui "$DEVICE" appearance "$MODE"
-            xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true
-            xcrun simctl launch "$DEVICE" "$BUNDLE_ID"
-            sleep 25
-            xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/shots/sign-in-$MODE.png"
-            xcrun simctl spawn "$DEVICE" log show --last 1m --style compact --predicate 'process == "JantaHR"' 2>/dev/null | grep -v -E "CoreAnimation|CFNetwork|boringssl|nw_|tcp_" | tail -400 > "$RUNNER_TEMP/shots/app-$MODE.log" || true
-            # still running after 25 s = it did not crash at start
-            if ! xcrun simctl spawn "$DEVICE" launchctl list | grep -q "$BUNDLE_ID"; then
-              echo "::error::JantaHR is not running 25 s after launch ($MODE)"
-              xcrun simctl spawn "$DEVICE" log show --last 2m --predicate 'process == "JantaHR"' | tail -200 > "$RUNNER_TEMP/shots/crash-$MODE.log" || true
-              exit 1
-            fi
-          done
+          status=0
+          bash ../ios-journey/run.sh "$DEVICE" "$RUNNER_TEMP/shots" || status=1
+          xcrun simctl spawn "$DEVICE" log show --last 20m --style compact --predicate 'process == "JantaHR"' 2>/dev/null | grep -i -E "error|exception|fatal|javascript" | tail -300 > "$RUNNER_TEMP/shots/app.log" || true
+          cp -R "$HOME/.maestro/tests" "$RUNNER_TEMP/shots/maestro-debug" 2>/dev/null || true
+          # the first screen must have been reached at least: a stuck splash is a failure, whatever else passed
+          test -f "$RUNNER_TEMP/shots/employee-sign-in.png" || { echo "::error::The app never showed its sign-in screen"; status=1; }
+          exit $status
+
+      - name: API log on failure
+        if: failure()
+        run: tail -60 packages/backend/api.log || true
 
       - uses: actions/upload-artifact@v4
         if: always()

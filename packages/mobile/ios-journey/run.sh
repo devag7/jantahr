@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Walks the iPhone app on a booted simulator with Maestro: signs in as the demo employee and manager (the build
+# talks to this machine's own API and demo seed, never production) and keeps a screenshot of each screen in
+# $OUT. One flow per screen, so one failure does not hide the rest. Usage: run.sh <simulator udid> <out dir>
+set -u
+DEVICE="$1"; OUT="$2"; HERE="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p "$OUT"; cd "$OUT" || exit 1
+fail=0
+flow() { # $1 flow file, then KEY=VALUE pairs
+  local f="$1"; shift
+  local args=(); for kv in "$@"; do args+=(-e "$kv"); done
+  echo "--- $f $*"
+  if ! maestro --device "$DEVICE" test ${args[@]+"${args[@]}"} "$HERE/$f" > "$OUT/maestro-last.log" 2>&1; then
+    echo "::error::iPhone journey: $f $* failed"; tail -25 "$OUT/maestro-last.log"; fail=1
+  fi
+  cat "$OUT/maestro-last.log" >> "$OUT/maestro.log"
+}
+item() { flow more-item.yaml "ITEM=$1" "NAME=$2"; }
+
+xcrun simctl ui "$DEVICE" appearance light
+flow sign-in.yaml EMAIL=employee@jantahr.com NAME=employee
+flow tabs.yaml NAME=employee
+item "Notifications" employee-notifications
+item "People" employee-people
+item "Goals and reviews" employee-goals
+item "Expenses" employee-expenses
+item "Policies" employee-policies
+item "Holidays" employee-holidays
+item "Settings" employee-settings
+
+flow sign-in.yaml EMAIL=manager@jantahr.com NAME=manager
+item "Approvals" manager-approvals
+item "My team" manager-team
+
+xcrun simctl ui "$DEVICE" appearance dark
+flow tabs.yaml NAME=dark
+item "People" dark-people
+item "Approvals" dark-approvals
+xcrun simctl ui "$DEVICE" appearance light
+
+rm -f "$OUT/maestro-last.log"
+ls "$OUT"
+exit $fail

@@ -1,0 +1,15 @@
+# Opens one row under More and keeps a screenshot. ITEM: the row's title; NAME: the screenshot's name.
+appId: com.devshipit.jantahr
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Check (in|out)"
+    timeout: 60000
+- tapOn: "More"
+- scrollUntilVisible:
+    element:
+      text: ${ITEM}
+    direction: DOWN
+- tapOn: ${ITEM}
+- waitForAnimationToEnd
+- takeScreenshot: ${NAME}

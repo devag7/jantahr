@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 interface Extra { siteUrl: string; apiUrl: string; supabaseUrl: string; supabaseKey: string; googleWebClientId: string }
@@ -17,6 +17,12 @@ export const SUPPORT_EMAIL = 'jantahr@devshipit.com';
  * in-app browser), and check-in uses location only, no selfie. Android keeps all of them as screens.
  */
 export const RECORDS_ON_WEB = Platform.OS === 'ios';
+
+/**
+ * Opens a records page (payslips, documents, personal details) in Safari itself, outside the app: on iPhone that
+ * data is not shown by the app at all, not even in an in-app browser sheet.
+ */
+export const openRecords = (path: string) => () => void Linking.openURL(webUrl(path));
 
 /** The settings app's name on this phone, for messages that send people there. */
 export const SYSTEM_SETTINGS = Platform.OS === 'ios' ? 'Settings' : 'Android settings';

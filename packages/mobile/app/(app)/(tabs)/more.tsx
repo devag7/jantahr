@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { isApprover, isBackOffice, useAuth } from '@/auth/auth';
 import { useEss, useHasFeature, useMyAppraisals, useNotifications } from '@/features/queries';
-import { RECORDS_ON_WEB, SUPPORT_EMAIL, webUrl } from '@/lib/config';
+import { RECORDS_ON_WEB, SUPPORT_EMAIL, openRecords, webUrl } from '@/lib/config';
 import { Badge, Card, Page, Row, Section, Text } from '@/ui/kit';
 import { BrandMark } from '@/ui/brand';
 import { Avatar } from '@/ui/visual';
@@ -48,7 +48,7 @@ export default function More() {
   return (
     <Page title="More">
       <Card padded={false}>
-        <Pressable onPress={RECORDS_ON_WEB ? web('/me/profile') : () => router.push('/profile')} accessibilityRole="button" accessibilityLabel={`${name}, open profile`}
+        <Pressable onPress={RECORDS_ON_WEB ? openRecords('/me/profile') : () => router.push('/profile')} accessibilityRole="button" accessibilityLabel={`${name}, open profile`}
           android_ripple={Platform.OS === 'android' ? { color: colors.cardPressed, foreground: true } : undefined} style={styles.me}>
           <Avatar name={name} size={60} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -80,11 +80,11 @@ export default function More() {
           <Row icon="notifications-outline" iconTone={colors.danger} title="Notifications" right={unread ? <Badge label={String(unread)} tone="danger" /> : undefined} onPress={() => router.push('/notifications')} />
           {hasGoals && <Row icon="trending-up-outline" iconTone={colors.success} title="Goals and reviews" subtitle="Your goals, progress and self-review" right={reviewOpen ? <Badge label="Review open" tone="warning" /> : undefined} onPress={() => router.push('/goals')} />}
           {hasExpenses && <Row icon="receipt-outline" iconTone={colors.warning} title="Expenses" subtitle="Claims and reimbursements" onPress={() => router.push('/expenses')} />}
-          {RECORDS_ON_WEB && hasPayroll && <Row icon="wallet-outline" iconTone={colors.success} title="Payslips" subtitle="Opens the website" onPress={web('/me/payslips')} />}
-          <Row icon="document-attach-outline" iconTone={colors.holiday} title="My documents" subtitle={RECORDS_ON_WEB ? 'Opens the website' : undefined} onPress={RECORDS_ON_WEB ? web('/me/profile') : () => router.push('/documents')} />
+          {RECORDS_ON_WEB && hasPayroll && <Row icon="wallet-outline" iconTone={colors.success} title="Payslips" subtitle="Opens the website" onPress={openRecords('/me/payslips')} />}
+          <Row icon="document-attach-outline" iconTone={colors.holiday} title="My documents" subtitle={RECORDS_ON_WEB ? 'Opens the website' : undefined} onPress={RECORDS_ON_WEB ? openRecords('/me/profile') : () => router.push('/documents')} />
           <Row icon="reader-outline" iconTone={colors.leave} title="Policies" onPress={() => router.push('/policies')} />
           <Row icon="sunny-outline" iconTone={colors.warning} title="Holidays" onPress={() => router.push('/holidays')} />
-          <Row icon="person-circle-outline" title="Profile" subtitle={RECORDS_ON_WEB ? 'Opens the website' : 'Contact details and emergency contact'} onPress={RECORDS_ON_WEB ? web('/me/profile') : () => router.push('/profile')} last />
+          <Row icon="person-circle-outline" title="Profile" subtitle={RECORDS_ON_WEB ? 'Opens the website' : 'Contact details and emergency contact'} onPress={RECORDS_ON_WEB ? openRecords('/me/profile') : () => router.push('/profile')} last />
         </Card>
       </Section>
 

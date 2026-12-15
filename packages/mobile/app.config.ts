@@ -43,6 +43,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     buildNumber: process.env.IOS_BUILD_NUMBER ?? '1',
     // HTTPS and the system keychain only: exempt from export-compliance paperwork
     config: { usesNonExemptEncryption: false },
+    // plain HTTP to this machine only, and only in the simulator journey build, which talks to the CI runner's own API
+    ...((process.env.EXPO_PUBLIC_API_URL ?? '').startsWith('http://') ? { infoPlist: { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } } } : {}),
     // required-reason APIs the app's own code path uses through its libraries (secure store, files, timestamps)
     privacyManifests: {
       NSPrivacyTracking: false,

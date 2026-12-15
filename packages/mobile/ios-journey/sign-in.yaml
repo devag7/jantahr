@@ -1,0 +1,25 @@
+# Signs in on a clean install. EMAIL: a demo seed login; NAME: prefix for the screenshot.
+appId: com.devshipit.jantahr
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 90000
+- takeScreenshot: ${NAME}-sign-in
+- tapOn:
+    id: "field:Work email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "field:Password"
+- inputText: "Demo@1234"
+- pressKey: Enter
+# iOS may offer to save the password
+- tapOn:
+    text: "Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Check (in|out)"
+    timeout: 60000
+- takeScreenshot: ${NAME}-home
