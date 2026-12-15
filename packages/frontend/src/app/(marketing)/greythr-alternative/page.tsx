@@ -19,7 +19,7 @@ const GREYTHR = { base: 3495, included: 50, extra: 45, trialDays: 7 };
 const standard = PLANS.find((p) => p.key === 'STANDARD');
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const greythrMonth = (n: number) => GREYTHR.base + Math.max(0, n - GREYTHR.included) * GREYTHR.extra;
-const jantaMonth = (n: number, cycle: 'MONTHLY' | 'ANNUAL') => standard ? (standard.pricePaise[cycle] * Math.max(n, standard.minSeats)) / 100 : 0;
+const jantaMonth = (n: number, cycle: 'MONTHLY' | 'ANNUAL') => standard?.pricePaise ? (standard.pricePaise[cycle] * Math.max(n, standard.minSeats)) / 100 : 0;
 
 const HEADCOUNTS = [10, 25, 50, 100];
 
