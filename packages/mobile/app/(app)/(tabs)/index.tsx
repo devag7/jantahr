@@ -10,7 +10,7 @@ import { PushPrompt } from '@/features/push-prompt';
 import { ReminderPrompt, useReminderOffer } from '@/features/reminder-prompt';
 import { useEss, useHasFeature, useNotifications } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
-import { RECORDS_ON_WEB, openRecords } from '@/lib/config';
+import { RECORDS_ON_WEB } from '@/lib/config';
 import { MONTH_SHORT, formatDate, formatINR, formatPayMonth, plural } from '@/lib/format';
 import { Card, ErrorState, IconButton, LinkButton, Row, Section, Skeleton, SkeletonCard, Text } from '@/ui/kit';
 import { Avatar, IconTile, MiniBars, ProgressRing, QuickAction } from '@/ui/visual';
@@ -45,6 +45,8 @@ export default function Home() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
+      // the cobalt header runs up under the status bar and pads itself: without this, iOS insets the content a second time
+      contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ paddingBottom: space.xxxl }}
       refreshControl={<RefreshControl refreshing={ess.isRefetching} onRefresh={() => { void ess.refetch(); void notes.refetch(); }} tintColor={colors.onBrand} colors={[colors.primary]} progressViewOffset={insets.top} />}
     >
@@ -67,7 +69,7 @@ export default function Home() {
         <View style={styles.quickRow}>
           <QuickAction icon="calendar-outline" label="Apply leave" color={dark ? '#7C97FF' : '#2350E8'} onPress={() => router.push('/apply-leave')} />
           {attendanceOn && <QuickAction icon="create-outline" label="Fix a day" color={dark ? '#A78BFA' : '#7048E8'} onPress={() => router.push('/attendance-request')} />}
-          {payrollOn && <QuickAction icon="wallet-outline" label="Payslips" color={dark ? '#3DD598' : '#12805C'} onPress={RECORDS_ON_WEB ? openRecords('/me/payslips') : () => router.push('/payslips')} />}
+          {payrollOn && !RECORDS_ON_WEB && <QuickAction icon="wallet-outline" label="Payslips" color={dark ? '#3DD598' : '#12805C'} onPress={() => router.push('/payslips')} />}
           {hasExpenses
             ? <QuickAction icon="receipt-outline" label="Expenses" color={dark ? '#F5A524' : '#B45309'} onPress={() => router.push('/expenses')} />
             : <QuickAction icon="sunny-outline" label="Holidays" color={dark ? '#F5A524' : '#B45309'} onPress={() => router.push('/holidays')} />}

@@ -38,6 +38,9 @@ item "People" dark-people
 item "Approvals" dark-approvals
 xcrun simctl ui "$DEVICE" appearance light
 
+# Maestro keeps its screenshots under ~/.maestro/tests/<run>/<flow>/takeScreenshot: bring them here, flat
+find "$HOME/.maestro/tests" -path '*takeScreenshot*' -name '*.png' -exec cp {} "$OUT/" \; 2>/dev/null
+[ "$fail" = 1 ] && cp -R "$HOME/.maestro/tests" "$OUT/maestro-debug" 2>/dev/null
 rm -f "$OUT/maestro-last.log"
 ls "$OUT"
 exit $fail

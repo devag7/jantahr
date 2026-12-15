@@ -3,6 +3,8 @@
 JantaHR's iPhone app (`packages/mobile`, bundle ID `com.devshipit.jantahr`) is published from an **individual** Apple Developer account.
 This checklist collects Apple's rules that matter for it, read from Apple's own pages on 2026-12-15. Anything not confirmed on an
 Apple page is marked **[unconfirmed]**. Re-check the guidelines before each submission. Section 6 is specific to JantaHR.
+What has been done in code for each point, and what is left, is tracked in `docs/ios/app-review-checklist.md`; the scope and
+release steps are in `docs/ios.md`. Route A of section 8 is the one that was built (with expense claims kept in the app).
 See also `docs/android.md` for the Play side.
 
 Sources:

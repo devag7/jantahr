@@ -8,6 +8,7 @@ appId: com.devshipit.jantahr
 - takeScreenshot: ${NAME}-home
 - assertNotVisible: ".*take-home.*"
 - assertNotVisible: ".*[Ss]elfie.*"
+- assertNotVisible: "Payslips"
 - tapOn: "Attendance"
 - waitForAnimationToEnd
 - takeScreenshot: ${NAME}-attendance

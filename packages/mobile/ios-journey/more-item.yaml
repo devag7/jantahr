@@ -1,4 +1,5 @@
 # Opens one row under More and keeps a screenshot. ITEM: the row's title; NAME: the screenshot's name.
+# A row reads to iOS as one element, "Title, subtitle", so the title is matched as a prefix.
 appId: com.devshipit.jantahr
 ---
 - launchApp
@@ -8,8 +9,10 @@ appId: com.devshipit.jantahr
 - tapOn: "More"
 - scrollUntilVisible:
     element:
-      text: ${ITEM}
+      text: "${ITEM}.*"
     direction: DOWN
-- tapOn: ${ITEM}
+    visibilityPercentage: 60
+    timeout: 30000
+- tapOn: "${ITEM}.*"
 - waitForAnimationToEnd
 - takeScreenshot: ${NAME}

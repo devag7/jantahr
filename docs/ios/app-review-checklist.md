@@ -3,6 +3,10 @@
 Tick every box before a build is sent to App Review. The aim is no rejection on the first submission: the seller is
 an individual Apple Developer account, new in December 2026, so expect a careful first review.
 
+**See also** [../ios-app-store.md](../ios-app-store.md): the wider reference of Apple's rules for an individual
+account (seller name, EU trader status, build requirements) and the routes around 5.1.1(ix). This file is the
+working list for JantaHR: what is done in code and what is left.
+
 **Source.** Apple's App Review Guidelines, https://developer.apple.com/app-store/review/guidelines/, page dated
 "Last Updated: October 16, 2026", read on 15 December 2026. Text in quotation marks is Apple's own wording. Lines
 marked **Our reading** are our interpretation, not Apple's words. Re-read the page before each submission; it changes.
@@ -40,7 +44,11 @@ Keep the app itself on the safe side of that line:
 
 - [x] No screen in the iPhone app collects PAN, Aadhaar, bank or card numbers.
 - [x] No payslips, pay figures, HR documents or profile screens on iPhone (`RECORDS_ON_WEB`): the Payslips tab and
-      Home pay card are hidden, those routes redirect to Home, and the rows open the website instead.
+      Home pay card are hidden, those routes redirect to Home, and the rows open the website in Safari itself, not
+      in a browser sheet inside the app (`openRecords()`). **Our reading:** a page shown inside the app could
+      still count as the app showing that data.
+- [owner] The seller name on the App Store is the account holder's legal name. The website's "Operated by" line
+      (terms, privacy, contact) must name the same person; Apple's 5.1.1(ix) rejections turn on that match.
 - [x] No check-in selfie on iPhone; the camera is used only for an expense receipt photo.
 - [ ] Check before each release that no new screen shows or collects such data on iPhone, and that screenshots and
       the description do not show or promise payslips.
@@ -55,7 +63,8 @@ access to your app. If your app includes account-based features, provide either 
 fully-featured demo mode"; "Enable backend services so that they're live and accessible during review"; "Include
 detailed explanations of non-obvious features and in-app purchases in the App Review notes".
 
-- [ ] The **iPhone app** workflow's simulator job is green for the commit being submitted.
+- [ ] The **iPhone app** workflow's simulator walkthrough is green for the commit being submitted, and its
+      screenshots were opened and looked at.
 - [ ] The same build was used on a real iPhone through TestFlight for at least a few days (2.1(a): "tested on-device
       for bugs and stability").
 - [owner] Contact name, phone and email in App Review Information are current and answered.

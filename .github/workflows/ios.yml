@@ -125,7 +125,6 @@ jobs:
           status=0
           bash ../ios-journey/run.sh "$DEVICE" "$RUNNER_TEMP/shots" || status=1
           xcrun simctl spawn "$DEVICE" log show --last 20m --style compact --predicate 'process == "JantaHR"' 2>/dev/null | grep -i -E "error|exception|fatal|javascript" | tail -300 > "$RUNNER_TEMP/shots/app.log" || true
-          cp -R "$HOME/.maestro/tests" "$RUNNER_TEMP/shots/maestro-debug" 2>/dev/null || true
           # the first screen must have been reached at least: a stuck splash is a failure, whatever else passed
           test -f "$RUNNER_TEMP/shots/employee-sign-in.png" || { echo "::error::The app never showed its sign-in screen"; status=1; }
           exit $status

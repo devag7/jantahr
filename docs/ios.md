@@ -2,8 +2,9 @@
 
 The iPhone app is the same code as the Android app (`packages/mobile`, React Native on Expo), built for iOS. This
 page says what the first iPhone version contains, how it is built and released, and what only the Apple account
-holder can do. The review rules are in [ios/app-review-checklist.md](ios/app-review-checklist.md): nothing goes to
-App Review until that list is ticked.
+holder can do. Two more pages go with it: [ios-app-store.md](ios-app-store.md) is the reference of Apple's rules
+and the routes around guideline 5.1.1(ix); [ios/app-review-checklist.md](ios/app-review-checklist.md) is the
+working list for this app, with what is done and what is left. Nothing goes to App Review until that list is ticked.
 
 ## Scope of the first iPhone version
 
@@ -18,7 +19,7 @@ App Review until that list is ticked.
 | Goals and reviews | Yes | When the company has the module on |
 | Expenses | Yes | Camera only for a receipt photo |
 | Check-in reminders | Yes | Local notifications, scheduled on the phone |
-| Payslips | **Website** | Home and More open `/me/payslips` in the in-app browser; no pay figures in the app |
+| Payslips | **Website** | More opens `/me/payslips` in Safari; no pay figures in the app |
 | HR documents | **Website** | More > My documents opens `/me/profile` |
 | Personal details (profile) | **Website** | More > Profile opens `/me/profile` |
 | Push from the server (approvals, decisions) | **Not yet** | Needs an APNs key and a server sender; second release |
@@ -26,7 +27,8 @@ App Review until that list is ticked.
 | iPad | No | iPhone only (`supportsTablet: false`) |
 
 The iPhone app is deliberately the lighter one. Salary figures, HR documents (offer letter, ID proofs) and personal
-details are not shown or edited in it; those rows open the JantaHR website, where the person signs in again. One
+details are not shown or edited in it; those rows open the JantaHR website in Safari itself (not a browser sheet
+inside the app), where the person signs in again. One
 flag does it, `RECORDS_ON_WEB` in `packages/mobile/src/lib/config.ts` (true on iOS): the Payslips tab and Home pay
 card are hidden, the payslip, documents and profile screens redirect to Home, and the check-in card has no selfie
 switch. Android keeps all of them. The reason is App Review guideline 5.1.1(ix) (checklist section 0): the less
@@ -49,9 +51,11 @@ Android (press feedback, header buttons, spacing under the floating tab bar).
 
 Everything runs in GitHub Actions on a macOS runner (**Actions > iPhone app**). No Mac with Xcode is needed.
 
-1. **Simulator check** (every change to the workflow or the app config, and on demand): generates the Xcode project
-   (`expo prebuild`), builds the release app for the simulator without signing, opens it in light and dark and fails
-   if it does not stay open. The `ios-simulator` artifact holds the screenshots.
+1. **Simulator walkthrough** (every change to the workflow, the app config or the walkthrough, and on demand):
+   starts this repository's API with the demo seed on the runner, builds the release app for the simulator against
+   it, then signs in as the demo employee and manager with [Maestro](https://maestro.dev) and visits every main
+   screen in light and dark (`packages/mobile/ios-journey`). The `ios-simulator` artifact holds a screenshot of
+   each. Always open them: the first run of this workflow reported success while the app sat on its splash.
 2. **TestFlight upload** (on demand): **Run workflow**, enter a version such as `2.1.0`. The job archives a signed
    build and uploads it to App Store Connect. The build number is the workflow run number, so it always increases.
 3. **App Review**: by hand in App Store Connect, from a TestFlight build, after the checklist is complete.
