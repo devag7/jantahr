@@ -2,7 +2,8 @@ name: iPhone app
 
 # The iPhone build of packages/mobile (the same code as the Android app). Nothing here needs a Mac at home.
 # - simulator: builds the release app for the iOS Simulator (no signing), opens it and fails when it crashes or
-#   does not stay open; keeps screenshots of the first screen in light and dark as an artifact.
+#   does not stay open; keeps screenshots of the first screen in light and dark, and the app's log, as an artifact.
+#   Signed ad hoc ("sign to run locally"): an unsigned app gets no keychain, where the app keeps its session.
 # - testflight: on demand only. Archives a signed build and uploads it to App Store Connect (TestFlight). Needs the
 #   App Store Connect API key secrets listed in docs/ios.md; sending a build to App Review is done by hand in
 #   App Store Connect, after docs/ios/app-review-checklist.md is ticked off.
@@ -58,7 +59,7 @@ jobs:
           set -o pipefail
           xcodebuild -workspace "$SCHEME.xcworkspace" -scheme "$SCHEME" -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=NO \
+            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= ONLY_ACTIVE_ARCH=NO \
             | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "^(error|warning: unused|\*\*)|error:" || true
           test -d "build/Build/Products/Release-iphonesimulator/$SCHEME.app"
 
@@ -76,6 +77,7 @@ jobs:
             xcrun simctl launch "$DEVICE" "$BUNDLE_ID"
             sleep 25
             xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/shots/sign-in-$MODE.png"
+            xcrun simctl spawn "$DEVICE" log show --last 1m --style compact --predicate 'process == "JantaHR"' 2>/dev/null | grep -v -E "CoreAnimation|CFNetwork|boringssl|nw_|tcp_" | tail -400 > "$RUNNER_TEMP/shots/app-$MODE.log" || true
             # still running after 25 s = it did not crash at start
             if ! xcrun simctl spawn "$DEVICE" launchctl list | grep -q "$BUNDLE_ID"; then
               echo "::error::JantaHR is not running 25 s after launch ($MODE)"

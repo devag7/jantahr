@@ -11,10 +11,15 @@ const safeKey = (k: string) => k.replace(/[^A-Za-z0-9._-]/g, '_');
 const secureStorage = {
   async getItem(key: string) {
     const k = safeKey(key);
-    const n = Number((await SecureStore.getItemAsync(`${k}.n`)) ?? 0);
-    if (!n) return null;
-    const parts = await Promise.all(Array.from({ length: n }, (_, i) => SecureStore.getItemAsync(`${k}.${i}`)));
-    return parts.some((p) => p === null) ? null : parts.join('');
+    try {
+      const n = Number((await SecureStore.getItemAsync(`${k}.n`)) ?? 0);
+      if (!n) return null;
+      const parts = await Promise.all(Array.from({ length: n }, (_, i) => SecureStore.getItemAsync(`${k}.${i}`)));
+      return parts.some((p) => p === null) ? null : parts.join('');
+    } catch {
+      // the keychain refused (locked phone at a background start, a restore to a new phone): treat as signed out
+      return null;
+    }
   },
   async setItem(key: string, value: string) {
     await secureStorage.removeItem(key);
