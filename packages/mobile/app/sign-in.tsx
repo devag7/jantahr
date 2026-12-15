@@ -7,7 +7,7 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '@/auth/auth';
-import { webUrl } from '@/lib/config';
+import { RECORDS_ON_WEB, webUrl } from '@/lib/config';
 import { Button, Field, Text, type InputRef } from '@/ui/kit';
 import { BrandMark } from '@/ui/brand';
 import { radius, space, useTheme } from '@/ui/theme';
@@ -110,7 +110,7 @@ export default function SignIn() {
           <Text style={{ color: colors.onBrandMuted }}>Your workday in one place.</Text>
         </View>
         {!short && <View style={styles.chips}>
-          {([['finger-print', 'Check in'], ['calendar-outline', 'Leave'], ['wallet-outline', 'Payslips'], ['checkmark-done', 'Approvals']] as const).map(([icon, label]) => (
+          {([['finger-print', 'Check in'], ['calendar-outline', 'Leave'], RECORDS_ON_WEB ? (['people-outline', 'Team'] as const) : (['wallet-outline', 'Payslips'] as const), ['checkmark-done', 'Approvals']] as const).map(([icon, label]) => (
             <View key={label} style={styles.chip}>
               <Ionicons name={icon} size={14} color={colors.ice} />
               <Text variant="caption" style={{ color: colors.onBrand }}>{label}</Text>
