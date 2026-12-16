@@ -10,17 +10,23 @@ flow() { # $1 flow file, then KEY=VALUE pairs
   local f="$1"; shift
   local args=(); for kv in "$@"; do args+=(-e "$kv"); done
   echo "--- $f $*"
-  # one retry: the first flow can time out while Maestro's driver is still starting on a cold runner
-  if ! maestro --device "$DEVICE" test ${args[@]+"${args[@]}"} "$HERE/$f" > "$OUT/maestro-last.log" 2>&1 \
-    && ! maestro --device "$DEVICE" test ${args[@]+"${args[@]}"} "$HERE/$f" > "$OUT/maestro-last.log" 2>&1; then
-    echo "::error::iPhone journey: $f $* failed"; tail -25 "$OUT/maestro-last.log"; fail=1
-  fi
-  cat "$OUT/maestro-last.log" >> "$OUT/maestro.log"
+  # up to three tries, each capped at 8 minutes: on a cold runner Maestro's driver can hang at the first app launch
+  # with no error, and without a cap that one hang used up the whole job
+  local ok=1 try
+  for try in 1 2 3; do
+    if perl -e 'alarm shift; exec @ARGV' 480 maestro --device "$DEVICE" test ${args[@]+"${args[@]}"} "$HERE/$f" > "$OUT/maestro-last.log" 2>&1; then ok=0; fi
+    cat "$OUT/maestro-last.log" >> "$OUT/maestro.log"
+    [ "$ok" = 0 ] && break
+    echo "try $try of $f failed"; tail -8 "$OUT/maestro-last.log"
+  done
+  if [ "$ok" != 0 ]; then echo "::error::iPhone journey: $f $* failed"; fail=1; fi
+  return $ok
 }
 item() { flow more-item.yaml "ITEM=$1" "NAME=$2" "EXPECT=$3"; }
 
 xcrun simctl ui "$DEVICE" appearance light
-flow sign-in.yaml EMAIL=employee@jantahr.com NAME=employee
+# every later flow needs this sign-in: without it they would each wait out their timeouts for nothing
+flow sign-in.yaml EMAIL=employee@jantahr.com NAME=employee || { find "$HOME/.maestro/tests" -path '*takeScreenshot*' -name '*.png' -exec cp {} "$OUT/" \; 2>/dev/null; cp -R "$HOME/.maestro/tests" "$OUT/maestro-debug" 2>/dev/null; exit 1; }
 flow tabs.yaml NAME=employee
 item "Notifications" employee-notifications "NEW|EARLIER|TODAY|No notifications"
 item "People" employee-people "[0-9]+ people"
