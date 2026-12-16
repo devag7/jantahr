@@ -35,4 +35,5 @@ appId: com.devshipit.jantahr
     visible: "DATES"
     timeout: 20000
 - waitForAnimationToEnd
+# open this one in the artifact: the date grid must show seven columns, Sunday to Saturday on one line
 - takeScreenshot: ${NAME}-apply-leave

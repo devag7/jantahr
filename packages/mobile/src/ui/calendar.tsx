@@ -62,7 +62,9 @@ export function CalendarPicker({ from, to, onChange, range = true, marked = [], 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, height: 48, alignItems: 'center', justifyContent: 'center' },
+  // a hair under a seventh: at exactly 100/7 % the seven widths can round up past the row on some screens, and the
+  // seventh day wraps to the next line (seen on iPhone: Saturday under Sunday, every date a column off)
+  cell: { width: '14.28%', height: 48, alignItems: 'center', justifyContent: 'center' },
   day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2 },
 });
