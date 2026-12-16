@@ -105,6 +105,8 @@ test('gratuity: ₹30,000 basic for 10 years is ₹1,73,077; allowances over hal
   assert.equal(g.wages, 30000);
   assert.equal(g.topUp, 10000);
   assert.equal(g.amount, 173077);
+});
+
 test('hraExemption matches the engine and its metro list', async () => {
   const { hraExemption, HRA_METROS_FROM_2026 } = await import('./payroll-calc.ts');
   const { hraExemption: engineHra } = await import('../../../../backend/src/modules/payroll/engine/tax.ts');
