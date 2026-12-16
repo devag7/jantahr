@@ -63,7 +63,7 @@ export default function More() {
       {isApprover(user) && (
         <Section title="Manage">
           <Card padded={false}>
-            <Row icon="checkmark-done-outline" title="Approvals" subtitle="Leave, attendance, expenses and more" right={approvals ? <Badge label={String(approvals)} tone="danger" /> : undefined} onPress={() => router.push('/approvals')} />
+            <Row icon="checkmark-done-outline" title="Approvals" subtitle="Leave, attendance, expenses and more" accessibilityLabel={approvals ? `Approvals, ${approvals} waiting` : undefined} right={approvals ? <Badge label={String(approvals)} tone="danger" /> : undefined} onPress={() => router.push('/approvals')} />
             <Row icon="people-outline" iconTone={colors.success} title="My team" subtitle="Who is in today" onPress={() => router.push('/team')} last />
           </Card>
         </Section>
@@ -77,8 +77,8 @@ export default function More() {
 
       <Section title="Me">
         <Card padded={false}>
-          <Row icon="notifications-outline" iconTone={colors.danger} title="Notifications" right={unread ? <Badge label={String(unread)} tone="danger" /> : undefined} onPress={() => router.push('/notifications')} />
-          {hasGoals && <Row icon="trending-up-outline" iconTone={colors.success} title="Goals and reviews" subtitle="Your goals, progress and self-review" right={reviewOpen ? <Badge label="Review open" tone="warning" /> : undefined} onPress={() => router.push('/goals')} />}
+          <Row icon="notifications-outline" iconTone={colors.danger} title="Notifications" accessibilityLabel={unread ? `Notifications, ${unread} unread` : undefined} right={unread ? <Badge label={String(unread)} tone="danger" /> : undefined} onPress={() => router.push('/notifications')} />
+          {hasGoals && <Row icon="trending-up-outline" iconTone={colors.success} title="Goals and reviews" subtitle="Your goals, progress and self-review" accessibilityLabel={reviewOpen ? 'Goals and reviews, your self-review is open' : undefined} right={reviewOpen ? <Badge label="Review open" tone="warning" /> : undefined} onPress={() => router.push('/goals')} />}
           {hasExpenses && <Row icon="receipt-outline" iconTone={colors.warning} title="Expenses" subtitle="Claims and reimbursements" onPress={() => router.push('/expenses')} />}
           {RECORDS_ON_WEB && hasPayroll && <Row icon="wallet-outline" iconTone={colors.success} title="Payslips" subtitle="Opens the website" onPress={openRecords('/me/payslips')} />}
           <Row icon="document-attach-outline" iconTone={colors.holiday} title="My documents" subtitle={RECORDS_ON_WEB ? 'Opens the website' : undefined} onPress={RECORDS_ON_WEB ? openRecords('/me/profile') : () => router.push('/documents')} />

@@ -1,5 +1,7 @@
-# Opens one row under More and keeps a screenshot. ITEM: the row's title; NAME: the screenshot's name.
-# A row reads to iOS as one element, "icon, Title, subtitle, chevron", so the title is matched anywhere in it.
+# Opens one row under More and keeps a screenshot. ITEM: the row's title; NAME: the screenshot's name;
+# EXPECT: a text only the opened screen has (a regular expression), so a tap that lands elsewhere fails the run.
+# A row reads to iOS as "Title, subtitle", so the title is matched at its start. The row is brought to the middle
+# before the tap: at the bottom edge it sits under the floating tab bar and the tap went to a tab instead.
 appId: com.devshipit.jantahr
 ---
 - launchApp
@@ -9,10 +11,14 @@ appId: com.devshipit.jantahr
 - tapOn: "More"
 - scrollUntilVisible:
     element:
-      text: ".*${ITEM}.*"
+      text: "${ITEM}(,.*)?"
     direction: DOWN
-    visibilityPercentage: 60
+    visibilityPercentage: 100
+    centerElement: true
     timeout: 30000
-- tapOn: ".*${ITEM}.*"
+- tapOn: "${ITEM}(,.*)?"
+- extendedWaitUntil:
+    visible: "${EXPECT}"
+    timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: ${NAME}

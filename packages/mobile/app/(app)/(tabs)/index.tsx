@@ -47,7 +47,8 @@ export default function Home() {
       style={{ flex: 1, backgroundColor: colors.background }}
       // the cobalt header runs up under the status bar and pads itself: without this, iOS insets the content a second time
       contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingBottom: space.xxxl }}
+      // with automatic insets off (see the tabs layout), the room for the floating tab bar is ours to leave on iPhone
+      contentContainerStyle={{ paddingBottom: space.xxxl + (Platform.OS === 'ios' ? insets.bottom + 64 : 0) }}
       refreshControl={<RefreshControl refreshing={ess.isRefetching} onRefresh={() => { void ess.refetch(); void notes.refetch(); }} tintColor={colors.onBrand} colors={[colors.primary]} progressViewOffset={insets.top} />}
     >
       {/* the brand moment: greeting and check-in on cobalt */}

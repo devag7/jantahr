@@ -43,19 +43,20 @@ export default function Settings() {
     <Page>
       <Section title="Security">
         <Card padded={false}>
-          <Row icon="finger-print" iconTone={colors.primary} title="App lock" subtitle="Ask for your fingerprint, face or PIN when JantaHR opens"
+          <Row icon="finger-print" iconTone={colors.primary} title="App lock" group={false} subtitle={Platform.OS === 'ios' ? 'Ask for Face ID, Touch ID or your passcode when JantaHR opens' : 'Ask for your fingerprint, face or PIN when JantaHR opens'}
             right={<Switch value={lock.enabled} onValueChange={(v) => void toggle(v)} accessibilityLabel="App lock" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} />
           <Row icon="key-outline" iconTone={colors.warning} title="Change password" subtitle="Opens the website" onPress={web('/me/profile')} />
           <Row icon="shield-checkmark-outline" iconTone={colors.success} title="Two-factor sign-in" subtitle={user?.mfaEnabled ? 'On' : 'Off · set it up on the website'} onPress={web('/me/profile')} last />
         </Card>
       </Section>
-      {push !== 'unsupported' && (
+      {/* iPhone has no server push yet, but its check-in reminders still need their switch here */}
+      {(push !== 'unsupported' || (remind !== 'unsupported' && !!user?.employee && attendanceOn)) && (
         <Section title="Notifications">
           <Card padded={false}>
-            <Row icon="notifications-outline" iconTone={colors.danger} title="Push notifications" subtitle="Approvals, decisions on your requests and payslips"
-              right={<Switch value={push === 'on'} onValueChange={(v) => void togglePush(v)} accessibilityLabel="Push notifications" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} last={!user?.employee || !attendanceOn} />
-            {!!user?.employee && attendanceOn && (
-              <Row icon="alarm-outline" iconTone={colors.primary} title="Check-in reminders" subtitle="9:30 on working days, and 6:30 pm if you are still checked in"
+            {push !== 'unsupported' && <Row icon="notifications-outline" iconTone={colors.danger} title="Push notifications" group={false} subtitle="Approvals, decisions on your requests and payslips"
+              right={<Switch value={push === 'on'} onValueChange={(v) => void togglePush(v)} accessibilityLabel="Push notifications" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} last={!user?.employee || !attendanceOn} />}
+            {remind !== 'unsupported' && !!user?.employee && attendanceOn && (
+              <Row icon="alarm-outline" iconTone={colors.primary} title="Check-in reminders" group={false} subtitle="9:30 on working days, and 6:30 pm if you are still checked in"
                 right={<Switch value={remind === 'on'} onValueChange={(v) => void toggleRemind(v)} accessibilityLabel="Check-in reminders" trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />} last />
             )}
           </Card>

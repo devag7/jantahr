@@ -30,7 +30,8 @@ export default function TabsLayout() {
       labelVisibilityMode="labeled"
       backBehavior="initialRoute"
     >
-      <NativeTabs.Trigger name="index">
+      {/* Home draws its cobalt header up under the status bar itself: iOS must not inset its scroll view a second time */}
+      <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="home" sf={{ default: 'house', selected: 'house.fill' }} />
       </NativeTabs.Trigger>

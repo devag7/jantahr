@@ -17,27 +17,27 @@ flow() { # $1 flow file, then KEY=VALUE pairs
   fi
   cat "$OUT/maestro-last.log" >> "$OUT/maestro.log"
 }
-item() { flow more-item.yaml "ITEM=$1" "NAME=$2"; }
+item() { flow more-item.yaml "ITEM=$1" "NAME=$2" "EXPECT=$3"; }
 
 xcrun simctl ui "$DEVICE" appearance light
 flow sign-in.yaml EMAIL=employee@jantahr.com NAME=employee
 flow tabs.yaml NAME=employee
-item "Notifications" employee-notifications
-item "People" employee-people
-item "Goals and reviews" employee-goals
-item "Expenses" employee-expenses
-item "Policies" employee-policies
-item "Holidays" employee-holidays
-item "Settings" employee-settings
+item "Notifications" employee-notifications "NEW|EARLIER|TODAY|No notifications"
+item "People" employee-people "[0-9]+ people"
+item "Goals and reviews" employee-goals "YOUR GOALS"
+item "Expenses" employee-expenses ".*New claim.*"
+item "Policies" employee-policies ".*to read.*|.*Read all.*"
+item "Holidays" employee-holidays "20[0-9][0-9]|No holidays listed"
+item "Settings" employee-settings "SECURITY"
 
 flow sign-in.yaml EMAIL=manager@jantahr.com NAME=manager
-item "Approvals" manager-approvals
-item "My team" manager-team
+item "Approvals" manager-approvals ".*Approve.*|All caught up"
+item "My team" manager-team "TODAY|YOUR TEAM"
 
 xcrun simctl ui "$DEVICE" appearance dark
 flow tabs.yaml NAME=dark
-item "People" dark-people
-item "Approvals" dark-approvals
+item "People" dark-people "[0-9]+ people"
+item "Approvals" dark-approvals ".*Approve.*|All caught up"
 xcrun simctl ui "$DEVICE" appearance light
 
 # Maestro keeps its screenshots under ~/.maestro/tests/<run>/<flow>/takeScreenshot: bring them here, flat
