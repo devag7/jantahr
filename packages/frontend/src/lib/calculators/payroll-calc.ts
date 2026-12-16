@@ -5,6 +5,7 @@
  *  - the labour codes' 50% wage rule: packages/backend/src/modules/payroll/engine/labour-code.ts (codeWages)
  *  - income tax: packages/backend/src/modules/payroll/engine/tax.ts (NEW_REGIME, oldRegimeConfig, computeTax)
  *  - professional tax: packages/backend/src/modules/core-hr/master-data.ts (PT_SLABS, PT_REVISIONS)
+ *  - gratuity: packages/backend/src/modules/payroll/engine/statutory.ts (calcGratuity, GRATUITY_CAP)
  * No imports: the calculator pages and the unit tests both load this file. Change a rate in the engine, change it here.
  */
 
@@ -192,6 +193,26 @@ export function inHand(input: SalaryInput): SalaryResult {
     employeePfMonthly: c.p.employeeEpf, employeeEsiMonthly: c.e.employee, ptMonthly: pt.monthly,
     taxAnnual: tax.tax, taxMonthly: r(tax.tax / 12), inHandMonthly: r(inHandAnnual / 12), inHandAnnual,
   };
+}
+
+/** Gratuity is capped at ₹20 lakh. */
+export const GRATUITY_CAP = 2000000;
+
+export interface GratuityResult { eligible: boolean; years: number; wages: number; topUp: number; amount: number; capped: boolean }
+
+/**
+ * Gratuity: (15 × last drawn wages × completed years) / 26, capped at ₹20 lakh. Wages are Basic + DA, topped up to half of
+ * pay under the labour codes. More than 6 months in the last year counts as a full year. Permanent staff qualify after
+ * 4 years and 240 days; fixed-term employees after 1 year (Code on Social Security, in force 21 November 2025).
+ */
+export function gratuity(basicDa: number, gross: number, yearsOfService: number, fixedTerm = false): GratuityResult {
+  const w = codeWages(basicDa, gross);
+  const y = clamp(yearsOfService);
+  const whole = Math.floor(y);
+  const years = y - whole > 0.5 ? whole + 1 : whole;
+  const eligible = y >= (fixedTerm ? 1 : 4.66);
+  const raw = eligible ? r((15 * w.wages * years) / 26) : 0;
+  return { eligible, years, wages: w.wages, topUp: w.topUp, amount: Math.min(GRATUITY_CAP, raw), capped: raw > GRATUITY_CAP };
 }
 
 export const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;

@@ -81,3 +81,28 @@ test('inHand: ₹12 lakh CTC in Bengaluru, new regime, PF capped', () => {
   assert.equal(s.employeeEsiMonthly, 0);
   assert.equal(s.taxAnnual, computeTax({ regime: 'NEW', grossAnnualIncome: 97000 * 12 }).totalTax);
 });
+
+test('gratuity matches calcGratuity, for permanent and fixed-term staff', async () => {
+  const { gratuity } = await import('./payroll-calc.ts');
+  const { calcGratuity, GRATUITY_CAP } = await import('../../../../backend/src/modules/payroll/engine/statutory.ts');
+  for (const wages of [15000, 25000, 60000, 400000]) {
+    for (const years of [0.9, 1, 1.4, 4.5, 4.66, 4.7, 5, 7.4, 7.6, 30]) {
+      for (const fixedTerm of [false, true]) {
+        const mine = gratuity(wages, wages, years, fixedTerm);
+        const engine = calcGratuity(wages, years, { fixedTerm });
+        assert.equal(mine.eligible, engine.eligible, `eligible at ₹${wages}, ${years}y, fixedTerm ${fixedTerm}`);
+        assert.equal(mine.amount, engine.amount, `amount at ₹${wages}, ${years}y, fixedTerm ${fixedTerm}`);
+      }
+    }
+  }
+  assert.equal(gratuity(400000, 400000, 30).amount, GRATUITY_CAP);
+});
+
+test('gratuity: ₹30,000 basic for 10 years is ₹1,73,077; allowances over half of pay raise the wage', async () => {
+  const { gratuity } = await import('./payroll-calc.ts');
+  assert.equal(gratuity(30000, 30000, 10).amount, 173077);
+  const g = gratuity(20000, 60000, 10);
+  assert.equal(g.wages, 30000);
+  assert.equal(g.topUp, 10000);
+  assert.equal(g.amount, 173077);
+});
