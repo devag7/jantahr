@@ -12,7 +12,8 @@ import { usePunchStatus } from './queries';
  * and one at 18:30 on a day they checked in but have not checked out. Off until the person turns them on.
  * The schedule is rebuilt whenever the app comes to the front and after every check-in or check-out.
  */
-const supported = Platform.OS === 'android';
+// local notifications: Android and iPhone (channels are Android's; the call does nothing on iOS)
+const supported = Platform.OS === 'android' || Platform.OS === 'ios';
 const ON_KEY = 'jantahr.remind.on';
 const PROMPT_KEY = 'jantahr.remind.prompted';
 const KIND = 'check-in-reminder';

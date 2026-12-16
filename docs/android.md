@@ -6,6 +6,7 @@ JantaHR runs on phones in two ways:
 |---|---|---|
 | Android | Google Play | A native app (`packages/mobile`, React Native on Expo, see its README): employee self-service and manager approvals; HR and payroll administration opens the website |
 | iPhone and iPad | Safari > Share > **Add to Home Screen** | The installable web app (PWA): icon, full screen, offline screen |
+| iPhone (in preparation) | App Store, once approved | The same native app built for iOS: see [ios.md](ios.md) and the [App Review checklist](ios/app-review-checklist.md) |
 
 The Android app talks to the same API as the website, so data and rules change with the backend; screens change
 with a Play release. Until version 2.0.0 (October 2026) the Play app was a Trusted Web Activity of the website

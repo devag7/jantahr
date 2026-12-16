@@ -1,0 +1,39 @@
+# The tab bar of the lighter iPhone app: Home, Attendance, Leave, More. No pay figures, no selfie switch.
+# Each screenshot waits for a text only that screen has, so a tap that lands elsewhere fails the run. Leave is
+# opened from Home: on Attendance the word "Leave" is also a month figure, and the tap went there instead of the tab.
+appId: com.devshipit.jantahr
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "LEAVE LEFT"
+    timeout: 60000
+- takeScreenshot: ${NAME}-home
+- assertNotVisible: ".*take-home.*"
+- assertNotVisible: ".*[Ss]elfie.*"
+- assertNotVisible: "Payslips"
+- tapOn: "Leave"
+- extendedWaitUntil:
+    visible: "BALANCE"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${NAME}-leave
+- tapOn: "Attendance"
+- extendedWaitUntil:
+    visible: "Hours"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${NAME}-attendance
+- tapOn: "More"
+- extendedWaitUntil:
+    visible: "COMPANY"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${NAME}-more
+- tapOn: "Leave"
+- tapOn: ".*Apply for leave.*"
+- extendedWaitUntil:
+    visible: "DATES"
+    timeout: 20000
+- waitForAnimationToEnd
+# open this one in the artifact: the date grid must show seven columns, Sunday to Saturday on one line
+- takeScreenshot: ${NAME}-apply-leave

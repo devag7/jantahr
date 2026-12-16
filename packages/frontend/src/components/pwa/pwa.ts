@@ -47,7 +47,9 @@ export function inAndroidApp() {
   try {
     if (sessionStorage.getItem(ANDROID_APP_KEY)) return true;
     const pkg = process.env.NEXT_PUBLIC_ANDROID_PACKAGE_NAME;
-    const launched = new URLSearchParams(window.location.search).get('source') === 'android-app' || (!!pkg && document.referrer.startsWith(`android-app://${pkg}`));
+    const source = new URLSearchParams(window.location.search).get('source');
+    // the iPhone app sends ios-app: App Store guideline 3.1.1 asks the same of it as Play asks of the Android app
+    const launched = source === 'android-app' || source === 'ios-app' || (!!pkg && document.referrer.startsWith(`android-app://${pkg}`));
     if (launched) sessionStorage.setItem(ANDROID_APP_KEY, '1');
     return launched;
   } catch {

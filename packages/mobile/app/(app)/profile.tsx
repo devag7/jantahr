@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
+import { RECORDS_ON_WEB } from '@/lib/config';
 import { useMyProfile, useUpdateMyProfile } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { formatDate, plural } from '@/lib/format';
@@ -33,7 +34,7 @@ function tenure(joined: string) {
   return `${[y && plural(y, 'year'), m && plural(m, 'month')].filter(Boolean).join(' ')} at the company`;
 }
 
-export default function Profile() {
+function ProfileBody() {
   const q = useMyProfile();
   const update = useUpdateMyProfile();
   const [edit, setEdit] = React.useState<Partial<Record<Key, string>> | null>(null);
@@ -90,4 +91,9 @@ export default function Profile() {
       {!edit && <Text variant="caption" tone="tertiary">Name, date of birth, bank and ID details are changed by your HR team.</Text>}
     </Page>
   );
+}
+
+/** Not in the iPhone app (RECORDS_ON_WEB): anything that still points here lands on Home. */
+export default function Profile() {
+  return RECORDS_ON_WEB ? <Redirect href="/" /> : <ProfileBody />;
 }

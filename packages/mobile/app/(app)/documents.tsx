@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { Redirect } from 'expo-router';
+import { RECORDS_ON_WEB } from '@/lib/config';
 import { useAuth } from '@/auth/auth';
 import { useMyDocuments } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
@@ -9,7 +11,7 @@ import { useToast } from '@/ui/overlays';
 import { useTheme } from '@/ui/theme';
 
 /** Offer letter, ID proofs and the rest HR keeps on file; tap one to open or share it. */
-export default function Documents() {
+function DocumentsBody() {
   const { user } = useAuth();
   const { colors } = useTheme();
   const q = useMyDocuments(user?.employee?.id);
@@ -33,4 +35,9 @@ export default function Documents() {
       )}
     </Page>
   );
+}
+
+/** Not in the iPhone app (RECORDS_ON_WEB): anything that still points here lands on Home. */
+export default function Documents() {
+  return RECORDS_ON_WEB ? <Redirect href="/" /> : <DocumentsBody />;
 }

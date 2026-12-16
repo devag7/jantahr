@@ -92,17 +92,22 @@ export function Section({ title, action, children, style }: { title?: string; ac
 }
 
 /** A tappable list row: icon, title, optional detail and value, chevron when it navigates. Read as one item. */
-export function Row({ icon, iconTone, title, subtitle, value, onPress, chevron = !!onPress, last, right, accessibilityLabel }: {
+export function Row({ icon, iconTone, title, subtitle, value, onPress, chevron = !!onPress, last, right, accessibilityLabel, group = true }: {
   icon?: IconName; iconTone?: string; title: string; subtitle?: string | null; value?: string | null; onPress?: () => void; chevron?: boolean; last?: boolean; right?: React.ReactNode; accessibilityLabel?: string;
+  /** false for a row that holds its own control (a switch): VoiceOver then reaches the control instead of one merged item */
+  group?: boolean;
 }) {
   const { colors } = useTheme();
   const ripple = useRipple();
+  // iOS builds a merged item's label from every text inside it, icon-font glyphs included: say the words ourselves
+  const label = accessibilityLabel ?? (Platform.OS === 'ios' && group ? [title, subtitle, value].filter(Boolean).join(', ') : undefined);
+  const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
   return (
     <Pressable
-      disabled={!onPress} onPress={onPress} accessible accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} {...(onPress ? ripple : {})}
+      disabled={!onPress} onPress={onPress} accessible={group} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={label} {...(onPress ? ripple : {})}
       style={({ pressed }) => [s.row, onPress && pressedStyle(pressed)]}
     >
-      {icon && <View style={[s.rowIcon, { backgroundColor: (iconTone ?? colors.primary) + '1A' }]}><Ionicons name={icon} size={18} color={iconTone ?? colors.primary} /></View>}
+      {icon && <View {...hidden} style={[s.rowIcon, { backgroundColor: (iconTone ?? colors.primary) + '1A' }]}><Ionicons name={icon} size={18} color={iconTone ?? colors.primary} /></View>}
       <View style={[s.rowBody, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text numberOfLines={2}>{title}</Text>
@@ -110,7 +115,7 @@ export function Row({ icon, iconTone, title, subtitle, value, onPress, chevron =
         </View>
         {!!value && <Text tone="secondary" num>{value}</Text>}
         {right}
-        {chevron && <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />}
+        {chevron && <View {...hidden}><Ionicons name="chevron-forward" size={18} color={colors.textTertiary} /></View>}
       </View>
     </Pressable>
   );
@@ -158,7 +163,7 @@ export const Field = React.forwardRef<InputRef, TextInputProps & { label: string
       <TextInput
         ref={ref} placeholderTextColor={colors.textTertiary} cursorColor={colors.primary} selectionColor={colors.primary + '55'} {...p}
         onFocus={(e) => { setFocused(true); p.onFocus?.(e); }} onBlur={(e) => { setFocused(false); p.onBlur?.(e); }}
-        accessibilityLabel={label}
+        accessibilityLabel={label} testID={p.testID ?? `field:${label}`}
         style={[s.input, type.body, { color: colors.text, backgroundColor: colors.card, borderColor: error ? colors.danger : focused ? colors.primary : colors.border }, p.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md }, style as StyleProp<TextStyle>]}
       />
       {error ? <Text variant="caption" tone="danger">{error}</Text> : hint ? <Text variant="caption" tone="tertiary">{hint}</Text> : null}
@@ -266,7 +271,16 @@ export function Page({ children, onRefresh, refreshing = false, style, title, su
   const refresh = onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} progressBackgroundColor={colors.card} progressViewOffset={title ? insets.top : 0} /> : undefined;
   const common = { ...p, style: { flex: 1, backgroundColor: colors.background }, keyboardShouldPersistTaps: 'handled' as const, contentContainerStyle: content, refreshControl: refresh };
   if (Platform.OS === 'web') return <ScrollView {...common}>{header}{children}</ScrollView>;
-  return <KeyboardAwareScrollView {...common} bottomOffset={space.xxl}>{header}{children}</KeyboardAwareScrollView>;
+  const scroll = <KeyboardAwareScrollView {...common} bottomOffset={space.xxl}>{header}{children}</KeyboardAwareScrollView>;
+  // a tab's page has no navigation bar: on iPhone its content would scroll up under the clock and battery, so a strip
+  // of the page colour sits behind the status bar (the wrapper is kept in the tree so the tab still finds its scroll view)
+  if (Platform.OS !== 'ios' || !title) return scroll;
+  return (
+    <View collapsable={false} style={{ flex: 1 }}>
+      {scroll}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.background }} />
+    </View>
+  );
 }
 
 export function Pill({ children, onPress, ...p }: PressableProps & { children: React.ReactNode }) {

@@ -7,7 +7,7 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '@/auth/auth';
-import { webUrl } from '@/lib/config';
+import { RECORDS_ON_WEB, webUrl } from '@/lib/config';
 import { Button, Field, Text, type InputRef } from '@/ui/kit';
 import { BrandMark } from '@/ui/brand';
 import { radius, space, useTheme } from '@/ui/theme';
@@ -55,9 +55,10 @@ export default function SignIn() {
     body = (
       <>
         <Heading title="No JantaHR account" subtitle={notice ?? 'This sign-in is not linked to an employee in any JantaHR company.'} />
-        <Text tone="secondary">Ask your HR team to add you with this email address, or create a company workspace on the website.</Text>
+        <Text tone="secondary">{Platform.OS === 'ios' ? 'Ask your HR team to add you with this email address.' : 'Ask your HR team to add you with this email address, or create a company workspace on the website.'}</Text>
         <Button title="Use a different account" onPress={() => void signOut()} />
-        <Button title="Create a workspace" kind="secondary" onPress={() => void WebBrowser.openBrowserAsync(webUrl('/signup'))} />
+        {/* not on iPhone: sign-up leads to plan choice, and an App Store app must not point at buying elsewhere (3.1.3) */}
+        {Platform.OS !== 'ios' && <Button title="Create a workspace" kind="secondary" onPress={() => void WebBrowser.openBrowserAsync(webUrl('/signup'))} />}
       </>
     );
   } else if (status === 'offline') {
@@ -109,7 +110,7 @@ export default function SignIn() {
           <Text style={{ color: colors.onBrandMuted }}>Your workday in one place.</Text>
         </View>
         {!short && <View style={styles.chips}>
-          {([['finger-print', 'Check in'], ['calendar-outline', 'Leave'], ['wallet-outline', 'Payslips'], ['checkmark-done', 'Approvals']] as const).map(([icon, label]) => (
+          {([['finger-print', 'Check in'], ['calendar-outline', 'Leave'], RECORDS_ON_WEB ? (['people-outline', 'Team'] as const) : (['wallet-outline', 'Payslips'] as const), ['checkmark-done', 'Approvals']] as const).map(([icon, label]) => (
             <View key={label} style={styles.chip}>
               <Ionicons name={icon} size={14} color={colors.ice} />
               <Text variant="caption" style={{ color: colors.onBrand }}>{label}</Text>

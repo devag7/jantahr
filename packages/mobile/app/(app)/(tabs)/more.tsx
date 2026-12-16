@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { isApprover, isBackOffice, useAuth } from '@/auth/auth';
 import { useEss, useHasFeature, useMyAppraisals, useNotifications } from '@/features/queries';
-import { SUPPORT_EMAIL, webUrl } from '@/lib/config';
+import { RECORDS_ON_WEB, SUPPORT_EMAIL, openRecords, webUrl } from '@/lib/config';
 import { Badge, Card, Page, Row, Section, Text } from '@/ui/kit';
 import { BrandMark } from '@/ui/brand';
 import { Avatar } from '@/ui/visual';
@@ -20,7 +20,7 @@ const sendFeedback = () => {
   const details = [
     `App: JantaHR ${Constants.expoConfig?.version ?? ''}`,
     `Phone: ${[device.Brand, device.Model].filter(Boolean).join(' ') || Platform.OS}`,
-    `${Platform.OS === 'android' ? 'Android API' : 'OS'}: ${Platform.Version}`,
+    `${Platform.OS === 'android' ? 'Android API' : Platform.OS === 'ios' ? 'iOS' : 'OS'}: ${Platform.Version}`,
   ].join('\n');
   const body = `What happened, or what would you like?\n\n\n---\n${details}`;
   void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('JantaHR app feedback')}&body=${encodeURIComponent(body)}`);
@@ -33,6 +33,7 @@ export default function More() {
   const ess = useEss();
   const notes = useNotifications();
   const hasExpenses = useHasFeature('expenses');
+  const hasPayroll = useHasFeature('payroll');
   // goals and reviews belong to an employee record; a review waiting on you shows as a badge
   const hasGoals = useHasFeature('performance') && !!user?.employee;
   const reviews = useMyAppraisals(hasGoals);
@@ -47,7 +48,7 @@ export default function More() {
   return (
     <Page title="More">
       <Card padded={false}>
-        <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={`${name}, open profile`}
+        <Pressable onPress={RECORDS_ON_WEB ? openRecords('/me/profile') : () => router.push('/profile')} accessibilityRole="button" accessibilityLabel={`${name}, open profile`}
           android_ripple={Platform.OS === 'android' ? { color: colors.cardPressed, foreground: true } : undefined} style={styles.me}>
           <Avatar name={name} size={60} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -62,7 +63,7 @@ export default function More() {
       {isApprover(user) && (
         <Section title="Manage">
           <Card padded={false}>
-            <Row icon="checkmark-done-outline" title="Approvals" subtitle="Leave, attendance, expenses and more" right={approvals ? <Badge label={String(approvals)} tone="danger" /> : undefined} onPress={() => router.push('/approvals')} />
+            <Row icon="checkmark-done-outline" title="Approvals" subtitle="Leave, attendance, expenses and more" accessibilityLabel={approvals ? `Approvals, ${approvals} waiting` : undefined} right={approvals ? <Badge label={String(approvals)} tone="danger" /> : undefined} onPress={() => router.push('/approvals')} />
             <Row icon="people-outline" iconTone={colors.success} title="My team" subtitle="Who is in today" onPress={() => router.push('/team')} last />
           </Card>
         </Section>
@@ -76,13 +77,14 @@ export default function More() {
 
       <Section title="Me">
         <Card padded={false}>
-          <Row icon="notifications-outline" iconTone={colors.danger} title="Notifications" right={unread ? <Badge label={String(unread)} tone="danger" /> : undefined} onPress={() => router.push('/notifications')} />
-          {hasGoals && <Row icon="trending-up-outline" iconTone={colors.success} title="Goals and reviews" subtitle="Your goals, progress and self-review" right={reviewOpen ? <Badge label="Review open" tone="warning" /> : undefined} onPress={() => router.push('/goals')} />}
+          <Row icon="notifications-outline" iconTone={colors.danger} title="Notifications" accessibilityLabel={unread ? `Notifications, ${unread} unread` : undefined} right={unread ? <Badge label={String(unread)} tone="danger" /> : undefined} onPress={() => router.push('/notifications')} />
+          {hasGoals && <Row icon="trending-up-outline" iconTone={colors.success} title="Goals and reviews" subtitle="Your goals, progress and self-review" accessibilityLabel={reviewOpen ? 'Goals and reviews, your self-review is open' : undefined} right={reviewOpen ? <Badge label="Review open" tone="warning" /> : undefined} onPress={() => router.push('/goals')} />}
           {hasExpenses && <Row icon="receipt-outline" iconTone={colors.warning} title="Expenses" subtitle="Claims and reimbursements" onPress={() => router.push('/expenses')} />}
-          <Row icon="document-attach-outline" iconTone={colors.holiday} title="My documents" onPress={() => router.push('/documents')} />
+          {RECORDS_ON_WEB && hasPayroll && <Row icon="wallet-outline" iconTone={colors.success} title="Payslips" subtitle="Opens the website" onPress={openRecords('/me/payslips')} />}
+          <Row icon="document-attach-outline" iconTone={colors.holiday} title="My documents" subtitle={RECORDS_ON_WEB ? 'Opens the website' : undefined} onPress={RECORDS_ON_WEB ? openRecords('/me/profile') : () => router.push('/documents')} />
           <Row icon="reader-outline" iconTone={colors.leave} title="Policies" onPress={() => router.push('/policies')} />
           <Row icon="sunny-outline" iconTone={colors.warning} title="Holidays" onPress={() => router.push('/holidays')} />
-          <Row icon="person-circle-outline" title="Profile" subtitle="Contact details and emergency contact" onPress={() => router.push('/profile')} last />
+          <Row icon="person-circle-outline" title="Profile" subtitle={RECORDS_ON_WEB ? 'Opens the website' : 'Contact details and emergency contact'} onPress={RECORDS_ON_WEB ? openRecords('/me/profile') : () => router.push('/profile')} last />
         </Card>
       </Section>
 

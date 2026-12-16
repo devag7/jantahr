@@ -60,8 +60,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const bootstrap = React.useCallback(async (): Promise<AuthStatus> => {
     const done = (status: AuthStatus, user: SessionUser | null = null, notice: string | null = null) => { setState({ status, user, notice }); return status; };
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) return done('anonymous');
+    // a secure store that cannot be read (a keychain error) must end at the sign-in screen, not hang on the splash
+    const session = await supabase.auth.getSession().then((r) => r.data.session, () => null);
+    if (!session) return done('anonymous');
     try {
       return done('authenticated', await api.get<SessionUser>('/auth/me'));
     } catch (e) {
@@ -97,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [bootstrap]);
 
   const signInWithGoogle = React.useCallback(async () => {
-    if (!GoogleId) throw new Error('Google sign-in works in the Android app. Sign in with your email here.');
+    if (!GoogleId) throw new Error('Google sign-in is not available here. Sign in with your work email and password.');
     // Google signs the hash of a one-time nonce into the token and Supabase checks it against the nonce itself,
     // so a token copied from elsewhere cannot be replayed
     const nonce = `${Crypto.randomUUID()}${Crypto.randomUUID()}`;

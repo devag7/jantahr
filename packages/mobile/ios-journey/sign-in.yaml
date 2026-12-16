@@ -1,0 +1,33 @@
+# Signs in on a clean install. EMAIL: a demo seed login; NAME: prefix for the screenshot.
+appId: com.devshipit.jantahr
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 90000
+- takeScreenshot: ${NAME}-sign-in
+- tapOn:
+    id: "field:Work email"
+# a fresh simulator can cover the keyboard with its "slide to type" tip
+- tapOn:
+    text: "Continue"
+    optional: true
+- inputText: ${EMAIL}
+- tapOn:
+    id: "field:Password"
+- inputText: "Demo@1234"
+- pressKey: Enter
+# iOS may offer to save the password, and on a slow runner the offer arrives after Home has started to draw:
+# wait for whichever comes first, then dismiss the offer if it is (or becomes) there
+- extendedWaitUntil:
+    visible: "Save Password.*|LEAVE LEFT"
+    timeout: 90000
+- tapOn:
+    text: "Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "LEAVE LEFT"
+    timeout: 60000
+- takeScreenshot: ${NAME}-home
