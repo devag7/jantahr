@@ -24,6 +24,7 @@ export default function GratuityCalculatorPage() {
       primary={{ href: '/signup', label: 'Start free trial' }}
       secondary={{ href: '/payroll-software', label: 'See payroll software' }}
       tool={<GratuityCalculator />}
+      toolSchema={{ path: '/gratuity-calculator', name: 'Gratuity calculator' }}
       sections={[
         { title: 'How gratuity is worked out', points: [
           'Gratuity = 15 × last drawn wages × completed years of service ÷ 26.',
