@@ -23,6 +23,7 @@ export default function HraCalculatorPage() {
       primary={{ href: '/signup', label: 'Start free trial' }}
       secondary={{ href: '/salary-calculator', label: 'In-hand salary calculator' }}
       tool={<HraCalculator />}
+      toolSchema={{ path: '/hra-calculator', name: 'HRA calculator' }}
       sections={[
         { title: 'How the HRA exemption is worked out', points: [
           'The exemption is the lowest of three amounts for the year.',

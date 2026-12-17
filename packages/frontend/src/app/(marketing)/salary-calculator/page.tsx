@@ -23,6 +23,7 @@ export default function SalaryCalculatorPage() {
       primary={{ href: '/signup', label: 'Start free trial' }}
       secondary={{ href: '/pf-calculator', label: 'PF and ESI calculator' }}
       tool={<SalaryCalculator />}
+      toolSchema={{ path: '/salary-calculator', name: 'In-hand salary calculator' }}
       sections={[
         { title: 'From CTC to gross pay', points: [
           'CTC is what the company spends on you in a year, not what you are paid.',

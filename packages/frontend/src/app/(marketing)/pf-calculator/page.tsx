@@ -21,6 +21,7 @@ export default function PfCalculatorPage() {
       primary={{ href: '/signup', label: 'Start free trial' }}
       secondary={{ href: '/payroll-software', label: 'See payroll software' }}
       tool={<PfEsiCalculator />}
+      toolSchema={{ path: '/pf-calculator', name: 'PF and ESI calculator' }}
       sections={[
         { title: 'How PF is worked out', points: [
           'The employee pays 12% of PF wages, deducted from salary.',

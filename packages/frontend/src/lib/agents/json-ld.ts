@@ -70,5 +70,39 @@ export function buildJsonLd({ siteUrl, description, repoUrl, image, operator, pl
   };
 }
 
+/**
+ * Structured data for a free calculator page: the tool itself (WebApplication, free, in INR) and its place on the site
+ * (BreadcrumbList), both tied to the Organization on the home page by its @id. Values come from the caller.
+ */
+export function toolJsonLd({ siteUrl, path, name, description }: { siteUrl: string; path: string; name: string; description: string }) {
+  const url = (p: string) => new URL(p, siteUrl).toString();
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        '@id': url(path + '#tool'),
+        name,
+        description,
+        url: url(path),
+        applicationCategory: 'FinanceApplication',
+        operatingSystem: 'Any (web browser)',
+        browserRequirements: 'Requires JavaScript',
+        isAccessibleForFree: true,
+        inLanguage: 'en-IN',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+        publisher: { '@id': url('/#organization') },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'JantaHR', item: url('/') },
+          { '@type': 'ListItem', position: 2, name, item: url(path) },
+        ],
+      },
+    ],
+  };
+}
+
 /** Serialised for a <script type="application/ld+json"> tag: "<" is escaped so no value can close the tag. */
 export const jsonLdScript = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');

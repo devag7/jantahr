@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { htmlToMarkdown } from './html-to-markdown.ts';
-import { buildJsonLd, jsonLdScript } from './json-ld.ts';
+import { buildJsonLd, jsonLdScript, toolJsonLd } from './json-ld.ts';
 import { handleMcpMessage, handleMcpPayload, mcpServerCard } from './mcp.ts';
 import { prefersMarkdown, varyAccept } from './negotiate.ts';
 
@@ -159,4 +159,16 @@ test('MCP: the discovery document names the endpoint and the tools', () => {
   assert.deepEqual(card.transport, { type: 'streamable-http', endpoint: 'https://hr.example.in/mcp' });
   assert.equal(card.authentication.required, false);
   assert.deepEqual(card.tools.map((t) => t.name), ['echo', 'boom']);
+});
+
+test('toolJsonLd: a free WebApplication tied to the home page organization, with a breadcrumb', () => {
+  const data = toolJsonLd({ siteUrl: 'https://hr.example.in', path: '/hra-calculator', name: 'HRA calculator', description: 'Work out the HRA exemption.' });
+  const [app, crumbs] = data['@graph'];
+  assert.equal(app['@type'], 'WebApplication');
+  assert.equal(app.url, 'https://hr.example.in/hra-calculator');
+  assert.equal(app.offers.price, '0');
+  assert.equal(app.offers.priceCurrency, 'INR');
+  assert.equal(app.isAccessibleForFree, true);
+  assert.deepEqual(app.publisher, { '@id': 'https://hr.example.in/#organization' });
+  assert.deepEqual(crumbs.itemListElement.map((i) => i.item), ['https://hr.example.in/', 'https://hr.example.in/hra-calculator']);
 });
