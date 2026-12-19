@@ -44,6 +44,7 @@ const nextConfig = {
   async redirects() {
     return [
       { source: '/favicon.ico', destination: '/icon.svg', permanent: true },
+      { source: '/:slug(salary-slip-generator|payslip-generator)', destination: '/salary-slip-format', permanent: true },
       // notifications created before the routes were renamed still carry the old links; send them somewhere useful
       { source: '/ess/:path*', destination: '/dashboard', permanent: false },
       { source: '/admin/dashboard', destination: '/dashboard', permanent: false },

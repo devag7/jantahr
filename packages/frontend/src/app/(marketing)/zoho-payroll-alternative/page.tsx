@@ -11,16 +11,20 @@ export const metadata: Metadata = {
 
 /**
  * Zoho Payroll's India prices as its own pricing page showed them on ZOHO_CHECKED (https://www.zoho.com/in/payroll/pricing):
- * Free for up to 10 employees; Standard ₹1,000 an organisation a month billed yearly (₹1,250 monthly) for 25 employees,
- * then ₹40 (₹50) per employee. Re-check that page before changing any figure here, and update the date with it.
+ * Free for up to 10 employees (with EPF, ESI, PT, LWF and TDS); Standard ₹1,000 an organisation a month billed yearly
+ * (₹1,250 monthly) for 25 employees, then ₹40 (₹50) per employee; leave and attendance management only on Premium,
+ * ₹4,000 a month billed yearly (₹5,000 monthly) for 50 employees, then ₹80 (₹100) per employee. Prices before GST.
+ * Re-check that page before changing any figure here, and update the date with it.
  */
-const ZOHO_CHECKED = '15 December 2026';
+const ZOHO_CHECKED = '19 December 2026';
 const ZOHO = { freeUpTo: 10, base: { ANNUAL: 1000, MONTHLY: 1250 }, included: 25, extra: { ANNUAL: 40, MONTHLY: 50 } };
+const ZOHO_PREMIUM = { base: { ANNUAL: 4000, MONTHLY: 5000 }, included: 50, extra: { ANNUAL: 80, MONTHLY: 100 } };
 
 const free = PLANS.find((p) => p.key === 'FREE');
 const standard = PLANS.find((p) => p.key === 'STANDARD');
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const zohoMonth = (n: number, cycle: 'MONTHLY' | 'ANNUAL') => n <= ZOHO.freeUpTo ? 0 : ZOHO.base[cycle] + Math.max(0, n - ZOHO.included) * ZOHO.extra[cycle];
+const zohoPremiumMonth = (n: number, cycle: 'MONTHLY' | 'ANNUAL') => ZOHO_PREMIUM.base[cycle] + Math.max(0, n - ZOHO_PREMIUM.included) * ZOHO_PREMIUM.extra[cycle];
 const jantaMonth = (n: number, cycle: 'MONTHLY' | 'ANNUAL') => standard?.pricePaise ? (standard.pricePaise[cycle] * Math.max(n, standard.minSeats)) / 100 : 0;
 
 const HEADCOUNTS = [10, 25, 50, 100];
@@ -42,7 +46,12 @@ export default function ZohoPayrollAlternativePage() {
         },
         {
           title: 'Where Zoho Payroll costs less',
-          text: `For payroll alone, Zoho Payroll is free for up to ${ZOHO.freeUpTo} employees and costs less than JantaHR at most headcounts. If payroll is all you need, it is the cheaper choice.`,
+          text: `For payroll alone, Zoho Payroll costs less than JantaHR at every headcount above, and it is free for up to ${ZOHO.freeUpTo} employees with PF, ESI, professional tax and TDS. JantaHR’s Free plan has no payroll. If payroll is all you need, Zoho Payroll is the cheaper choice.`,
+        },
+        {
+          title: 'With leave and attendance as well',
+          text: `Zoho Payroll includes leave and attendance management only on its Premium plan. Billed yearly, before GST, against JantaHR Standard, which includes both:`,
+          points: HEADCOUNTS.map((n) => `${n} employees: JantaHR ${rupees(jantaMonth(n, 'ANNUAL'))}, Zoho Payroll Premium ${rupees(zohoPremiumMonth(n, 'ANNUAL'))}.`),
         },
         {
           title: 'What JantaHR adds in the same price',
@@ -56,7 +65,7 @@ export default function ZohoPayrollAlternativePage() {
         },
         {
           title: 'When this matters',
-          text: 'Zoho sells HR, leave and attendance in Zoho People, a separate product with its own plan. If you want payroll and day-to-day HR in one place with one bill, compare the total of both Zoho products with one JantaHR plan for your headcount.',
+          text: 'On Zoho, leave and attendance come with Payroll Premium or with Zoho People, a separate product with its own plan. If you want payroll and day-to-day HR in one place with one bill, compare that total with one JantaHR plan for your headcount.',
         },
         {
           title: 'Moving from Zoho Payroll',
@@ -69,7 +78,7 @@ export default function ZohoPayrollAlternativePage() {
       ]}
       faq={[
         { q: 'Is JantaHR made by Zoho?', a: 'No. JantaHR is an independent product. Zoho Payroll and Zoho People are products of Zoho Corporation, named here only to compare published prices.' },
-        { q: 'Is Zoho Payroll cheaper than JantaHR?', a: `For payroll alone, usually yes: it is free for up to ${ZOHO.freeUpTo} employees. JantaHR’s price also covers leave, attendance, records and self-service, which Zoho sells in Zoho People.` },
+        { q: 'Is Zoho Payroll cheaper than JantaHR?', a: `For payroll alone, yes: it is free for up to ${ZOHO.freeUpTo} employees, and JantaHR’s Free plan has no payroll. JantaHR Standard also covers leave, attendance, onboarding, exits, expenses and a helpdesk; on Zoho, leave and attendance need Payroll Premium or Zoho People.` },
         { q: 'Are these prices current?', a: `JantaHR prices come from our own plans. Zoho prices were read from its India pricing page on ${ZOHO_CHECKED} and may have changed since.` },
       ]}
       closing={{ title: 'Run one month on both.', text: 'Send us last month’s salary sheet and we will set up your workspace for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
