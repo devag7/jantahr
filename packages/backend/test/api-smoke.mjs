@@ -182,7 +182,11 @@ ok('cancel approved future leave restores balance', cancel.data?.status === 'CAN
   const pv = await call('POST', '/leave/preview', emp, { leaveTypeId: clType.id, fromDate: from, toDate: to });
   const parts = pv.data?.byYear || [];
   ok('cross-year preview splits the days by year', parts.length === 2 && parts[0].year === yr && parts[1].year === yr + 1 && parts.reduce((t, p) => t + p.days, 0) === pv.data.totalDays, pv.data);
-  if (parts.length === 2 && parts.every((p) => p.available >= p.days)) {
+  // the seed gives this employee an approved leave 9-10 days from today, which in late December can fall inside this window
+  const mine = (await call('GET', '/leave/applications?scope=mine', emp)).data?.items || [];
+  const taken = mine.find((l) => ['OPEN', 'APPROVED'].includes(l.status) && l.fromDate.slice(0, 10) <= to && l.toDate.slice(0, 10) >= from);
+  if (taken) console.log(`  - cross-year leave: ${taken.fromDate.slice(0, 10)} to ${taken.toDate.slice(0, 10)} is already on leave; split checked by preview only`);
+  else if (parts.length === 2 && parts.every((p) => p.available >= p.days)) {
     const [b0, b1] = [await clUsedIn(yr), await clUsedIn(yr + 1)];
     const x = await call('POST', '/leave/applications', emp, { leaveTypeId: clType.id, fromDate: from, toDate: to, reason: 'smoke: year end' });
     ok('apply cross-year leave', x.status === 201, x.data);
