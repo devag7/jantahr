@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import Link from 'next/link';
 import { Field, FormGrid } from '@/components/common/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -20,6 +21,8 @@ export function SalarySlipMaker() {
   const [employee, setEmployee] = React.useState('Asha Kumar');
   const [empId, setEmpId] = React.useState('EMP001');
   const [designation, setDesignation] = React.useState('Operations Executive');
+  const [pan, setPan] = React.useState('');
+  const [uan, setUan] = React.useState('');
   const [month, setMonth] = React.useState(String(now.getMonth()));
   const [year, setYear] = React.useState(String(now.getFullYear()));
   const [totalDays, setTotalDays] = React.useState('30');
@@ -64,6 +67,8 @@ export function SalarySlipMaker() {
             <Field label="Employee name" htmlFor="ss-emp"><Input id="ss-emp" value={employee} onChange={(ev) => setEmployee(ev.target.value)} /></Field>
             <Field label="Employee ID" htmlFor="ss-id"><Input id="ss-id" value={empId} onChange={(ev) => setEmpId(ev.target.value)} /></Field>
             <Field label="Designation" htmlFor="ss-des"><Input id="ss-des" value={designation} onChange={(ev) => setDesignation(ev.target.value)} /></Field>
+            <Field label="PAN (optional)" htmlFor="ss-pan"><Input id="ss-pan" autoComplete="off" value={pan} onChange={(ev) => setPan(ev.target.value.toUpperCase())} /></Field>
+            <Field label="UAN (optional)" htmlFor="ss-uan"><Input id="ss-uan" inputMode="numeric" autoComplete="off" value={uan} onChange={(ev) => setUan(ev.target.value)} /></Field>
             <Field label="Month" htmlFor="ss-month">
               <NativeSelect id="ss-month" value={month} onChange={(ev) => setMonth(ev.target.value)}>
                 {MONTHS.map((m, i) => <option key={m} value={i}>{m}</option>)}
@@ -103,6 +108,8 @@ export function SalarySlipMaker() {
             <div className="flex justify-between gap-2"><dt className="text-secondary-foreground">Employee ID</dt><dd>{empId}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-secondary-foreground">Designation</dt><dd>{designation}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-secondary-foreground">Paid days</dt><dd className="tabular-nums">{pd} of {td}</dd></div>
+            {pan.trim() && <div className="flex justify-between gap-2"><dt className="text-secondary-foreground">PAN</dt><dd>{pan.trim()}</dd></div>}
+            {uan.trim() && <div className="flex justify-between gap-2"><dt className="text-secondary-foreground">UAN</dt><dd className="tabular-nums">{uan.trim()}</dd></div>}
           </dl>
           <table className="mt-4 w-full text-caption">
             <caption className="sr-only">Earnings and deductions</caption>
@@ -132,9 +139,10 @@ export function SalarySlipMaker() {
           <p className="mt-4 text-fine text-muted-foreground">This is a computer-generated slip and needs no signature.</p>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-4">
-          <button type="button" onClick={() => window.print()} className="rounded-full bg-primary px-5 py-2.5 text-body font-semibold text-primary-foreground">Print or save as PDF</button>
+          <button type="button" onClick={() => window.print()} className="rounded-full bg-primary px-5 py-2.5 text-body font-semibold text-primary-foreground">Download PDF or print</button>
           <p className="text-caption text-secondary-foreground">{e ? `ESI applies because gross pay is ${rupees(ESI_WAGE_CEILING)} or less.` : 'Nothing you type is sent anywhere.'}</p>
         </div>
+        <p className="mt-4 text-caption text-secondary-foreground">Making slips for the whole team every month? <Link href="/signup" className="font-semibold text-primary underline underline-offset-2">JantaHR runs payroll and puts every employee's payslip in their app</Link>, with PF, ESI, PT and TDS worked out.</p>
       </div>
     </div>
   );

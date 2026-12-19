@@ -14,9 +14,14 @@ export function planLines(): string[] {
   });
 }
 
+/** Pages that compare JantaHR with a named product: listed under their own heading in llms.txt rather than under Product. */
+const isComparison = (path: string) => path.endsWith('-alternative') || path === '/open-source-hrms';
+
 /** /llms.txt (llmstxt.org): what the product is, when an agent should reach for it, and where everything is. */
 export function buildLlmsTxt(origin: string): string {
-  const link = (group: string) => PUBLIC_PAGES.filter((p) => p.group === group).map((p) => `- [${p.title}](${origin}${p.path === '/' ? '/' : p.path}): ${p.description}`);
+  const line = (p: (typeof PUBLIC_PAGES)[number]) => `- [${p.title}](${origin}${p.path === '/' ? '/' : p.path}): ${p.description}`;
+  const link = (group: string) => PUBLIC_PAGES.filter((p) => p.group === group && !isComparison(p.path)).map(line);
+  const compared = PUBLIC_PAGES.filter((p) => isComparison(p.path)).map(line);
   return `# JantaHR
 
 > JantaHR is open-source HR and payroll software for companies in India. It runs monthly payroll with PF (EPF), ESI, TDS, professional tax, labour welfare fund and labour-code wages, keeps every statutory due date on a compliance calendar, and gives employees self-service for leave, attendance, payslips and tax declarations. Use the hosted JantaHR Cloud (data stored in India) or self-host the full product free under AGPL-3.0.
@@ -57,6 +62,12 @@ Prices are in Indian rupees. Paid plans start with a ${TRIAL_DAYS}-day trial. Th
 ## Product
 
 ${link('product').join('\n')}
+
+## Compared with
+
+How JantaHR compares on price and features with other HR and payroll software used in India, with the date each rival's figures were checked and where the rival is the better choice.
+
+${compared.join('\n')}
 
 ## Developer resources
 

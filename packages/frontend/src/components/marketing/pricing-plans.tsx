@@ -89,6 +89,7 @@ function Plans({ initial, sync }: { initial: { cycle: Cycle; employees: number }
             <article key={p.key} className="flex flex-col rounded-lg border bg-card p-8">
               <h2 className="text-tagline font-semibold">{p.name}</h2>
               <p className="mt-2 text-caption text-muted-foreground">{p.summary}</p>
+              {p.key === 'STANDARD' && p.pricePaise && <p className="mt-2 text-caption font-semibold">Payroll from {formatRupees(p.pricePaise.ANNUAL)} per employee a month, billed yearly, minimum {p.minSeats}.</p>}
               <div className="mt-6 min-h-[88px]">
                 {p.pricePaise ? (
                   <>
@@ -122,6 +123,7 @@ function Plans({ initial, sync }: { initial: { cycle: Cycle; employees: number }
             <p className="text-tagline font-semibold">₹0</p>
           </div>
           <p className="mt-2 text-caption text-muted-foreground">{free.summary} Up to {free.maxEmployees} employees, forever. Upgrade any time without moving data.</p>
+          <p className="mt-2 text-caption font-semibold">No payroll: payroll, PF, ESI, PT and TDS start on Standard.</p>
         </article>
         <article id="self-hosted" className="rounded-lg border bg-card p-8">
           <div className="flex items-baseline justify-between gap-4">

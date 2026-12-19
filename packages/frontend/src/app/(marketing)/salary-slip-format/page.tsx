@@ -4,7 +4,7 @@ import { SalarySlipMaker } from '@/components/marketing/calculators/salary-slip-
 import { pageDescription } from '@/lib/site/site';
 
 export const metadata: Metadata = {
-  title: 'Salary slip format: free salary slip maker (PDF)',
+  title: 'Free salary slip generator: Indian payslip format, PDF, no sign-up',
   description: pageDescription('/salary-slip-format'),
   alternates: { canonical: '/salary-slip-format' },
 };
@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 export default function SalarySlipFormatPage() {
   return (
     <SolutionPage
-      nav="Salary slip format"
-      title="Salary slip format."
-      lead="Fill in one employee's pay and get a salary slip in the usual Indian format, with PF, ESI and professional tax worked out. Print it or save it as a PDF."
+      nav="Salary slip generator"
+      title="Free salary slip generator."
+      lead="Fill in one employee's pay and get a payslip in the usual Indian format, with PF, ESI, professional tax and TDS on it. Download it as a PDF. No sign-up, and nothing you type leaves your browser."
       primary={{ href: '/signup', label: 'Start free trial' }}
       secondary={{ href: '/payroll-software', label: 'See payroll software' }}
       tool={<SalarySlipMaker />}
@@ -32,11 +32,17 @@ export default function SalarySlipFormatPage() {
           'ESI is 0.75% of gross pay when gross is ₹21,000 a month or less.',
           'Professional tax follows the state\'s slab. Type TDS from your own tax working.',
         ] },
-        { title: 'Payslips for everyone, every month', text: 'JantaHR runs payroll for the whole company and puts each employee\'s payslip PDF in their app. Leave and attendance are free for up to 20 employees; payroll is on paid plans.' },
+        { title: 'How to download the slip as a PDF', points: [
+          'Fill in the company, the employee and the month. Add PAN and UAN if you want them on the slip.',
+          'Type the monthly Basic + DA, HRA and special allowance, and the paid days.',
+          'Choose Download PDF or print, then pick Save as PDF as the printer. Only the slip is printed.',
+        ] },
+        { title: 'Payslips for everyone, every month', text: 'JantaHR runs payroll for the whole company and puts each employee\'s payslip PDF in their app, with PF, ESI, PT, LWF and TDS worked out and the EPF ECR file from the same run. Leave and attendance are free for up to 20 employees; payroll is on the Standard plan, with a free trial.' },
       ]}
       faq={[
         { q: 'Is a salary slip mandatory in India?', a: 'Employers must give wage slips to employees under the labour codes, and banks, landlords and visa offices usually ask for the last three months\' slips.' },
         { q: 'Does a computer-generated salary slip need a signature?', a: 'A slip from a payroll system usually says it is computer-generated and carries no signature. Some banks still ask for a signed and stamped copy; print one and sign it.' },
+        { q: 'Do I need to sign up to make a salary slip?', a: 'No. The generator is free and works without an account. Sign up only if you want JantaHR to make every employee\'s payslip each month.' },
         { q: 'Is anything I type here stored?', a: 'No. The slip is built in your browser and printed from it. Nothing is sent to JantaHR.' },
         { q: 'Who is responsible for these figures?', a: 'The employer. The deductions use the same rules as JantaHR\'s payroll, but have your chartered accountant check before you pay.' },
       ]}

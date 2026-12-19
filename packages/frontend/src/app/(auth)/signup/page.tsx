@@ -15,8 +15,22 @@ import { useStates } from '@/hooks/org/use-org';
 import { errorMessage } from '@/lib/api/client';
 import { INDIAN_STATES } from '@/lib/india';
 import { ROUTES } from '@/lib/constants';
+import { PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
 import { useAuthStore } from '@/stores/auth/auth-store';
 import { trackConversion } from '@/components/analytics/site-analytics';
+
+const FREE_LIMIT = PLANS.find((p) => p.key === 'FREE')?.maxEmployees ?? 20;
+
+const noSubscribe = () => () => {};
+
+/** The plan chosen on the pricing page (?plan=STANDARD|PROFESSIONAL&cycle=…), named with its per-employee price. */
+function chosenPlanLine(search: string): string | null {
+  const q = new URLSearchParams(search);
+  const plan = PLANS.find((p) => p.key === q.get('plan') && (p.key === 'STANDARD' || p.key === 'PROFESSIONAL'));
+  if (!plan?.pricePaise) return null;
+  const cycle = q.get('cycle') === 'MONTHLY' ? 'MONTHLY' : 'ANNUAL';
+  return `You chose ${plan.name}: ${formatRupees(plan.pricePaise[cycle])} per employee a month${cycle === 'ANNUAL' ? ', billed yearly' : ''}, minimum ${plan.minSeats}. You pay nothing until the trial ends.`;
+}
 
 export default function SignupPage() {
   const router = useRouter();
@@ -26,6 +40,7 @@ export default function SignupPage() {
   const [f, setF] = React.useState({ companyName: '', state: 'Maharashtra', firstName: '', lastName: '', email: '', password: '' });
   const [error, setError] = React.useState<string | null>(null);
   const [confirm, setConfirm] = React.useState(false);
+  const planLine = React.useSyncExternalStore(noSubscribe, () => chosenPlanLine(window.location.search), () => null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((s) => ({ ...s, [k]: e.target.value }));
 
   const submit = (e: React.FormEvent) => {
@@ -60,7 +75,8 @@ export default function SignupPage() {
 
   return (
     <>
-      <AuthHeading title="Create your workspace" subtitle="Set up your company: leave types, salary structure and holidays are pre-configured for India." />
+      <AuthHeading title="Create your workspace" subtitle={`Free for up to ${FREE_LIMIT} employees. Every new company gets a ${TRIAL_DAYS}-day trial of payroll and all modules, no card needed.`} />
+      {planLine && <p className="-mt-2 mb-6 text-caption font-semibold">{planLine}</p>}
       <GoogleSignIn signup divider="or sign up with email" />
       <form onSubmit={submit} className="space-y-4">
         <FormError message={error} />
