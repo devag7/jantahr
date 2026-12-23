@@ -39,7 +39,7 @@ export default function HrmsSoftwarePage() {
           'The OSH Code limit of 125 overtime hours a quarter, tracked per employee.',
         ] },
         { title: 'What it costs', points: [
-          `Free for up to ${freeLimit} employees: core HR, leave and attendance.`,
+          `Free for up to ${freeLimit} employees: core HR, leave and attendance${free?.freePayrollMax ? `, plus payroll for up to ${free.freePayrollMax}` : ''}.`,
           `Standard, with payroll and compliance: ${standardPrice}.`,
           `${TRIAL_DAYS} days of every Professional feature to try first, with no card.`,
           'Free setup: send last month\'s salary sheet and we load your company for you.',
@@ -48,7 +48,7 @@ export default function HrmsSoftwarePage() {
       ]}
       faq={[
         { q: 'What is HRMS software?', a: 'A human resource management system keeps employee records and runs the HR work around them: leave, attendance, payroll, statutory compliance, onboarding and exits.' },
-        { q: 'Which HRMS is best for a small business in India?', a: `One that does Indian payroll and compliance without a long rollout. JantaHR is free for up to ${freeLimit} employees and adds payroll on the Standard plan.` },
+        { q: 'Which HRMS is best for a small business in India?', a: `One that does Indian payroll and compliance without a long rollout. JantaHR is free for up to ${freeLimit} employees${free?.freePayrollMax ? `, payroll included up to ${free.freePayrollMax},` : ''} and adds payroll for larger teams on the Standard plan.` },
         { q: 'Does JantaHR file PF and ESI returns?', a: 'It works out every contribution and prepares the EPF ECR and ESI files. You upload them and pay the challans on the EPFO and ESIC portals.' },
         { q: 'Is there a mobile app?', a: `Employees check in, apply for leave and see payslips in a phone browser, which can be added to the home screen. The Android app does the same${ANDROID_PLAY_LIVE ? '.' : ' and is in closed testing on Google Play.'}` },
       ]}

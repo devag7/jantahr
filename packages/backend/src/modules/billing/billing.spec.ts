@@ -21,6 +21,24 @@ describe('entitlements', () => {
     expect(e.features).not.toContain('payroll');
     expect(e.seatLimit).toBe(20);
   });
+  it('Free includes payroll and statutory for up to 10 active employees; above that they are read-only', () => {
+    const small = resolveEntitlements(null, now, 10);
+    expect(small.features).toEqual(expect.arrayContaining(['payroll', 'statutory', 'leave']));
+    expect(small.features).not.toContain('performance');
+    expect(small.readOnlyFeatures).not.toContain('payroll');
+    const big = resolveEntitlements(null, now, 11);
+    expect(big.features).not.toContain('payroll');
+    expect(big.readOnlyFeatures).toEqual(expect.arrayContaining(['payroll', 'statutory']));
+    expect(big.notice).toMatch(/up to 10 employees/);
+    // an expired trial lands on Free: a small company keeps payroll, the rest of Professional stays read-only
+    const lapsed = resolveEntitlements(sub({ status: 'TRIALING', plan: 'FREE', trialEndsAt: d('2026-09-20') }), now, 6);
+    expect(lapsed.features).toContain('payroll');
+    expect(lapsed.readOnlyFeatures).not.toContain('payroll');
+    expect(lapsed.readOnlyFeatures).toContain('performance');
+    // paid plans and an unknown headcount are unchanged
+    expect(resolveEntitlements(sub(), now, 3).features).toEqual(PLANS.STANDARD.features);
+    expect(resolveEntitlements(null, now).features).not.toContain('payroll');
+  });
   it('Google sign-in is on every plan, including a lapsed one', () => {
     for (const p of Object.values(PLANS)) expect(p.features).toContain('googleSignIn');
     expect(resolveEntitlements(sub({ status: 'EXPIRED', lapsedPlan: 'STANDARD' }), now).features).toContain('googleSignIn');

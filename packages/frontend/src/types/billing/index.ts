@@ -17,7 +17,7 @@ export interface Entitlements {
 }
 export interface PlanDef {
   key: PlanKey; name: string; summary: string; pricePaise: { MONTHLY: number; ANNUAL: number } | null;
-  maxEmployees: number | null; minSeats: number; features: FeatureKey[]; highlights: string[];
+  maxEmployees: number | null; minSeats: number; freePayrollMax: number | null; features: FeatureKey[]; highlights: string[];
 }
 export interface GstSplit { taxablePaise: number; cgstPaise: number; sgstPaise: number; igstPaise: number; totalPaise: number }
 export interface Subscription {

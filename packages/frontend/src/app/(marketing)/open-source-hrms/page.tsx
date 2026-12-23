@@ -60,7 +60,7 @@ export default function OpenSourceHrmsPage() {
           title: 'Self-host or use the cloud',
           points: [
             'Self-hosted: every feature, no employee limit, no licence fee. Docker and Supabase on your own server.',
-            `JantaHR Cloud: free for up to ${freeLimit} employees for HR, leave and attendance; payroll on paid plans; data stored in India.`,
+            `JantaHR Cloud: free for up to ${freeLimit} employees for HR, leave and attendance${free?.freePayrollMax ? `, and for payroll up to ${free.freePayrollMax}` : ''}; larger payrolls on paid plans; data stored in India.`,
           ],
         },
         {

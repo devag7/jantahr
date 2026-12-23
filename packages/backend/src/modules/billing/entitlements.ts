@@ -1,4 +1,4 @@
-import { CORE_FEATURES, FEATURES, FeatureKey, PAST_DUE_GRACE_DAYS, PLANS, PlanKey, TRIAL_PLAN } from './plans';
+import { CORE_FEATURES, FEATURES, FeatureKey, FREE_PAYROLL_FEATURES, PAST_DUE_GRACE_DAYS, PLANS, PlanKey, TRIAL_PLAN } from './plans';
 
 export interface SubscriptionLike {
   plan: PlanKey;
@@ -33,8 +33,29 @@ export function selfHostedEntitlements(): Entitlements {
 
 const days = (n: number) => n * 86_400_000;
 
+/**
+ * Free plan for small companies: payroll and statutory work while active employees are within `freePayrollMax`.
+ * Above it they turn read-only (past runs stay visible) until the company upgrades. Unknown headcount = not added.
+ */
+function withFreePayroll(e: Entitlements, activeEmployees: number | null): Entitlements {
+  const max = PLANS.FREE.freePayrollMax;
+  if (e.plan !== 'FREE' || max === null || activeEmployees === null) return e;
+  if (activeEmployees <= max) {
+    return { ...e, features: [...new Set([...e.features, ...FREE_PAYROLL_FEATURES])], readOnlyFeatures: e.readOnlyFeatures.filter((f) => !FREE_PAYROLL_FEATURES.includes(f)) };
+  }
+  return {
+    ...e,
+    readOnlyFeatures: [...new Set([...e.readOnlyFeatures, ...FREE_PAYROLL_FEATURES])],
+    notice: e.notice ?? `Free payroll covers up to ${max} employees and you have ${activeEmployees}. Payroll is read-only until you choose a plan.`,
+  };
+}
+
 /** What a cloud tenant may use right now. Pure: every branch is unit tested. */
-export function resolveEntitlements(sub: SubscriptionLike | null, now = new Date()): Entitlements {
+export function resolveEntitlements(sub: SubscriptionLike | null, now = new Date(), activeEmployees: number | null = null): Entitlements {
+  return withFreePayroll(resolvePlan(sub, now), activeEmployees);
+}
+
+function resolvePlan(sub: SubscriptionLike | null, now: Date): Entitlements {
   const base = { edition: 'cloud' as const, trialEndsAt: sub?.trialEndsAt ?? null, disabledModules: [] as FeatureKey[] };
   const free = (lapsed: PlanKey | null, notice: string | null): Entitlements => ({
     ...base, plan: 'FREE', status: sub?.status ?? 'ACTIVE', features: CORE_FEATURES,

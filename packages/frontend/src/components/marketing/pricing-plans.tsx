@@ -123,7 +123,7 @@ function Plans({ initial, sync }: { initial: { cycle: Cycle; employees: number }
             <p className="text-tagline font-semibold">₹0</p>
           </div>
           <p className="mt-2 text-caption text-muted-foreground">{free.summary} Up to {free.maxEmployees} employees, forever. Upgrade any time without moving data.</p>
-          <p className="mt-2 text-caption font-semibold">No payroll: payroll, PF, ESI, PT and TDS start on Standard.</p>
+          <p className="mt-2 text-caption font-semibold">{free.freePayrollMax ? `Payroll with PF, ESI, PT and TDS free for up to ${free.freePayrollMax} employees; from ${free.freePayrollMax + 1}, payroll is on Standard.` : 'No payroll: payroll, PF, ESI, PT and TDS start on Standard.'}</p>
         </article>
         <article id="self-hosted" className="rounded-lg border bg-card p-8">
           <div className="flex items-baseline justify-between gap-4">
