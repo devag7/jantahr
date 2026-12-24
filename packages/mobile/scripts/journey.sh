@@ -17,6 +17,7 @@ dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out
 tap() {
   local b; b=$(dump | tr '>' '\n' | grep -F "$1" | grep -o 'bounds="[^"]*"' | head -1)
   if [ -z "$b" ]; then echo "  could not find $1"; return 1; fi
+  [ -n "${JOURNEY_VERBOSE:-}" ] && echo "      tap $1 at $b"
   read -r x1 y1 x2 y2 <<< "$(printf '%s' "$b" | grep -oE '[0-9]+' | tr '\n' ' ')"
   adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
 }
@@ -27,7 +28,12 @@ shot() {
   grep -o 'text="[^"]\+"' "$OUT/$1.xml" | sed 's/text="//; s/"$//' > "$OUT/$1.txt"
 }
 expect() { # $1 screen, $2 text that must be on it
-  if grep -qF "$2" "$OUT/$1.txt"; then echo "ok    $1 shows \"$2\""; else echo "::error::$1 does not show \"$2\""; fail=1; fi
+  if grep -qF "$2" "$OUT/$1.txt"; then echo "ok    $1 shows \"$2\""; else
+    echo "::error::$1 does not show \"$2\""; fail=1
+    # what the screen did show, so a failure can be read from the log alone
+    echo "      $1 shows instead:"; head -25 "$OUT/$1.txt" | sed 's/^/        /'
+    grep -o 'content-desc="[^"]\+"' "$OUT/$1.xml" | head -15 | sed 's/^/        /'
+  fi
 }
 absent() { # $1 screen, $2 text or content-desc fragment that must NOT be on it
   if grep -qF "$2" "$OUT/$1.xml"; then echo "::error::$1 still shows \"$2\""; fail=1; else echo "ok    $1 hides \"$2\""; fi
