@@ -13,12 +13,17 @@ import type { Slip } from '@/types/payroll';
 import type { Separation } from '@/types/lifecycle';
 import type { Appraisal, AppraisalDetail, Goal, GoalInput, PendingGoal } from '@/types/performance';
 import type { EssDashboard, ManagerDashboard } from '@/types/reports';
-import { api, errorMessage } from '@/lib/api';
+import { ApiError, api, errorMessage } from '@/lib/api';
+import { locationAdvice, type LocationProblem } from './device';
 import { setSwitchedOff } from '@/lib/nav';
 import { useToast } from '@/ui/overlays';
 
 /** A write that refreshes what it changed, confirms with a toast and explains failures in plain words. */
-export function useAction<V, R>(fn: (v: V) => Promise<R>, opts: { invalidate?: QueryKey[]; success?: string | ((r: R, v: V) => string) } = {}) {
+export function useAction<V, R>(fn: (v: V) => Promise<R>, opts: {
+  invalidate?: QueryKey[]; success?: string | ((r: R, v: V) => string);
+  /** A better sentence for some failures (null keeps the API's own message). */
+  errorText?: (e: unknown, v: V) => string | null;
+} = {}) {
   const qc = useQueryClient();
   const toast = useToast();
   return useMutation({
@@ -28,7 +33,10 @@ export function useAction<V, R>(fn: (v: V) => Promise<R>, opts: { invalidate?: Q
       if (opts.success) toast(typeof opts.success === 'function' ? opts.success(r, v) : opts.success);
     },
     // a dialog on the phone (it must be read); the browser preview has no native dialogs
-    onError: (e) => (Platform.OS === 'web' ? toast(errorMessage(e), 'error') : Alert.alert('That did not work', errorMessage(e))),
+    onError: (e, v) => {
+      const message = opts.errorText?.(e, v) ?? errorMessage(e);
+      if (Platform.OS === 'web') toast(message, 'error'); else Alert.alert('That did not work', message);
+    },
   });
 }
 
@@ -52,8 +60,17 @@ export function useHasFeature(feature: FeatureKey) {
 
 // ---------- attendance ----------
 export const usePunchStatus = (enabled = true) => useQuery({ queryKey: ['punch'], queryFn: () => api.get<PunchStatus>('/attendance/status'), refetchInterval: 60_000, enabled });
-export const usePunch = () => useAction((d: PunchInput) => api.post<PunchStatus>('/attendance/punch', d), {
+/** `location` says why the phone sent no position (or only an approximate one); it is not sent to the API. */
+type PunchVars = PunchInput & { location?: { problem?: LocationProblem; approximate?: boolean } };
+export const usePunch = () => useAction(({ location: _location, ...d }: PunchVars) => api.post<PunchStatus>('/attendance/punch', d), {
   invalidate: [['punch'], ['ess'], ['attendance']], success: (s) => (s.checkedIn ? 'Checked in' : 'Checked out'),
+  // a geo-fenced office refuses a check-in with no position, or from too far: say what to do on this phone
+  errorText: (e, v) => {
+    if (!(e instanceof ApiError) || e.status !== 400) return null;
+    if (/location is required/i.test(e.message)) return locationAdvice(v.location?.problem, false);
+    if (/can be marked within/i.test(e.message) && v.location?.approximate) return `${e.message} ${locationAdvice(undefined, true)}`;
+    return null;
+  },
 });
 export const useMonthLog = (year: number, month: number) => useQuery({ queryKey: ['attendance', 'month', year, month], queryFn: () => api.get<MonthLog>('/attendance/me', { year, month }) });
 export const useMyAttendanceRequests = () => useQuery({ queryKey: ['attendance', 'requests', 'mine'], queryFn: () => api.get<AttendanceRequest[]>('/attendance/requests') });

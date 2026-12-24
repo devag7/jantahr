@@ -28,20 +28,29 @@ export function PunchCard({ hero }: { hero?: boolean }) {
   const s = status.data;
   const elapsed = useElapsed(s?.elapsedSeconds ?? 0, !!s?.checkedIn);
 
+  // a second tap before the first has re-rendered the button as busy would send a second punch
+  const inFlight = React.useRef(false);
   const onPunch = async () => {
-    let photo: string | null = null;
-    if (selfie) {
-      setStep('camera');
-      photo = await takeSelfie().catch(() => null);
-      setStep(null);
-      if (!photo) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      let photo: string | null = null;
+      if (selfie) {
+        setStep('camera');
+        photo = await takeSelfie().catch(() => null);
+        setStep(null);
+        if (!photo) return;
+      }
+      setStep('locating');
+      const pos = await currentPosition().finally(() => setStep(null));
+      // say which punch this is: the server would otherwise toggle, and a stale status could check someone out
+      await punch.mutateAsync({
+        ...(pos.coords ?? {}), logType: s?.checkedIn ? 'OUT' : 'IN', source: 'MOBILE', ...(photo ? { selfie: photo } : {}),
+        location: { problem: pos.problem, approximate: pos.approximate },
+      }).then(() => { setDone(true); setTimeout(() => setDone(false), 1400); }, () => undefined); // failures are explained by usePunch
+    } finally {
+      inFlight.current = false;
     }
-    setStep('locating');
-    const pos = await currentPosition().catch(() => null).finally(() => setStep(null));
-    // say which punch this is: the server would otherwise toggle, and a stale status could check someone out
-    punch.mutate({ ...(pos ?? {}), logType: s?.checkedIn ? 'OUT' : 'IN', source: 'MOBILE', ...(photo ? { selfie: photo } : {}) }, {
-      onSuccess: () => { setDone(true); setTimeout(() => setDone(false), 1400); },
-    });
   };
 
   const fg = hero ? colors.onBrand : colors.text;

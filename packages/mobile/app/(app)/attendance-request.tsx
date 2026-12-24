@@ -52,7 +52,7 @@ function AttendanceRequest() {
           </Card>
         )}
       </Section>
-      <Field label="Reason" value={reason} onChangeText={setReason} multiline maxLength={500} placeholder={kind === 'REGULARIZE' ? 'Forgot to check in; was in office 9:30 to 6' : 'Client visit at Hinjewadi'} />
+      <Field label="Reason" value={reason} onChangeText={setReason} multiline maxLength={500} hint={from && reason.trim().length < 3 ? 'Needed before you can send: a few words for your manager.' : undefined} placeholder={kind === 'REGULARIZE' ? 'Forgot to check in; was in office 9:30 to 6' : 'Client visit at Hinjewadi'} />
       <Button title="Send for approval" loading={create.isPending} disabled={!ready} onPress={submit} />
     </Page>
   );

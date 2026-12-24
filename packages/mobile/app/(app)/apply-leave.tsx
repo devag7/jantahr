@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { Switch, View } from 'react-native';
 import { closeForm } from '@/lib/nav';
-import { previewLeave, useApplyLeave, useHolidays, useLeaveBalance } from '@/features/queries';
+import { previewLeave, useApplyLeave, useHolidays, useLeaveBalance, useLeaveTypes } from '@/features/queries';
 import { errorMessage } from '@/lib/api';
 import { formatDate, plural } from '@/lib/format';
 import { CalendarPicker } from '@/ui/calendar';
-import { Button, Card, ErrorState, Field, Page, Section, Segmented, SkeletonCard, Text } from '@/ui/kit';
+import { Button, Card, EmptyState, ErrorState, Field, Page, Section, Segmented, SkeletonCard, Text } from '@/ui/kit';
 import { ProgressRing } from '@/ui/visual';
 import { leaveHue, space, useTheme } from '@/ui/theme';
 import type { LeavePreview } from '@/types/leave';
@@ -14,6 +14,8 @@ import type { LeavePreview } from '@/types/leave';
 export default function ApplyLeave() {
   const { colors, dark } = useTheme();
   const balance = useLeaveBalance();
+  // only the leave types carry "allow negative balance" (the balance rows do not)
+  const leaveTypes = useLeaveTypes();
   const year = new Date().getFullYear();
   const holidays = [...(useHolidays(year).data ?? []), ...(useHolidays(year + 1).data ?? [])];
   const apply = useApplyLeave();
@@ -37,18 +39,35 @@ export default function ApplyLeave() {
 
   // the API counts the days (weekends, holidays and the sandwich rule depend on the policy)
   React.useEffect(() => {
-    if (!input) return setPreview(null);
+    // drop the last answer first: it was for other dates, and Apply must not go out on it
+    setPreview(null);
+    if (!input) return;
     let live = true;
     previewLeave(input).then((data) => live && setPreview({ data }), (e) => live && setPreview({ error: errorMessage(e) }));
     return () => { live = false; };
   }, [typeId, from, to, halfDay]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selected = types.find((t) => t.leaveTypeId === typeId);
-  const short = !!preview?.data && !selected?.isLWP && preview.data.totalDays > preview.data.available;
-  const submit = () => input && apply.mutate(input, { onSuccess: () => closeForm('/leave') });
+  const negativeOk = !!leaveTypes.data?.find((t) => t.id === typeId)?.allowNegativeBalance;
+  const short = !!preview?.data && !selected?.isLWP && !negativeOk && preview.data.totalDays > preview.data.available;
+  // every picked day is a holiday or weekly off: the API refuses it, so say so here instead of after a tap
+  const nothingToTake = !!preview?.data && preview.data.totalDays <= 0;
+  // a double tap must not send the same leave twice
+  const sending = React.useRef(false);
+  const submit = () => {
+    if (!input || sending.current) return;
+    sending.current = true;
+    apply.mutate(input, { onSuccess: () => closeForm('/leave'), onSettled: () => { sending.current = false; } });
+  };
 
   if (balance.isLoading) return <Page><SkeletonCard rows={3} /></Page>;
   if (balance.isError) return <ErrorState message={errorMessage(balance.error)} onRetry={() => void balance.refetch()} />;
+  // no leave policy assigned yet (a new company's own first account starts like this): say so rather than an empty form
+  if (!types.length) return (
+    <Page>
+      <EmptyState icon="calendar-outline" title="No leave types for you yet" message="Your HR team has not assigned you a leave policy, so there is nothing to apply for. Ask them to assign one (on the website: People > Leave > Policies > Assign)." />
+    </Page>
+  );
   return (
     <Page>
       <Section title="Type">
@@ -82,7 +101,8 @@ export default function ApplyLeave() {
             {preview?.data ? (
               <>
                 <Text>{plural(preview.data.totalDays, 'day')} of {preview.data.leaveType}{preview.data.excludedDates.length ? ` (${plural(preview.data.excludedDates.length, 'holiday or weekly off', 'holidays or weekly offs')} not counted)` : ''}</Text>
-                {!selected?.isLWP && <Text variant="caption" tone={short ? 'danger' : 'secondary'}>{short ? `Only ${preview.data.available} available` : `${plural(Math.max(0, preview.data.available - preview.data.totalDays), 'day')} left after this`}</Text>}
+                {nothingToTake ? <Text variant="caption" tone="danger">These days are all holidays or weekly offs: no leave is needed.</Text>
+                  : !selected?.isLWP && <Text variant="caption" tone={short ? 'danger' : 'secondary'}>{short ? `Only ${preview.data.available} available` : `${plural(Math.max(0, preview.data.available - preview.data.totalDays), 'day')} left after this`}</Text>}
               </>
             ) : preview?.error ? <Text variant="caption" tone="danger">{preview.error}</Text> : <Text variant="caption" tone="secondary">Counting days…</Text>}
           </View>
@@ -91,7 +111,7 @@ export default function ApplyLeave() {
 
       <Field label="Reason (optional)" value={reason} onChangeText={setReason} multiline maxLength={500} placeholder="Family function in Pune" />
       <View style={{ gap: space.sm }}>
-        <Button title="Apply" loading={apply.isPending} disabled={!input || !preview?.data || short} onPress={submit} />
+        <Button title="Apply" loading={apply.isPending} disabled={!input || !preview?.data || short || nothingToTake} onPress={submit} />
         <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>Your manager gets a notification to approve it.</Text>
       </View>
     </Page>

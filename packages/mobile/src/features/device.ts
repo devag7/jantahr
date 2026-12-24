@@ -1,4 +1,4 @@
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Location from 'expo-location';
@@ -9,26 +9,49 @@ const askSettings = (what: string) => Alert.alert(`${what} is off for JantaHR`, 
 ]);
 
 /**
- * The phone's position for a check-in, or null (permission refused, location off, or no fix in 10 s). Offices with
- * a geo-fence refuse a check-in without it; the API says so in its error.
+ * Why a check-in went without a position: permission refused (`denied`), refused for good so only Settings can
+ * change it (`blocked`), the phone's location switched off (`off`), or no fix in 10 s (`nofix`).
+ */
+export type LocationProblem = 'denied' | 'blocked' | 'off' | 'nofix';
+
+/**
+ * The phone's position for a check-in, or null with the reason (see LocationProblem). Offices with a geo-fence refuse
+ * a check-in without it; the API says so in its error, and the app turns that into what to do on this phone.
+ * `approximate` is true when Android shares only approximate location, which can put someone hundreds of metres away.
  */
 let settingsOffered = false;
-export async function currentPosition(): Promise<{ latitude: number; longitude: number } | null> {
+export async function currentPosition(): Promise<
+  { coords: { latitude: number; longitude: number }; approximate: boolean; problem?: undefined } | { coords: null; approximate?: undefined; problem: LocationProblem }
+> {
   try {
     const perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) {
       // Android stops asking after two refusals: point to Settings once per app start, or geo-fenced check-ins stay blocked
       if (!perm.canAskAgain && !settingsOffered) { settingsOffered = true; askSettings('Location'); }
-      return null;
+      return { coords: null, problem: perm.canAskAgain ? 'denied' : 'blocked' };
     }
+    // with location switched off Android fails the request at once: say so instead of a vague "location required"
+    if (!(await Location.hasServicesEnabledAsync().catch(() => true))) return { coords: null, problem: 'off' };
+    const approximate = perm.android?.accuracy === 'coarse';
     const fix = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null),
       new Promise<null>((r) => setTimeout(() => r(null), 10_000)),
     ]);
-    const pos = fix ?? (await Location.getLastKnownPositionAsync());
-    return pos ? { latitude: pos.coords.latitude, longitude: pos.coords.longitude } : null;
+    const pos = fix ?? (await Location.getLastKnownPositionAsync().catch(() => null));
+    return pos ? { coords: { latitude: pos.coords.latitude, longitude: pos.coords.longitude }, approximate } : { coords: null, problem: 'nofix' };
   } catch {
-    return null;
+    return { coords: null, problem: 'nofix' };
+  }
+}
+
+/** What to do on this phone when the API refused a check-in for want of a position (or too far, with approximate location). */
+export function locationAdvice(problem: LocationProblem | undefined, approximate: boolean | undefined): string | null {
+  switch (problem) {
+    case 'off': return 'Your phone\'s location is switched off. Turn on Location from the quick settings, then check in again.';
+    case 'denied': return 'Your company checks your location at check-in. Tap Check in again and choose "While using the app".';
+    case 'blocked': return `Location is not allowed for JantaHR. Open ${Platform.OS === 'ios' ? 'Settings > JantaHR > Location' : 'Android settings > Apps > JantaHR > Permissions > Location'}, allow it, then check in again.`;
+    case 'nofix': return 'Your phone could not find its location in time. Step near a window or outside, wait a few seconds, then try again.';
+    default: return approximate ? 'JantaHR gets only your approximate location, which can be far off. Allow "Use precise location" for JantaHR in Android settings, then try again.' : null;
   }
 }
 
