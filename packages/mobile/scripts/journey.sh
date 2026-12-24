@@ -17,6 +17,15 @@ dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out
 tap() {
   local b; b=$(dump | tr '>' '\n' | grep -F "$1" | grep -o 'bounds="[^"]*"' | head -1)
   if [ -z "$b" ]; then echo "  could not find $1"; return 1; fi
+  [ -n "${JOURNEY_VERBOSE:-}" ] && echo "      tap $1 at $b"
+  read -r x1 y1 x2 y2 <<< "$(printf '%s' "$b" | grep -oE '[0-9]+' | tr '\n' ' ')"
+  adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
+}
+# taps a bottom tab: the last element whose attributes contain $1, because cards above the tab bar can carry the same
+# words (Home lists "Leave Policy" under Policies to read, which 'content-desc="Leave' would otherwise hit first)
+tab() {
+  local b; b=$(dump | tr '>' '\n' | grep -F "$1" | grep -o 'bounds="[^"]*"' | tail -1)
+  if [ -z "$b" ]; then echo "  could not find tab $1"; return 1; fi
   read -r x1 y1 x2 y2 <<< "$(printf '%s' "$b" | grep -oE '[0-9]+' | tr '\n' ' ')"
   adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
 }
@@ -27,7 +36,12 @@ shot() {
   grep -o 'text="[^"]\+"' "$OUT/$1.xml" | sed 's/text="//; s/"$//' > "$OUT/$1.txt"
 }
 expect() { # $1 screen, $2 text that must be on it
-  if grep -qF "$2" "$OUT/$1.txt"; then echo "ok    $1 shows \"$2\""; else echo "::error::$1 does not show \"$2\""; fail=1; fi
+  if grep -qF "$2" "$OUT/$1.txt"; then echo "ok    $1 shows \"$2\""; else
+    echo "::error::$1 does not show \"$2\""; fail=1
+    # what the screen did show, so a failure can be read from the log alone
+    echo "      $1 shows instead:"; head -25 "$OUT/$1.txt" | sed 's/^/        /'
+    grep -o 'content-desc="[^"]\+"' "$OUT/$1.xml" | head -15 | sed 's/^/        /'
+  fi
 }
 absent() { # $1 screen, $2 text or content-desc fragment that must NOT be on it
   if grep -qF "$2" "$OUT/$1.xml"; then echo "::error::$1 still shows \"$2\""; fail=1; else echo "ok    $1 hides \"$2\""; fi
@@ -105,8 +119,8 @@ absent modules-open-tab 'content-desc="Attendance'; absent modules-open-tab "tak
 # a fresh start: no Attendance or Payslips tab, no check-in card, no payslip shortcut
 sign_in employee@jantahr.com Demo@1234
 shot modules-off-home 10; expect modules-off-home "LEAVE LEFT"; absent modules-off-home "Check in"; absent modules-off-home 'content-desc="Attendance'; absent modules-off-home 'content-desc="Payslips'; absent modules-off-home "take-home"
-tap 'content-desc="Leave'; shot modules-off-leave; expect modules-off-leave "Apply for leave"
-tap 'content-desc="More'; tap 'text="Notifications"'; shot modules-off-notifications 3
+tab 'content-desc="Leave'; shot modules-off-leave; expect modules-off-leave "Apply for leave"
+tab 'content-desc="More'; tap 'text="Notifications"'; shot modules-off-notifications 3
 code=$(modules '[]'); [ "$code" = 200 ] && echo "ok    modules switched back on" || { echo "::error::switching modules on answered $code"; fail=1; }
 sign_in employee@jantahr.com Demo@1234
 shot modules-on-home 10; expect modules-on-home "Check in"
@@ -116,7 +130,7 @@ echo "--- dark mode and large text"
 # a few key screens only: this job runs on every push to main
 adb shell cmd uimode night yes >/dev/null; sleep 3
 tap 'content-desc="Home'; shot dark-home 3;   expect dark-home "Check in"
-tap 'content-desc="Leave'; shot dark-leave;   expect dark-leave "Apply for leave"
+tab 'content-desc="Leave'; shot dark-leave;   expect dark-leave "Apply for leave"
 tap 'content-desc="More'; tap 'text="People"'; shot dark-people; expect dark-people "people"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap 'text="Goals and reviews"'; shot dark-goals 4; expect dark-goals "Ship payroll integrations"
