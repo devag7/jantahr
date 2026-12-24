@@ -27,7 +27,7 @@ export default function FreeHrSoftwarePage() {
       secondary={{ href: '/self-hosting', label: 'Self-host it' }}
       sections={[
         { title: `Free for up to ${limit} employees`, points: (free?.features ?? []).map((f) => FEATURE_LABELS[f]) },
-        { title: 'When you need payroll', text: `The Standard plan, at ${monthly('STANDARD')}, adds:`, points: added(standard, free) },
+        { title: 'When you need payroll', text: `${free?.freePayrollMax ? `Payroll is free for up to ${free.freePayrollMax} employees. Above that, the` : 'The'} Standard plan, at ${monthly('STANDARD')}, adds:`, points: added(standard, free), link: { href: '/free-payroll-software', label: 'What free payroll includes' } },
         { title: 'When you need more', text: `The Professional plan, at ${monthly('PROFESSIONAL')}, adds:`, points: added(professional, standard) },
         { title: 'Or run it yourself, free', text: 'JantaHR is open source under the AGPL-3.0 licence. The self-hosted edition is the same code with every feature and no employee limit, on your own servers with Docker and Supabase.' },
         { title: 'Try every feature first', text: `A new workspace starts with ${TRIAL_DAYS} days of every Professional feature, with no card needed. When the trial ends, a team of up to ${limit} moves to the Free plan and nothing is deleted.` },

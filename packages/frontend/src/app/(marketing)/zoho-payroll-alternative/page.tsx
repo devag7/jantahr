@@ -2,23 +2,13 @@ import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
+import { ZOHO, ZOHO_CHECKED, ZOHO_PREMIUM } from '@/components/marketing/rivals.constants';
 
 export const metadata: Metadata = {
   title: 'Zoho Payroll alternative for Indian companies',
   description: pageDescription('/zoho-payroll-alternative'),
   alternates: { canonical: '/zoho-payroll-alternative' },
 };
-
-/**
- * Zoho Payroll's India prices as its own pricing page showed them on ZOHO_CHECKED (https://www.zoho.com/in/payroll/pricing):
- * Free for up to 10 employees (with EPF, ESI, PT, LWF and TDS); Standard ₹1,000 an organisation a month billed yearly
- * (₹1,250 monthly) for 25 employees, then ₹40 (₹50) per employee; leave and attendance management only on Premium,
- * ₹4,000 a month billed yearly (₹5,000 monthly) for 50 employees, then ₹80 (₹100) per employee. Prices before GST.
- * Re-check that page before changing any figure here, and update the date with it.
- */
-const ZOHO_CHECKED = '19 December 2026';
-const ZOHO = { freeUpTo: 10, base: { ANNUAL: 1000, MONTHLY: 1250 }, included: 25, extra: { ANNUAL: 40, MONTHLY: 50 } };
-const ZOHO_PREMIUM = { base: { ANNUAL: 4000, MONTHLY: 5000 }, included: 50, extra: { ANNUAL: 80, MONTHLY: 100 } };
 
 const free = PLANS.find((p) => p.key === 'FREE');
 const standard = PLANS.find((p) => p.key === 'STANDARD');
