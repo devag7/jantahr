@@ -76,7 +76,7 @@ export function EmployeeForm({ initial, mode, submitting, onSubmit, onCancel }: 
       <Card><CardHeader><CardTitle>Personal details</CardTitle></CardHeader><CardContent><FormGrid cols={3}>
         <Field label="First name" htmlFor="fn" required><Input id="fn" required value={f.firstName} onChange={set('firstName')} /></Field>
         <Field label="Middle name" htmlFor="mn"><Input id="mn" value={f.middleName} onChange={set('middleName')} /></Field>
-        <Field label="Last name" htmlFor="ln" required><Input id="ln" required value={f.lastName} onChange={set('lastName')} /></Field>
+        <Field label="Last name" htmlFor="ln" hint="Leave blank for a single name"><Input id="ln" value={f.lastName} onChange={set('lastName')} /></Field>
         <Field label="Work email" htmlFor="em" required><Input id="em" type="email" required value={f.email} onChange={set('email')} /></Field>
         <Field label="Mobile" htmlFor="ph" error={errors.phone}><Input id="ph" value={f.phone} onChange={set('phone')} placeholder="9876543210" /></Field>
         <Field label="Gender" htmlFor="ge" required><NativeSelect id="ge" value={f.gender} onChange={set('gender')}><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></NativeSelect></Field>
@@ -96,7 +96,7 @@ export function EmployeeForm({ initial, mode, submitting, onSubmit, onCancel }: 
         <Field label="Work location" htmlFor="wl"><Input id="wl" value={f.workLocation} onChange={set('workLocation')} /></Field>
         <Field label="Notice period (days)" htmlFor="np"><Input id="np" type="number" min="0" value={f.noticeperiodDays} onChange={set('noticeperiodDays')} /></Field>
         <Field label="System role" htmlFor="ro" hint="Controls what this person can see and do"><NativeSelect id="ro" value={f.role} onChange={set('role')}>{ROLES.filter((r) => canGrantAdmin || !['HR_ADMIN', 'SUPER_ADMIN'].includes(r.value)).map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}</NativeSelect></Field>
-        <Field label="Annual CTC (₹)" htmlFor="ctc" hint="Assign a salary structure separately in Payroll → Salary setup"><Input id="ctc" type="number" min="0" value={f.ctc} onChange={set('ctc')} /></Field>
+        <Field label="Annual CTC (₹)" htmlFor="ctc" hint="Needed for payroll. Payroll → Salary setup turns it into monthly pay for everyone at once"><Input id="ctc" type="number" min="0" value={f.ctc} onChange={set('ctc')} /></Field>
       </FormGrid></CardContent></Card>
 
       <Card><CardHeader><CardTitle>Statutory & bank <span className="ml-2 text-fine font-normal text-muted-foreground">encrypted at rest</span></CardTitle></CardHeader><CardContent><FormGrid cols={3}>

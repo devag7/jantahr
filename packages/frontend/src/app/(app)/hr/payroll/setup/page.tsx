@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,7 +17,7 @@ import { Spinner } from '@/components/common/states';
 import { StatusBadge } from '@/components/common/status-badge';
 import { useAuth } from '@/hooks/auth/use-auth';
 import { useEmployees } from '@/hooks/employees/use-employees';
-import { useAdditional, useCloseLoan, useComponents, useCreateAdditional, useCreateComponent, useCreateLoan, useCreateStructure, useDeleteAdditional, useDeleteComponent, useDeleteStructure, useLoans, usePreviewStructure, useStructures } from '@/hooks/payroll/use-payroll';
+import { useAdditional, useAssignments, useCloseLoan, useComponents, useCreateAdditional, useCreateComponent, useCreateLoan, useCreateStructure, useDeleteAdditional, useDeleteComponent, useDeleteStructure, useLoans, usePreviewStructure, useStructures } from '@/hooks/payroll/use-payroll';
 import { formatDate, formatINR, todayISO } from '@/lib/format';
 import { PAYROLL } from '@/lib/permissions';
 import type { SalaryStructure, StructurePreview } from '@/types/payroll';
@@ -86,6 +87,7 @@ function StructuresTab({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="space-y-4">
       {canEdit && <div className="flex justify-end"><Button onClick={() => { setName(''); setRows([]); setOpen(true); }}><Plus className="mr-1 h-4 w-4" />New structure</Button></div>}
+      {canEdit && <UnassignedNotice onAssign={setAssignTo} structures={structures.data} />}
       <DataTable rows={structures.data} loading={structures.isLoading} error={structures.error} rowKey={(s) => s.id} columns={[
         { key: 'n', header: 'Structure', cell: (s) => <div><p className="font-semibold">{s.name}</p><p className="text-fine text-muted-foreground">{s.description}</p></div> },
         { key: 'c', header: 'Components', cell: (s) => <div className="flex flex-wrap gap-1">{s.components.map((c) => <Badge key={c.id} variant="muted" title={c.formula ?? String(c.amount)}>{c.component.abbr}{c.formula ? ` = ${c.formula}` : ` ₹${c.amount}`}</Badge>)}</div> },
@@ -116,6 +118,34 @@ function StructuresTab({ canEdit }: { canEdit: boolean }) {
           <p className="text-fine text-muted-foreground">PF, ESI, professional tax, LWF and TDS are computed automatically and must not be added here.</p>
         </div>
       </Modal>
+    </div>
+  );
+}
+
+/**
+ * A new company's first stop here: who payroll would skip because they have no salary structure yet, with the
+ * ready-made structure one press away (each person's split comes from the CTC on their profile).
+ */
+function UnassignedNotice({ structures, onAssign }: { structures?: SalaryStructure[]; onAssign: (s: SalaryStructure) => void }) {
+  const emps = useEmployees({ limit: 200, status: 'ACTIVE' });
+  const assignments = useAssignments();
+  const structure = structures?.find((s) => s.isActive);
+  if (!emps.data || !assignments.data || !structure) return null;
+  const assigned = new Set(assignments.data.map((a) => a.employeeId));
+  const missing = emps.data.items.filter((e) => !assigned.has(e.id));
+  if (!missing.length) return null;
+  const noCtc = missing.filter((e) => !e.ctc).length;
+  return (
+    <div role="status" className="flex flex-col gap-3 rounded-md border bg-muted p-4 text-caption sm:flex-row sm:items-center">
+      <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{missing.length} active {missing.length === 1 ? 'employee has' : 'employees have'} no salary structure yet, so payroll skips them.</p>
+        <p className="mt-0.5 text-muted-foreground">
+          Assigning {structure.name} splits each person&apos;s annual CTC into monthly pay; PF, ESI, professional tax and TDS are worked out on top.
+          {noCtc > 0 && <> {noCtc} of them {noCtc === 1 ? 'has' : 'have'} no CTC on their profile: add it from <Link href="/hr/employees" className="font-semibold text-primary hover:underline">Employees</Link> first.</>}
+        </p>
+      </div>
+      <Button size="sm" className="shrink-0 self-start sm:self-center" onClick={() => onAssign(structure)}>Assign {structure.name}</Button>
     </div>
   );
 }
