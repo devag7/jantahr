@@ -1,11 +1,14 @@
+import Link from 'next/link';
 import { MarketingNav } from '@/components/marketing/marketing-nav';
+import { INLINE_LINK } from '@/components/marketing/legal-page';
 import { Pill } from '@/components/marketing/landing';
 import { Faq } from '@/components/marketing/faq';
 import { faqJsonLd } from '@/components/marketing/faq.constants';
 import { jsonLdScript, toolJsonLd } from '@/lib/agents/json-ld';
 import { SITE_URL, pageDescription } from '@/lib/site/site';
 
-export interface SolutionSection { title: string; text?: string; points?: string[] }
+/** A section may end with one link to a related page, shown as underlined text. */
+export interface SolutionSection { title: string; text?: string; points?: string[]; link?: SolutionCta }
 export interface SolutionCta { href: string; label: string }
 
 /**
@@ -61,6 +64,7 @@ export function SolutionPage({ nav, title, lead, primary, secondary, tool, toolS
                     {s.points.map((p) => <li key={p}>{p}</li>)}
                   </ul>
                 )}
+                {s.link && <p className="mt-3 text-body"><Link className={INLINE_LINK} href={s.link.href}>{s.link.label}</Link></p>}
               </article>
             ))}
           </div>
