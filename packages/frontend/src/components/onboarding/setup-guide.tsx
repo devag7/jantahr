@@ -13,13 +13,17 @@ import { useOnboardingStore } from '@/stores/onboarding/onboarding-store';
 import type { SetupStepKey } from '@/types/org';
 
 const STEPS: Record<SetupStepKey, { title: string; why: string; href: string; cta: string }> = {
-  company: { title: 'Add your company details', why: 'PAN, TAN and the registered address are printed on payslips, Form 16 and statutory returns.', href: '/hr/settings?tab=company', cta: 'Add details' },
-  org: { title: 'Create departments and designations', why: 'They drive reporting lines, approvals and every headcount report.', href: '/hr/settings?tab=org', cta: 'Set up' },
-  holidays: { title: "Set this year's holidays", why: 'Leave and attendance skip the days you list here.', href: '/hr/settings?tab=holidays', cta: 'Add holidays' },
-  employees: { title: 'Add your employees', why: 'Add people one at a time or import a spreadsheet. Each person gets their own sign-in.', href: '/hr/employees', cta: 'Add employees' },
-  salary: { title: 'Assign salaries', why: 'Choose a salary structure and CTC for each person. PF, ESI, professional tax and TDS follow from it.', href: '/hr/payroll/setup', cta: 'Assign salaries' },
+  employees: { title: 'Add your employees', why: "Add people one at a time or import your spreadsheet saved as CSV. Put in each person's annual CTC: salaries are assigned from it.", href: '/hr/employees', cta: 'Add employees' },
+  salary: { title: 'Assign salaries', why: 'Put everyone on the ready-made Standard CTC structure in one go, or build your own. PF, ESI, professional tax and TDS follow from it.', href: '/hr/payroll/setup', cta: 'Assign salaries' },
   payroll: { title: 'Run your first payroll', why: 'Generate, review and approve. Payslips, bank advice and filing files come from the same run.', href: '/hr/payroll', cta: 'Open payroll' },
+  company: { title: 'Add your company details', why: 'PAN, TAN and the registered address are printed on payslips, Form 16 and statutory returns. Your first payroll can run before this.', href: '/hr/settings?tab=company', cta: 'Add details' },
+  org: { title: 'Create departments and designations', why: 'Optional: they drive reporting lines, approvals and headcount reports. A CSV import creates them for you.', href: '/hr/settings?tab=org', cta: 'Set up' },
+  holidays: { title: "Set this year's holidays", why: 'Leave and attendance skip the days you list here. National holidays are added for you.', href: '/hr/settings?tab=holidays', cta: 'Add holidays' },
 };
+
+/** What gets a small company to its first payslip comes first; the rest can wait (the API lists the steps in its own order). */
+const ORDER: SetupStepKey[] = ['employees', 'salary', 'payroll', 'company', 'org', 'holidays'];
+const rank = (k: SetupStepKey) => { const i = ORDER.indexOf(k); return i < 0 ? ORDER.length : i; };
 
 /** Setup checklist for a new company. Each step ticks itself off from real data; admins can hide it and bring it back from the account menu. */
 export function SetupGuide() {
@@ -33,7 +37,8 @@ export function SetupGuide() {
   React.useEffect(() => { if (companyId) loadGuide(companyId); }, [companyId, loadGuide]);
 
   if (!admin || !companyId || !q.data || q.data.complete || hidden) return null;
-  const { steps, done, total } = q.data;
+  const { done, total } = q.data;
+  const steps = [...q.data.steps].sort((a, b) => rank(a.key) - rank(b.key));
   const next = steps.find((s) => !s.done)?.key;
   return (
     <Card data-tour="setup-guide" aria-labelledby="setup-guide-title">
@@ -41,7 +46,7 @@ export function SetupGuide() {
         <div className="flex items-start gap-4 px-6 pb-4 pt-5">
           <div className="min-w-0 flex-1">
             <h2 id="setup-guide-title" className="text-body-strong">Get {user.company.name} ready for payroll</h2>
-            <p className="mt-0.5 text-caption text-muted-foreground">{done} of {total} steps done. Each one ticks itself off as you go, in any order.</p>
+            <p className="mt-0.5 text-caption text-muted-foreground">{done} of {total} steps done. The first three get you to a payslip; each step ticks itself off as you go.</p>
             <Progress value={(done / total) * 100} className="mt-3 max-w-md" tone={done === total ? 'success' : 'primary'} />
           </div>
           <button onClick={() => setHidden(companyId, true)} aria-label="Hide setup guide" title="Hide. Bring it back from the account menu."

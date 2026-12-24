@@ -24,8 +24,9 @@ export default function NewEmployeePage() {
         {done?.temporaryPassword && (
           <div className="space-y-3 text-caption"><p className="flex items-center gap-2 text-success"><CheckCircle2 className="h-4 w-4" />Login created. Share this temporary password securely: they must change it at first sign-in.</p>
             <div className="flex items-center justify-between rounded-md bg-muted p-3"><div><p className="text-fine text-muted-foreground">{done.email}</p><p className="font-mono text-body font-semibold">{done.temporaryPassword}</p></div><Button variant="outline" size="icon" aria-label="Copy password" onClick={() => { navigator.clipboard.writeText(done.temporaryPassword ?? ''); toast.success('Copied'); }}><Copy className="h-4 w-4" /></Button></div>
-            <p className="text-fine text-muted-foreground">Next: assign a salary structure under Payroll → Salary setup so they appear in payroll.</p></div>
+          </div>
         )}
+        {done && <p className="mt-3 text-caption text-muted-foreground">Next: payroll pays only people with a salary structure. {done.ctc ? 'Their CTC is saved, so' : 'Add their CTC on their profile, then'} assign one under <Link href="/hr/payroll/setup" className="font-semibold text-primary hover:underline">Salary setup</Link>, for everyone added so far in one go.</p>}
       </Modal>
     </>
   );

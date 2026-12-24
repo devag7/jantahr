@@ -45,11 +45,14 @@ export default function SignupPage() {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    // the workspace is created from these after the email link is opened: catch what the API would refuse now, not then
+    if (f.companyName.trim().length < 2) return setError('Enter your company name.');
+    if (f.firstName.trim().length < 2) return setError('Enter your first name (at least 2 letters).');
     if (!validPassword(f.password)) return setError(PASSWORD_HINT);
     setError(null);
     // arriving from the pricing page with ?plan=: land on Billing with that plan in mind; the trial runs meanwhile
     const plan = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
-    signup.mutate({ ...f, email: f.email.trim() }, {
+    signup.mutate({ ...f, companyName: f.companyName.trim(), firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim() }, {
       onSuccess: (r) => {
         if (r === 'confirm-email' || r === 'authenticated') trackConversion('sign_up', { method: 'email' });
         if (r === 'confirm-email') setConfirm(true);

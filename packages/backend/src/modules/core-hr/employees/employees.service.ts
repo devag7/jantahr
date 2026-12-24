@@ -18,6 +18,7 @@ import { MailService } from '../../notifications/mail.service';
 import { AccountDirectory } from '../../identity/account-directory.service';
 import { IdentityService } from '../../identity/identity.service';
 import { CreateEmployeeDto, EmployeeFilterDto, UpdateEmployeeDto, UpdateSelfDto, UploadDocumentDto } from './employee.dto';
+import { normaliseImportRow } from './import-row';
 import { errorMessage } from '../../../common/utils/errors';
 import { escapeHtml } from '../../../common/utils/html';
 import { platformAdminEmails } from '../../../common/utils/platform-admin';
@@ -356,7 +357,9 @@ export class EmployeesService {
     const failed: { row: number; email?: string; error: string }[] = [];
 
     for (let i = 0; i < rows.length; i++) {
-      const r = rows[i];
+      // headings matched loosely and dates read day-first, so a sheet saved from Excel goes in; bad rows say what to fix
+      const { row: r, errors, email } = normaliseImportRow(rows[i]);
+      if (!r) { failed.push({ row: i + 2, email, error: errors.join('; ') }); continue; }
       try {
         let departmentId: string | undefined;
         if (r.department) {
@@ -377,11 +380,11 @@ export class EmployeesService {
           }
         }
         const dto = plainToInstance(CreateEmployeeDto, {
-          employeeCode: r.employeeCode || undefined, firstName: r.firstName, lastName: r.lastName || '', email: r.email, phone: r.phone || undefined,
-          gender: (r.gender || 'OTHER').toUpperCase(), dateOfJoining: r.dateOfJoining, dateOfBirth: r.dateOfBirth || undefined, departmentId, designationId,
-          ctc: r.ctc ? Number(r.ctc) : undefined, panNumber: r.panNumber || undefined, aadhaarNumber: r.aadhaarNumber || undefined,
-          uanNumber: r.uanNumber || undefined, bankName: r.bankName || undefined, bankAccountNumber: r.bankAccountNumber || undefined, ifscCode: r.ifscCode || undefined,
-          employmentType: r.employmentType || 'Full-time', state: r.state || undefined,
+          employeeCode: r.employeeCode, firstName: r.firstName, middleName: r.middleName, lastName: r.lastName, email: r.email, phone: r.phone,
+          gender: r.gender, dateOfJoining: r.dateOfJoining, dateOfBirth: r.dateOfBirth, departmentId, designationId,
+          ctc: r.ctc, panNumber: r.panNumber, aadhaarNumber: r.aadhaarNumber,
+          uanNumber: r.uanNumber, bankName: r.bankName, bankAccountNumber: r.bankAccountNumber, ifscCode: r.ifscCode,
+          employmentType: r.employmentType, state: r.state,
         });
         // rows never pass through the HTTP ValidationPipe, so validate explicitly
         const problems = await validate(dto, { whitelist: true });
