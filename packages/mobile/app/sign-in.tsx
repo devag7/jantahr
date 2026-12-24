@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '@/auth/auth';
 import { RECORDS_ON_WEB, webUrl } from '@/lib/config';
+import { supabase } from '@/lib/supabase';
 import { Button, Field, Text, type InputRef } from '@/ui/kit';
 import { BrandMark } from '@/ui/brand';
 import { radius, space, useTheme } from '@/ui/theme';
@@ -27,6 +28,14 @@ export default function SignIn() {
   const [busy, setBusy] = React.useState<'password' | 'google' | 'code' | 'retry' | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const passwordRef = React.useRef<InputRef>(null);
+  // which address JantaHR did not find: Google's account sheet picks it, and a phone often holds several
+  const [signedInAs, setSignedInAs] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (status !== 'no-account') return setSignedInAs(null);
+    let live = true;
+    supabase.auth.getSession().then((r) => live && setSignedInAs(r.data.session?.user.email ?? null), () => undefined);
+    return () => { live = false; };
+  }, [status]);
 
   const run = async (kind: NonNullable<typeof busy>, fn: () => Promise<unknown>) => {
     setError(null);
@@ -55,7 +64,8 @@ export default function SignIn() {
     body = (
       <>
         <Heading title="No JantaHR account" subtitle={notice ?? 'This sign-in is not linked to an employee in any JantaHR company.'} />
-        <Text tone="secondary">{Platform.OS === 'ios' ? 'Ask your HR team to add you with this email address.' : 'Ask your HR team to add you with this email address, or create a company workspace on the website.'}</Text>
+        {!!signedInAs && <Text bold accessibilityLiveRegion="polite">Signed in as {signedInAs}</Text>}
+        <Text tone="secondary">{Platform.OS === 'ios' ? 'Ask your HR team to add you with this email address, or use the account they added.' : 'Ask your HR team to add you with this email address, or use the account they added. You can also create a company workspace on the website.'}</Text>
         <Button title="Use a different account" onPress={() => void signOut()} />
         {/* not on iPhone: sign-up leads to plan choice, and an App Store app must not point at buying elsewhere (3.1.3) */}
         {Platform.OS !== 'ios' && <Button title="Create a workspace" kind="secondary" onPress={() => void WebBrowser.openBrowserAsync(webUrl('/signup'))} />}

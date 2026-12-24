@@ -57,17 +57,21 @@ export async function openFile(path: string, fallbackName: string, query?: Recor
   const dir = new Directory(Paths.cache, 'downloads');
   if (!dir.exists) dir.create({ intermediates: true });
   const tmp = new File(dir, `${Date.now()}-${safeName(fallbackName)}`);
-  let file = await File.downloadFileAsync(apiUrl(path, query), tmp, {
-    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), 'X-Download-Link': '1' }, idempotent: true,
-  });
+  // the native downloader's own errors are technical ("unable to download, status 503"): one plain sentence instead
+  const download = (url: string, to: File, headers?: Record<string, string>) =>
+    File.downloadFileAsync(url, to, { headers, idempotent: true }).catch(() => {
+      throw new ApiError('The file could not be downloaded. Check your connection and try again.', 0);
+    });
+  let file = await download(apiUrl(path, query), tmp, { ...(token ? { Authorization: `Bearer ${token}` } : {}), 'X-Download-Link': '1' });
   if (file.type.startsWith(DOWNLOAD_LINK_TYPE) || (file.size < 4096 && (await file.text()).startsWith('{"url"'))) {
     const { url } = JSON.parse(await file.text()) as { url: string };
     file.delete();
-    file = await File.downloadFileAsync(url, new File(dir, `${Date.now()}-${safeName(fallbackName)}`), { idempotent: true });
+    file = await download(url, new File(dir, `${Date.now()}-${safeName(fallbackName)}`));
   }
   if (await file.canPreview().catch(() => false)) {
     await file.preview({ title: fallbackName });
     return;
   }
   if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { dialogTitle: fallbackName, mimeType: file.type || undefined });
+  else throw new ApiError('No app on this phone can open this file. Install a PDF viewer, or download it from the website.', 0);
 }
