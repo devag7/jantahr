@@ -41,32 +41,37 @@ export interface PlanDef {
   /** maximum active employees; null = no limit (paid plans are limited by seats bought) */
   maxEmployees: number | null;
   minSeats: number;
+  /** Free only: payroll and statutory work while active employees are at most this many; null = not offered */
+  freePayrollMax: number | null;
   features: FeatureKey[];
   highlights: string[];
 }
+
+/** What the Free plan adds for small companies (see `freePayrollMax`); above that size these become read-only. */
+export const FREE_PAYROLL_FEATURES: FeatureKey[] = ['payroll', 'statutory'];
 
 const STANDARD_FEATURES: FeatureKey[] = [...CORE_FEATURES, 'payroll', 'statutory', 'lifecycle', 'expenses', 'helpdesk'];
 const PROFESSIONAL_FEATURES: FeatureKey[] = [...STANDARD_FEATURES, 'performance', 'recruitment', 'analytics', 'aiAssistant', 'biometric'];
 
 export const PLANS: Record<PlanKey, PlanDef> = {
   FREE: {
-    key: 'FREE', name: 'Free', summary: 'Core HR, leave and attendance for small teams.',
-    pricePaise: { MONTHLY: 0, ANNUAL: 0 }, maxEmployees: 20, minSeats: 0, features: CORE_FEATURES,
-    highlights: ['Up to 20 employees', 'Leave and attendance', 'Web and mobile self-service', 'DPDP privacy tools', 'Sign in with Google'],
+    key: 'FREE', name: 'Free', summary: 'Core HR, leave and attendance for small teams, with payroll for the smallest.',
+    pricePaise: { MONTHLY: 0, ANNUAL: 0 }, maxEmployees: 20, minSeats: 0, freePayrollMax: 10, features: CORE_FEATURES,
+    highlights: ['Up to 20 employees', 'Payroll with PF, ESI and TDS for up to 10 employees', 'Leave and attendance', 'Web and mobile self-service', 'DPDP privacy tools', 'Sign in with Google'],
   },
   STANDARD: {
     key: 'STANDARD', name: 'Standard', summary: 'Payroll and statutory compliance, done every month.',
-    pricePaise: { MONTHLY: 5900, ANNUAL: 4900 }, maxEmployees: null, minSeats: 10, features: STANDARD_FEATURES,
+    pricePaise: { MONTHLY: 5900, ANNUAL: 4900 }, maxEmployees: null, minSeats: 10, freePayrollMax: null, features: STANDARD_FEATURES,
     highlights: ['Everything in Free', 'Payroll with PF, ESI, PT, LWF and TDS', 'ECR, returns and compliance calendar', 'Onboarding, exits and F&F', 'Expenses and helpdesk'],
   },
   PROFESSIONAL: {
     key: 'PROFESSIONAL', name: 'Professional', summary: 'The full suite for growing companies.',
-    pricePaise: { MONTHLY: 11900, ANNUAL: 9900 }, maxEmployees: null, minSeats: 10, features: PROFESSIONAL_FEATURES,
+    pricePaise: { MONTHLY: 11900, ANNUAL: 9900 }, maxEmployees: null, minSeats: 10, freePayrollMax: null, features: PROFESSIONAL_FEATURES,
     highlights: ['Everything in Standard', 'Performance and appraisals', 'Recruitment and careers page', 'Analytics and custom reports', 'AI policy answers and biometric devices'],
   },
   ENTERPRISE: {
     key: 'ENTERPRISE', name: 'Enterprise', summary: 'Dedicated database, SLA and assisted rollout.',
-    pricePaise: null, maxEmployees: null, minSeats: 250, features: PROFESSIONAL_FEATURES,
+    pricePaise: null, maxEmployees: null, minSeats: 250, freePayrollMax: null, features: PROFESSIONAL_FEATURES,
     highlights: ['Everything in Professional', 'Dedicated Supabase project in India', '99.9% uptime SLA', 'Assisted payroll migration'],
   },
 };

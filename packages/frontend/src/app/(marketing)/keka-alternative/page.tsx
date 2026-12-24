@@ -34,7 +34,7 @@ export default function KekaAlternativePage() {
         {
           title: 'Prices you can see before you talk to anyone',
           points: [
-            `Free: HR, leave and attendance for up to ${freeLimit} employees.`,
+            `Free: HR, leave and attendance for up to ${freeLimit} employees${free?.freePayrollMax ? `, and payroll for up to ${free.freePayrollMax}` : ''}.`,
             `Standard, with payroll and statutory compliance: ${perEmployee(standard)}.`,
             `Professional, with appraisals, hiring and analytics: ${perEmployee(professional)}.`,
             'Setup is free on every plan: we import your employees and salaries for you.',

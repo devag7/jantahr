@@ -35,7 +35,7 @@ export default function FreeHrSoftwarePage() {
       ]}
       faq={[
         { q: 'Is the Free plan really free forever?', a: `Yes, for teams of up to ${limit} employees. Adding employee ${limit + 1} needs a paid plan.` },
-        { q: 'Does the Free plan include payroll?', a: `No. Payroll, statutory filings, onboarding and exits start on the Standard plan. During the ${TRIAL_DAYS}-day trial you can try them all.` },
+        { q: 'Does the Free plan include payroll?', a: free?.freePayrollMax ? `Yes, for up to ${free.freePayrollMax} employees: payroll with PF, ESI, PT and TDS, payslips and statutory files. Larger teams, onboarding and exits are on the Standard plan, and the ${TRIAL_DAYS}-day trial opens everything.` : `No. Payroll, statutory filings, onboarding and exits start on the Standard plan. During the ${TRIAL_DAYS}-day trial you can try them all.` },
         { q: 'Can we move to self-hosting later?', a: 'Yes. Both editions run the same code and database schema, so a Postgres dump from one restores into the other.' },
       ]}
       closing={{ title: 'Set up your team today.', text: `Free for up to ${limit} employees. We can set it up for you at no cost.`, cta: { href: '/signup', label: 'Start for free' } }}

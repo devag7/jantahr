@@ -5,13 +5,14 @@ export const PLANS: PlanDef[] = [
   {
     "key": "FREE",
     "name": "Free",
-    "summary": "Core HR, leave and attendance for small teams.",
+    "summary": "Core HR, leave and attendance for small teams, with payroll for the smallest.",
     "pricePaise": {
       "MONTHLY": 0,
       "ANNUAL": 0
     },
     "maxEmployees": 20,
     "minSeats": 0,
+    "freePayrollMax": 10,
     "features": [
       "core",
       "leave",
@@ -22,6 +23,7 @@ export const PLANS: PlanDef[] = [
     ],
     "highlights": [
       "Up to 20 employees",
+      "Payroll with PF, ESI and TDS for up to 10 employees",
       "Leave and attendance",
       "Web and mobile self-service",
       "DPDP privacy tools",
@@ -38,6 +40,7 @@ export const PLANS: PlanDef[] = [
     },
     "maxEmployees": null,
     "minSeats": 10,
+    "freePayrollMax": null,
     "features": [
       "core",
       "leave",
@@ -69,6 +72,7 @@ export const PLANS: PlanDef[] = [
     },
     "maxEmployees": null,
     "minSeats": 10,
+    "freePayrollMax": null,
     "features": [
       "core",
       "leave",
@@ -102,6 +106,7 @@ export const PLANS: PlanDef[] = [
     "pricePaise": null,
     "maxEmployees": null,
     "minSeats": 250,
+    "freePayrollMax": null,
     "features": [
       "core",
       "leave",

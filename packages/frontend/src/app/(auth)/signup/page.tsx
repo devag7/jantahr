@@ -20,6 +20,7 @@ import { useAuthStore } from '@/stores/auth/auth-store';
 import { trackConversion } from '@/components/analytics/site-analytics';
 
 const FREE_LIMIT = PLANS.find((p) => p.key === 'FREE')?.maxEmployees ?? 20;
+const FREE_PAYROLL = PLANS.find((p) => p.key === 'FREE')?.freePayrollMax ?? 0;
 
 const noSubscribe = () => () => {};
 
@@ -75,7 +76,7 @@ export default function SignupPage() {
 
   return (
     <>
-      <AuthHeading title="Create your workspace" subtitle={`Free for up to ${FREE_LIMIT} employees. Every new company gets a ${TRIAL_DAYS}-day trial of payroll and all modules, no card needed.`} />
+      <AuthHeading title="Create your workspace" subtitle={`Free for up to ${FREE_LIMIT} employees${FREE_PAYROLL ? `, with payroll free up to ${FREE_PAYROLL}` : ''}. Every new company gets a ${TRIAL_DAYS}-day trial of payroll and all modules, no card needed.`} />
       {planLine && <p className="-mt-2 mb-6 text-caption font-semibold">{planLine}</p>}
       <GoogleSignIn signup divider="or sign up with email" />
       <form onSubmit={submit} className="space-y-4">

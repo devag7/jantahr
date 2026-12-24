@@ -29,12 +29,14 @@ export class EntitlementsService {
   async for(companyId: string): Promise<Entitlements> {
     const hit = this.cache.get(companyId);
     if (hit && Date.now() - hit.at < TTL_MS) return hit.e;
-    const [company, sub] = await Promise.all([
+    const [company, sub, active] = await Promise.all([
       this.prisma.company.findUnique({ where: { id: companyId }, select: { disabledModules: true } }),
       isCloud() ? this.prisma.subscription.findUnique({ where: { companyId } }) : Promise.resolve(null),
+      // headcount decides whether a Free company gets payroll (PLANS.FREE.freePayrollMax)
+      isCloud() ? this.prisma.employee.count({ where: { companyId, status: { not: 'LEFT' } } }) : Promise.resolve(null),
     ]);
     // switched-off modules apply on both editions; the plan only applies on the cloud
-    const e = withDisabledModules(isCloud() ? resolveEntitlements(sub as SubscriptionLike | null) : selfHostedEntitlements(), effectiveDisabled(company?.disabledModules));
+    const e = withDisabledModules(isCloud() ? resolveEntitlements(sub as SubscriptionLike | null, new Date(), active) : selfHostedEntitlements(), effectiveDisabled(company?.disabledModules));
     this.cache.set(companyId, { at: Date.now(), e });
     return e;
   }
