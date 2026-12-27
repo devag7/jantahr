@@ -18,6 +18,8 @@ A web app for HR, an Android app for employees. Self-host it free, or use the cl
 
 **[Website](https://jantahr.devshipit.com)** · **[Try it free](https://jantahr.devshipit.com/signup)** · [All features](https://jantahr.devshipit.com/features) · [Self-host](deploy/self-hosted/README.md) · [Developer guide](docs/development.md) · [Discussions](https://github.com/devag7/jantahr/discussions)
 
+Free tools, no sign-up: [Gratuity calculator](https://jantahr.devshipit.com/gratuity-calculator) · [Salary slip generator](https://jantahr.devshipit.com/salary-slip-format) · [In-hand salary calculator](https://jantahr.devshipit.com/salary-calculator) · [HRA calculator](https://jantahr.devshipit.com/hra-calculator) · [PF and ESI calculator](https://jantahr.devshipit.com/pf-calculator)
+
 ⭐ If JantaHR is useful to your team, <a href="https://github.com/devag7/jantahr">star the repo</a> so other Indian companies can find it.
 
 <br>
