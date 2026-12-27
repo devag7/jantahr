@@ -16,6 +16,11 @@ const GROUPS: { title: string; features: FeatureKey[] }[] = [
   { title: 'Growth', features: ['performance', 'recruitment', 'analytics', 'aiAssistant', 'biometric'] },
 ];
 
+// what the Free plan includes for small companies (backend: FREE_PAYROLL_FEATURES in billing/plans.ts, capped by freePayrollMax)
+const FREE_PAYROLL_FEATURES: FeatureKey[] = ['payroll', 'statutory'];
+/** Free payroll applies to this plan and feature: included only up to the plan's freePayrollMax employees. */
+const freeUpTo = (p: PlanDef, f: FeatureKey) => (!p.features.includes(f) && p.freePayrollMax && FREE_PAYROLL_FEATURES.includes(f) ? p.freePayrollMax : null);
+
 function monthlyTotal(p: PlanDef, cycle: Cycle, employees: number) {
   if (!p.pricePaise) return null;
   const seats = Math.max(p.minSeats, employees);
@@ -166,7 +171,10 @@ function ComparisonTable() {
             {g.features.map((f) => (
               <tr key={f} className="hover:bg-muted/60">
                 <th scope="row" className="border-b border-divider py-2.5 pr-4 text-left font-normal text-secondary-foreground">{FEATURE_LABELS[f]}</th>
-                {PLANS.map((p) => <td key={p.key} className="border-b border-divider px-3 py-2.5 text-center"><Included yes={p.features.includes(f)} /></td>)}
+                {PLANS.map((p) => {
+                  const upTo = freeUpTo(p, f);
+                  return <td key={p.key} className="border-b border-divider px-3 py-2.5 text-center">{upTo ? <span className="text-fine text-secondary-foreground">Up to {upTo} employees</span> : <Included yes={p.features.includes(f)} />}</td>;
+                })}
               </tr>
             ))}
           </tbody>
@@ -184,11 +192,11 @@ function ComparisonCards() {
         <section key={p.key} aria-label={`${p.name} plan`} className="rounded-lg border bg-background p-5">
           <h3 className="text-body-strong">{p.name}</h3>
           {GROUPS.map((g) => {
-            const has = g.features.filter((f) => p.features.includes(f));
+            const has = g.features.filter((f) => p.features.includes(f) || freeUpTo(p, f));
             return has.length ? (
               <div key={g.title} className="mt-4">
                 <p className="text-fine font-semibold text-muted-foreground">{g.title}</p>
-                <ul className="mt-2 space-y-2">{has.map((f) => <li key={f} className="flex gap-2.5 text-caption"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{FEATURE_LABELS[f]}</li>)}</ul>
+                <ul className="mt-2 space-y-2">{has.map((f) => <li key={f} className="flex gap-2.5 text-caption"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{FEATURE_LABELS[f]}{freeUpTo(p, f) ? `, up to ${freeUpTo(p, f)} employees` : ''}</li>)}</ul>
               </div>
             ) : null;
           })}
