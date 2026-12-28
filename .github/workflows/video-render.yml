@@ -39,8 +39,8 @@ jobs:
       - name: Stills
         run: |
           mkdir -p out/stills
-          for c in Smb16x9 Smb9x16; do
-            for f in 60 140 267 345 500 575 640 722 778 927 997 1217 1462; do
+          for c in Product16x9 Product9x16; do
+            for f in 0 20 60 100 122 175 290 330 380 440 470 540 575 655 700 800; do
               npx remotion still src/index.ts $c out/stills/$c-$f.png --frame=$f --log=error
             done
           done
@@ -48,10 +48,12 @@ jobs:
         # a commit message containing [stills] renders only the stills
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.full || github.event_name == 'push' && !contains(github.event.head_commit.message, '[stills]') }}
         run: |
-          npx remotion render src/index.ts Smb16x9 out/jantahr-smb-wide.mp4 --crf=18 --log=error
-          npx remotion render src/index.ts Smb9x16 out/jantahr-smb-vertical.mp4 --crf=18 --log=error
+          npx remotion render src/index.ts Product16x9 out/jantahr-product-wide.mp4 --crf=18 --log=error
+          npx remotion render src/index.ts Product9x16 out/jantahr-product-vertical.mp4 --crf=18 --log=error
+          npx remotion render src/index.ts ProductLoop16x9 out/jantahr-product-loop-wide.mp4 --crf=18 --muted --log=error
+          npx remotion render src/index.ts ProductLoop9x16 out/jantahr-product-loop-vertical.mp4 --crf=18 --muted --log=error
           # the soundtrack alone, for a listening and transcription check
-          npx remotion ffmpeg -v error -y -i out/jantahr-smb-wide.mp4 -vn -c:a libmp3lame -b:a 192k out/jantahr-smb-sound.mp3
+          npx remotion ffmpeg -v error -y -i out/jantahr-product-wide.mp4 -vn -c:a libmp3lame -b:a 192k out/jantahr-product-sound.mp3
       - name: Push to the output branch
         run: |
           src_sha=$(git rev-parse --short HEAD)

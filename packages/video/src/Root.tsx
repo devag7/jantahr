@@ -5,6 +5,7 @@ import { TEASER_FRAMES, Teaser } from './Teaser';
 import { fontsReady } from './theme';
 import { SMB_FRAMES, SmbDemo } from './smb/SmbDemo';
 import { defaultClaims } from './script';
+import { LOOP_FRAMES, PRODUCT_FRAMES, Product, ProductLoop } from './product/Product';
 
 const fonts = delayRender('Inter');
 fontsReady.then(() => continueRender(fonts));
@@ -35,6 +36,12 @@ export const RemotionRoot: React.FC = () => (
     <Folder name="SmallBusiness">
       <Composition id="Smb16x9" component={SmbDemo} durationInFrames={SMB_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ captions: false, audio: true }} />
       <Composition id="Smb9x16" component={SmbDemo} durationInFrames={SMB_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ captions: true, audio: true }} />
+    </Folder>
+    <Folder name="Product">
+      <Composition id="Product16x9" component={Product} durationInFrames={PRODUCT_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ audio: true }} />
+      <Composition id="Product9x16" component={Product} durationInFrames={PRODUCT_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ audio: true }} />
+      <Composition id="ProductLoop16x9" component={ProductLoop} durationInFrames={LOOP_FRAMES} fps={30} width={1920} height={1080} />
+      <Composition id="ProductLoop9x16" component={ProductLoop} durationInFrames={LOOP_FRAMES} fps={30} width={1080} height={1920} />
     </Folder>
   </>
 );
