@@ -4,7 +4,7 @@ import { Pill } from '@/components/marketing/landing';
 import { faqJsonLd } from '@/components/marketing/faq.constants';
 import { FEATURE_GROUPS, HOW_TO, NOT_YET, type Feature } from '@/components/marketing/features.constants';
 import { jsonLdScript } from '@/lib/agents/json-ld';
-import { TRIAL_DAYS, lowestPlanWith } from '@/lib/plans';
+import { TRIAL_DAYS, freeUpTo, lowestPlanWith } from '@/lib/plans';
 import { absoluteUrl } from '@/lib/site/site';
 
 /** A stable anchor for a feature row (#monthly-payroll-run), so a link or a citation can point at one line. */
@@ -17,7 +17,9 @@ function planOf(f: Feature) {
   if (!f.gate) return 'On every plan.';
   const plan = lowestPlanWith(f.gate);
   if (!plan) return null;
-  return plan.key === 'FREE' ? 'On every plan.' : `On the ${plan.name} plan and above.`;
+  if (plan.key === 'FREE') return 'On every plan.';
+  const upTo = freeUpTo(f.gate);
+  return upTo ? `Free for up to ${upTo} employees; on the ${plan.name} plan and above for larger teams.` : `On the ${plan.name} plan and above.`;
 }
 
 /**

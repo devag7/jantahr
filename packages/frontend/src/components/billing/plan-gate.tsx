@@ -44,8 +44,8 @@ export function PlanGate({ children }: { children: React.ReactNode }) {
     return (
       <>
         <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-5 py-3">
-          <p className="text-caption"><span className="font-semibold">Read-only.</span> Your subscription is not active, so you can view this data but not change it.</p>
-          {canBuy && <Button asChild size="sm"><Link href="/hr/billing">Renew plan</Link></Button>}
+          <p className="text-caption"><span className="font-semibold">Read-only.</span> Your current plan does not cover this, so you can view this data but not change it. Nothing is deleted.</p>
+          {canBuy && <Button asChild size="sm"><Link href="/hr/billing">Choose a plan</Link></Button>}
         </div>
         {children}
       </>

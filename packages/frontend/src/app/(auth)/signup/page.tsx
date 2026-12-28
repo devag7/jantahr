@@ -30,7 +30,7 @@ function chosenPlanLine(search: string): string | null {
   const plan = PLANS.find((p) => p.key === q.get('plan') && (p.key === 'STANDARD' || p.key === 'PROFESSIONAL'));
   if (!plan?.pricePaise) return null;
   const cycle = q.get('cycle') === 'MONTHLY' ? 'MONTHLY' : 'ANNUAL';
-  return `You chose ${plan.name}: ${formatRupees(plan.pricePaise[cycle])} per employee a month${cycle === 'ANNUAL' ? ', billed yearly' : ''}, minimum ${plan.minSeats}. You pay nothing until the trial ends.`;
+  return `You chose ${plan.name}: ${formatRupees(plan.pricePaise[cycle])} per employee a month${cycle === 'ANNUAL' ? ', billed yearly' : ''}, minimum ${plan.minSeats}. No card is needed for the trial; you pay only when you choose a plan.`;
 }
 
 export default function SignupPage() {

@@ -41,7 +41,7 @@ export function Landing() {
         <section className="bg-background px-4 pb-16 pt-12 sm:pb-20 sm:pt-20">
           <div className="mx-auto max-w-[980px] text-center">
             <h1 className="rise text-display font-semibold sm:text-hero">Payroll that keeps up<br className="hidden sm:block" /> with Indian law.</h1>
-            <p className="rise-2 mx-auto mt-5 max-w-[720px] text-tagline font-normal text-secondary-foreground sm:text-lead">PF, ESI, TDS and professional tax worked out every month, for companies of 10 to 200 people.</p>
+            <p className="rise-2 mx-auto mt-5 max-w-[720px] text-tagline font-normal text-secondary-foreground sm:text-lead">PF, ESI, TDS and professional tax worked out every month, for companies of up to 200 people. Payroll is free for up to 10 employees.</p>
             <div className="rise-2 mt-8 flex flex-wrap items-center justify-center gap-4">
               <Pill href="/signup">Start free trial</Pill>
               <Pill href="/pricing" variant="outline">See pricing</Pill>
@@ -59,6 +59,18 @@ export function Landing() {
               <li key={text} className="flex items-center gap-2.5 whitespace-nowrap text-body text-secondary-foreground"><Icon className="h-5 w-5 shrink-0 text-foreground" aria-hidden />{text}</li>
             ))}
           </ul>
+        </section>
+
+        {/* a 42-second walk-through for a small business owner, from real screens of the demo company; nothing loads until play */}
+        <section aria-labelledby="demo-video" className="bg-background px-4 pt-20 sm:pt-24">
+          <div className="mx-auto max-w-[980px] text-center">
+            <h2 id="demo-video" className="text-display-sm font-semibold sm:text-display">See it in 40 seconds.</h2>
+            <p className="mt-4 text-body text-secondary-foreground">What JantaHR does for a small business each month, from payroll to payslips on the phone.</p>
+            <video className="mt-10 aspect-video w-full rounded-xl border bg-card shadow-sm" controls playsInline preload="none" poster="/marketing/demo/jantahr-demo-poster.webp" aria-label="JantaHR in 40 seconds: a product walk-through with a voiceover">
+              <source src="/marketing/demo/jantahr-demo.mp4" type="video/mp4" />
+              <track kind="captions" src="/marketing/demo/jantahr-demo.en.vtt" srcLang="en" label="English" default />
+            </video>
+          </div>
         </section>
 
         {/* the product, area by area: pill tabs over one panel each (every panel stays in the HTML) */}

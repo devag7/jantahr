@@ -67,7 +67,7 @@ function Cloud({ d }: { d: BillingOverview }) {
         <StatCard label="Payments" value={payable ? (d.provider === 'razorpay' ? 'Razorpay' : 'Test mode') : d.provider ? 'Unavailable' : 'Not set up'} hint={d.provider === 'mock' ? 'Development payments, no money moves' : undefined} tone={d.provider && !payable ? 'warning' : 'default'} />
       </div>
 
-      {androidApp && <p role="status" className="rounded-lg border bg-muted px-5 py-4 text-caption">Plans and payments are not available in the mobile app.</p>}
+      {androidApp && <p role="status" className="rounded-lg border bg-muted px-5 py-4 text-caption">Plans and payments are not available in the mobile app. The account owner can choose a plan from a web browser.</p>}
       {owner && d.provider && !payable && !androidApp && (
         <p role="status" className="flex gap-3 rounded-lg border bg-muted px-5 py-4 text-caption"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden /><span>
           <span className="font-semibold">Online payment is temporarily unavailable.</span> Nothing has been charged and your current plan{sub?.status === 'TRIALING' ? ' and trial are' : ' is'} unchanged. Please try again later.
@@ -80,7 +80,9 @@ function Cloud({ d }: { d: BillingOverview }) {
           <span className="font-semibold">This plan was bought in test mode.</span> Live payments are now on, so it cannot be changed or cancelled here. Choose a plan below to start a real subscription; it replaces this one.
         </span></p>
       )}
-      {owner && d.provider && !androidApp && (paid && !d.subscriptionOnOtherAccount ? <ManagePlan d={d} /> : payable && <ChoosePlan d={d} />)}
+      {owner && d.provider && !androidApp && paid && !d.subscriptionOnOtherAccount && <ManagePlan d={d} />}
+      {/* a cancelled plan can be replaced straight away (the backend allows a new checkout), so offer the plans again */}
+      {owner && d.provider && !androidApp && payable && (!paid || d.subscriptionOnOtherAccount || sub?.status === 'CANCELLED') && <ChoosePlan d={d} />}
       {!owner && !androidApp && <p className="text-caption text-muted-foreground">Only the account owner (Super admin) can change the plan.</p>}
       {!d.provider && owner && !androidApp && <p className="text-caption text-muted-foreground">Online payments are not configured on this server. Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_PLAN_IDS on the API.</p>}
 
@@ -137,7 +139,7 @@ function ChoosePlan({ d }: { d: BillingOverview }) {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Choose a plan</CardTitle><CardDescription>Prices are per employee per month{d.gstRate ? ', before 18% GST' : ''}.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>Choose a plan</CardTitle><CardDescription>Prices are per employee per month{d.gstRate ? ', before 18% GST' : ''}.{d.subscription?.status === 'TRIALING' ? ' Paying now starts the paid plan today, in place of the rest of the trial.' : ''}</CardDescription></CardHeader>
       <CardContent className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Plan">
           {buyable.map((p) => (
@@ -157,7 +159,7 @@ function ChoosePlan({ d }: { d: BillingOverview }) {
             ))}
           </div>
           <label className="flex flex-col gap-2 text-caption font-semibold">Seats
-            <Input type="number" min={min} value={seats} onChange={(e) => setSeats(e.target.value)} className="w-32" aria-describedby="seats-hint" />
+            <Input type="number" min={min} value={seats} onChange={(e) => setSeats(e.target.value)} onBlur={() => setSeats(String(n))} className="w-32" aria-describedby="seats-hint" />
           </label>
           <p id="seats-hint" className="pb-3 text-fine text-muted-foreground">At least {min} ({d.usage.activeEmployees} active employees)</p>
         </div>

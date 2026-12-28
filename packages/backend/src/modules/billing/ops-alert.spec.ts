@@ -42,13 +42,17 @@ describe('operator alerts', () => {
       const subscription = {
         findMany: jest.fn()
           .mockResolvedValueOnce([{ companyId: 'old' }]) // trials already over
-          .mockResolvedValueOnce([{ companyId: 'soon', trialEndsAt: new Date('2026-12-17T00:00:00Z') }]),
+          .mockResolvedValueOnce([{ companyId: 'soon', trialEndsAt: new Date('2026-12-17T00:00:00Z') }])
+          .mockResolvedValueOnce([{ companyId: 'tomorrow', trialEndsAt: new Date('2026-12-14T12:00:00Z') }]),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
-      const { service, mail } = make({ SUPPORT_EMAIL: 's@example.com' }, { subscription });
+      const { service, mail, notifications } = make({ SUPPORT_EMAIL: 's@example.com' }, { subscription });
       await service.sweep(now);
       const subjects = mail.send.mock.calls.map((c) => c[1]);
       expect(subjects).toEqual(expect.arrayContaining([expect.stringContaining('Free trial ended'), expect.stringContaining('Free trial ends in 3 days')]));
+      // the company's own owner hears about it too, not only the operator
+      const titles = notifications.notifyRoles.mock.calls.map((c) => c[2].title);
+      expect(titles).toEqual(expect.arrayContaining(['Your free trial has ended', 'Your trial ends in 3 days', 'Your trial ends tomorrow']));
     } finally {
       if (prev === undefined) delete process.env.EDITION; else process.env.EDITION = prev;
     }
