@@ -35,13 +35,13 @@ export function ProductFilm() {
   return (
     <div className="relative mx-auto mt-12 aspect-video max-w-[1024px] overflow-hidden rounded-lg bg-primary shadow-product">
       {full ? (
-        <video ref={fullRef} className="h-full w-full" controls playsInline preload="auto" width={1280} height={720} poster={PRODUCT_FILM.poster} aria-label={PRODUCT_FILM.label}>
-          <source src={PRODUCT_FILM.full} type="video/mp4" />
+        // a separate element (key) with its own src: swapping <source> children on the loop's element would not reload it
+        <video key="full" ref={fullRef} src={PRODUCT_FILM.full} className="h-full w-full" controls playsInline preload="auto" width={1280} height={720} poster={PRODUCT_FILM.poster} aria-label={PRODUCT_FILM.label}>
           <track kind="captions" src={PRODUCT_FILM.captions} srcLang="en" label="English" default />
         </video>
       ) : (
         <>
-          <video ref={loopRef} className="h-full w-full" muted loop playsInline preload="none" width={1280} height={720} poster={PRODUCT_FILM.poster} aria-label={PRODUCT_FILM.label}>
+          <video key="loop" ref={loopRef} className="h-full w-full" muted loop playsInline preload="none" width={1280} height={720} poster={PRODUCT_FILM.poster} aria-label={PRODUCT_FILM.label}>
             {near && <source src={PRODUCT_FILM.loop} type="video/mp4" />}
           </video>
           <button type="button" onClick={() => setFull(true)}
