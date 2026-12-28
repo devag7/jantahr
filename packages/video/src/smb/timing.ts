@@ -8,7 +8,7 @@ import { FPS } from '../theme';
 /** Where each line starts in the original take, and where the take ends. */
 export const CUTS = [0, 4.47, 9.19, 15.58, 19.21, 23.0, 30.57, 36.58, 43.81];
 /** Extra silence after each line in the video. */
-const GAPS = [0.35, 0.55, 0.5, 0.55, 0.55, 0.55, 0.55];
+const GAPS = [0.35, 0.55, 0.5, 1.3, 0.55, 0.55, 0.55];
 const LEAD = 0.35;
 export const TAIL = 2.2;
 

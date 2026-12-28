@@ -129,7 +129,7 @@ const Night: React.FC = () => {
     <AbsoluteFill>
       <Bg light="night" specks={4} />
       {/* the shop behind, slowly coming closer */}
-      <Obj x={landscape ? -40 : -360} y={landscape ? 40 : 170} s={kf(f, [[0, 1], [end, 1.06]])} blur={2.5} o={0.95}>
+      <Obj x={landscape ? 360 : -360} y={landscape ? 40 : 380} s={kf(f, [[0, 1], [end, 1.06]])} blur={2.5} o={0.95}>
         <Shop width={landscape ? 2000 : 1800} night />
       </Obj>
       <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(7,11,26,0.75) 0%, rgba(7,11,26,0.15) 40%, rgba(7,11,26,0.7) 100%)' }} />
@@ -157,7 +157,7 @@ const Night: React.FC = () => {
       <div style={{ position: 'absolute', left: landscape ? 70 : -10, top: landscape ? 560 : 920, opacity: 1 - collapse }}>
         <Person look={SHARMA} size={landscape ? 440 : 400} mood="tired" seed={1} />
       </div>
-      <div style={{ position: 'absolute', left: landscape ? 120 : 0, right: landscape ? undefined : 0, top: landscape ? 90 : 110, width: landscape ? 660 : undefined }}>
+      <div style={{ position: 'absolute', left: landscape ? 120 : 0, right: landscape ? undefined : 0, top: landscape ? 90 : 110, width: landscape ? 760 : undefined }}>
         <Words align={landscape ? 'left' : 'center'} parts={[['Payday', wf('payday')], ['again.', wf('again')]]} size={landscape ? 100 : 100} color="#fff" />
         <div style={{ marginTop: 16 }}>
           <Words align={landscape ? 'left' : 'center'} parts={[['12', wf('twelve')], ['salaries.', wf('salaries')], ['One', wf('one')], ['very', wf('very')], ['long', wf('long')], ['spreadsheet.', wf('spreadsheet')]]} size={landscape ? 46 : 46} color={C.ice} />
@@ -181,7 +181,7 @@ const RunScene: React.FC = () => {
   const iconP = tween(f, at - 6, at + 12);
   const fw = landscape ? 1460 : 1000;
   const rise = tween(f, at + 2, at + 26, 0, 1, easeOut);
-  const zoom = landscape ? 1 : kf(f, [[tapAt + 4, 1], [tapAt + 30, 1.45]]);
+  const zoom = landscape ? 1 : kf(f, [[tapAt + 4, 1], [tapAt + 30, 1.4]]);
   return (
     <AbsoluteFill>
       <Bg light="cobalt" specks={5} />
@@ -191,7 +191,7 @@ const RunScene: React.FC = () => {
         <Words parts={[['Minutes,', wf('minutes')], ['not', wf('not')], ['your', wf('your')], ['whole', wf('whole')], ['weekend.', wf('weekend')]]} size={landscape ? 72 : 76} color="#fff" />
       </div>
       <Obj x={(W - fw) / 2} y={landscape ? 360 : 560} rx={kf(f, [[at, 28], [at + 30, 10], [tapAt + 40, 4]])} s={(0.92 + 0.08 * rise) * zoom} o={rise}
-        origin={landscape ? '50% 0%' : '78% 30%'} style={{ translate: `0px ${(1 - rise) * 200}px` }}>
+        origin={landscape ? '50% 0%' : '0% 30%'} style={{ translate: `0px ${(1 - rise) * 200}px` }}>
         <WebFrame w={fw} vh={760}>
           <PayrollPage frame={f} generatedAt={tapAt + 4} button="run" />
           <Pointer from={[1100, 600]} to={[1460, 222]} at={tapAt} size={30} />
@@ -321,8 +321,8 @@ const PayslipScene: React.FC = () => {
         </div>
       </Obj>
       {/* Rahul, in front */}
-      <div style={{ position: 'absolute', left: landscape ? 1600 : 700, top: landscape ? 640 : 1010, opacity: phoneIn, translate: `0px ${(1 - phoneIn) * 60}px` }}>
-        <Person look={RAHUL} size={landscape ? 360 : 330} mood={f > openAt + 6 ? 'happy' : 'calm'} seed={2} />
+      <div style={{ position: 'absolute', left: landscape ? 1600 : 700, top: landscape ? 610 : 1010, opacity: phoneIn, translate: `0px ${(1 - phoneIn) * 60}px` }}>
+        <Person look={RAHUL} size={landscape ? 330 : 330} mood={f > openAt + 6 ? 'happy' : 'calm'} seed={2} />
         <div style={{ textAlign: 'center', fontFamily: FONT, fontSize: 26, fontWeight: 600, color: C.ink, marginTop: -6 }}>Rahul, sales</div>
       </div>
     </AbsoluteFill>
@@ -360,7 +360,7 @@ const LeaveScene: React.FC = () => {
         </div>
       </Obj>
       <div style={{ position: 'absolute', left: landscape ? ax + 200 : 30, top: landscape ? ay - 230 : ay - 190, fontFamily: FONT, opacity: tween(f, leaveAt, leaveAt + 10), scale: String(0.8 + 0.2 * tween(f, leaveAt, leaveAt + 12)), transformOrigin: '0% 100%' }}>
-        <div style={{ background: ok > 0.5 ? C.success : '#fff', color: ok > 0.5 ? '#fff' : C.ink, fontSize: landscape ? 36 : 32, fontWeight: 600, padding: '24px 32px', borderRadius: '30px 30px 30px 6px', boxShadow: '0 20px 50px rgba(18,26,51,0.14)', whiteSpace: 'nowrap' }}>
+        <div style={{ background: ok > 0.5 ? C.success : '#fff', color: ok > 0.5 ? '#fff' : C.ink, fontSize: landscape ? 36 : 32, fontWeight: 600, padding: '24px 32px', borderRadius: '30px 30px 30px 6px', boxShadow: '0 20px 50px rgba(18,26,51,0.14)', whiteSpace: landscape ? 'nowrap' : 'normal', maxWidth: landscape ? undefined : 330 }}>
           {ok > 0.5 ? 'Approved, thank you!' : 'Half day on Mon, 4 Jan?'}
         </div>
       </div>
@@ -401,19 +401,20 @@ const Deadlines: React.FC = () => {
   const fw = landscape ? 1300 : 1040;
   // the pointer clicks Mark filed on each row in turn (the salary row is ticked by the paid run itself)
   const rowY = (i: number) => 434 + i * 73;
-  const zoom = landscape ? kf(f, [[at, 1], [ticks[3] + 20, 1.08]]) : kf(f, [[at, 1.12], [ticks[3] + 20, 1.19]]);
+  const bx = landscape ? 1470 : 862;
+  const zoom = landscape ? kf(f, [[at, 1], [ticks[3] + 20, 1.12]]) : kf(f, [[at, 0.96], [ticks[3] + 20, 1]]);
   return (
     <AbsoluteFill>
       <Bg light="ink" specks={7} />
       <div style={{ position: 'absolute', left: 40, right: 40, top: landscape ? 60 : 70 }}>
         <Words parts={[['Every', at], ['deadline,', wf('deadline')], ['on', wf('sits')], ['one', wf('one', 2)], ['calendar.', wf('calendar')]]} size={landscape ? 68 : 56} color="#fff" />
       </div>
-      <Obj x={landscape ? 60 : -122} y={landscape ? 200 : 250} ry={landscape ? kf(f, [[at, 16], [ticks[3] + 20, 6]]) : 0} rx={landscape ? 4 : 6} s={zoom} o={tween(f, at - 8, at + 8)}
-        origin={landscape ? '0% 40%' : '0% 0%'}>
-        <WebFrame w={fw} vh={780} url="jantahr.devshipit.com/hr/compliance">
-          <CompliancePage frame={f} doneAt={doneAt} pressAt={[-100, ticks[1], ticks[2], ticks[3]]} />
+      <Obj x={landscape ? 60 : 20} y={landscape ? 200 : 230} ry={landscape ? kf(f, [[at, 16], [ticks[3] + 20, 6]]) : 0} rx={landscape ? 4 : 6} s={zoom} o={tween(f, at - 8, at + 8)}
+        origin={landscape ? '0% 40%' : '50% 0%'}>
+        <WebFrame w={fw} vw={landscape ? 1600 : 940} vh={landscape ? 780 : 830} url="jantahr.devshipit.com/hr/compliance">
+          <CompliancePage frame={f} doneAt={doneAt} pressAt={[-100, ticks[1], ticks[2], ticks[3]]} compact={!landscape} />
           {[1, 2, 3].map((i) => (
-            <Pointer key={i} from={i === 1 ? [1200, 330] : [1470, rowY(i - 1) + 30]} to={[1470, rowY(i) + 28]} at={ticks[i]} size={30} show={[i === 1 ? ticks[1] - 28 : ticks[i] - 22, i === 3 ? ticks[3] + 26 : ticks[i] + 1]} />
+            <Pointer key={i} from={i === 1 ? [bx - 270, 330] : [bx, rowY(i - 1) + 30]} to={[bx, rowY(i) + 28]} at={ticks[i]} size={30} show={[i === 1 ? ticks[1] - 28 : ticks[i] - 22, i === 3 ? ticks[3] + 26 : ticks[i] + 1]} />
           ))}
         </WebFrame>
       </Obj>
@@ -498,10 +499,10 @@ const End: React.FC = () => {
       {/* the shop's people, now smiling */}
       {people.map((look, i) => {
         const p = tween(f, at + 6 + i * 4, at + 24 + i * 4);
-        const s = landscape ? 300 : 280;
+        const s = landscape ? 380 : 280;
         const x = landscape ? [120, W - 120 - s][i] : [40, W / 2 - s / 2, W - 40 - s][i];
         return (
-          <div key={i} style={{ position: 'absolute', left: x, top: (landscape ? 1080 - s * 1.15 + 20 : 1060) + (1 - p) * 80, opacity: p }}>
+          <div key={i} style={{ position: 'absolute', left: x, top: (landscape ? 1080 - s * 1.15 + 40 : 1060) + (1 - p) * 80, opacity: p }}>
             <Person look={look} size={s} mood="happy" seed={i + 5} />
           </div>
         );
@@ -563,8 +564,8 @@ export const SmbDemo: React.FC<{ captions: boolean; audio: boolean }> = ({ capti
     night: [0, wf('with') - 4],
     run: [wf('with') - 8, wf('p') - 20],
     peel: [wf('p') - 24, wf('approve') - 22],
-    slip: [wf('approve') - 26, wf('leave') - 10],
-    leave: [wf('leave') - 14, wf('every', 1) - 10],
+    slip: [wf('approve') - 26, wf('leave') - 8],
+    leave: [wf('leave') - 12, wf('every', 1) - 10],
     cal: [wf('every', 1) - 14, wf('payroll', 1) - 8],
     price: [wf('payroll', 1) - 12, wf('moving') - 6],
     end: [wf('moving') - 10, SMB_FRAMES],
@@ -574,8 +575,8 @@ export const SmbDemo: React.FC<{ captions: boolean; audio: boolean }> = ({ capti
       <SceneWindow from={S.night[0]} to={S.night[1]} fade={6}><Night /></SceneWindow>
       <SceneWindow from={S.run[0]} to={S.run[1]} wipe fade={14}><RunScene /></SceneWindow>
       <SceneWindow from={S.peel[0]} to={S.peel[1]}><Peel /></SceneWindow>
-      <SceneWindow from={S.slip[0]} to={S.slip[1]}><PayslipScene /></SceneWindow>
-      <SceneWindow from={S.leave[0]} to={S.leave[1]}><LeaveScene /></SceneWindow>
+      <SceneWindow from={S.slip[0]} to={S.slip[1]} fade={6}><PayslipScene /></SceneWindow>
+      <SceneWindow from={S.leave[0]} to={S.leave[1]} fade={8}><LeaveScene /></SceneWindow>
       <SceneWindow from={S.cal[0]} to={S.cal[1]} wipe fade={14}><Deadlines /></SceneWindow>
       <SceneWindow from={S.price[0]} to={S.price[1]}><Price /></SceneWindow>
       <SceneWindow from={S.end[0]} to={S.end[1] + 20} wipe fade={14}><End /></SceneWindow>

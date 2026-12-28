@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p out/stills
           for c in Smb16x9 Smb9x16; do
-            for f in 60 140 267 345 500 575 640 700 756 905 975 1195 1440; do
+            for f in 60 140 267 345 500 575 640 722 778 927 997 1217 1462; do
               npx remotion still src/index.ts $c out/stills/$c-$f.png --frame=$f --log=error
             done
           done
@@ -51,7 +51,7 @@ jobs:
           npx remotion render src/index.ts Smb16x9 out/jantahr-smb-wide.mp4 --crf=18 --log=error
           npx remotion render src/index.ts Smb9x16 out/jantahr-smb-vertical.mp4 --crf=18 --log=error
           # the soundtrack alone, for a listening and transcription check
-          ffmpeg -v error -y -i out/jantahr-smb-wide.mp4 -vn -c:a libmp3lame -b:a 192k out/jantahr-smb-sound.mp3
+          npx remotion ffmpeg -v error -y -i out/jantahr-smb-wide.mp4 -vn -c:a libmp3lame -b:a 192k out/jantahr-smb-sound.mp3
       - name: Push to the output branch
         run: |
           src_sha=$(git rev-parse --short HEAD)

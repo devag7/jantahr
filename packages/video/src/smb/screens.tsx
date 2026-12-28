@@ -29,7 +29,7 @@ export const WebFrame: React.FC<{ w: number; vw?: number; vh?: number; children:
 };
 
 const Nav: React.FC<{ active: string }> = ({ active }) => (
-  <div style={{ height: 64, background: '#0B0B0F', display: 'flex', alignItems: 'center', padding: '0 28px', gap: 30, color: '#C9CDD8', fontSize: 17 }}>
+  <div style={{ height: 64, background: '#0B0B0F', display: 'flex', alignItems: 'center', padding: '0 28px', gap: 30, color: '#C9CDD8', fontSize: 17, overflow: 'hidden', whiteSpace: 'nowrap' }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#fff', fontWeight: 600, fontSize: 21, marginRight: 40 }}>
       <div style={{ width: 32, height: 32, borderRadius: 8, background: C.cobalt, display: 'grid', placeItems: 'center' }}><Mark size={24} /></div>JantaHR
     </div>
@@ -126,10 +126,10 @@ export const DUE: DueRow[] = [
   { date: '15 Jan', title: 'Pay ESI contributions for Dec 2026', law: 'ESI: 15th of next month', area: 'ESI', doneOn: '9 Jan' },
 ];
 
-export const CompliancePage: React.FC<{ frame: number; doneAt: number[]; pressAt?: number[] }> = ({ frame, doneAt, pressAt = [] }) => {
+export const CompliancePage: React.FC<{ frame: number; doneAt: number[]; pressAt?: number[]; compact?: boolean }> = ({ frame, doneAt, pressAt = [], compact }) => {
   const done = doneAt.map((a) => tween(frame, a, a + 10));
   const n = done.filter((d) => d > 0.5).length;
-  const widths = [140, 700, 180, 260, 200];
+  const widths = compact ? [100, 450, 0, 170, 130] : [140, 700, 180, 260, 200];
   return (
     <div>
       <Nav active="Payroll" />
@@ -145,7 +145,7 @@ export const CompliancePage: React.FC<{ frame: number; doneAt: number[]; pressAt
         </div>
         <div style={{ border: `1.5px solid ${C.border}`, borderRadius: 16, overflow: 'hidden' }}>
           <div style={{ display: 'flex', fontSize: 15, color: C.secondary, padding: '14px 20px', borderBottom: `1.5px solid ${C.border}` }}>
-            {['Due date', 'Obligation', 'Area', 'Status', ''].map((c, i) => <div key={i} style={{ width: widths[i] }}>{c}</div>)}
+            {['Due date', 'Obligation', 'Area', 'Status', ''].map((c, i) => widths[i] ? <div key={i} style={{ width: widths[i] }}>{c}</div> : null)}
           </div>
           {DUE.map((r, i) => {
             const d = done[i];
@@ -153,8 +153,8 @@ export const CompliancePage: React.FC<{ frame: number; doneAt: number[]; pressAt
             return (
               <div key={i} style={{ display: 'flex', alignItems: 'center', fontSize: 19, padding: '16px 20px', borderBottom: `1px solid ${C.border}`, background: `rgba(18,128,92,${0.06 * d})` }}>
                 <div style={{ width: widths[0] }}>{r.date}</div>
-                <div style={{ width: widths[1] }}><div style={{ fontWeight: 600 }}>{r.title}</div><div style={{ fontSize: 14, color: C.tertiary }}>{r.law}</div></div>
-                <div style={{ width: widths[2] }}>{r.area}</div>
+                <div style={{ width: widths[1] }}><div style={{ fontWeight: 600, fontSize: compact ? 17 : 19 }}>{r.title}</div><div style={{ fontSize: 14, color: C.tertiary }}>{r.law}</div></div>
+                {widths[2] > 0 && <div style={{ width: widths[2] }}>{r.area}</div>}
                 <div style={{ width: widths[3] }}>
                   <span style={{ fontSize: 15, fontWeight: 600, padding: '5px 12px', borderRadius: 99, background: d > 0.5 ? 'rgba(18,128,92,0.12)' : 'rgba(180,83,9,0.12)', color: d > 0.5 ? C.success : C.warning }}>{d > 0.5 ? 'Done' : 'Due this week'}</span>
                   {d > 0.5 && <div style={{ fontSize: 14, color: C.tertiary, marginTop: 4 }}>{r.doneOn}{r.reference ? ` · ${r.reference}` : ''}</div>}
