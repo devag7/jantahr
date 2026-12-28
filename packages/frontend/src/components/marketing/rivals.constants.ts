@@ -27,3 +27,10 @@ export const ZOHO_PREMIUM = { base: { ANNUAL: 4000, MONTHLY: 5000 }, included: 5
  */
 export const KREDILY_CHECKED = '24 December 2026';
 export const KREDILY = { minSeats: 25, perEmployee: { PAYROLL_OS: 50, PRO: 70, ENTERPRISE: 150 } };
+
+/**
+ * greytHR's prices as its own pricing page showed them on GREYTHR_CHECKED (https://www.greythr.com/in/pricing/):
+ * Essential ₹3,495 a month for up to 50 employees, then ₹45 per employee; 7-day trial; no annual discount.
+ */
+export const GREYTHR_CHECKED = '15 December 2026';
+export const GREYTHR = { base: 3495, included: 50, extra: 45, trialDays: 7 };
