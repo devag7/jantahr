@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p out/stills
           for c in Smb16x9 Smb9x16; do
-            for f in 100 267 345 500 575 609 756 975 1195 1440; do
+            for f in 60 140 267 345 500 575 640 700 756 905 975 1195 1440; do
               npx remotion still src/index.ts $c out/stills/$c-$f.png --frame=$f --log=error
             done
           done
