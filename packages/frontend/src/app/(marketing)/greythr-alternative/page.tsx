@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
+import { GREYTHR, GREYTHR_CHECKED, KREDILY, KREDILY_CHECKED, ZOHO, ZOHO_CHECKED } from '@/components/marketing/rivals.constants';
 
 export const metadata: Metadata = {
   title: 'greytHR alternative for small Indian companies',
@@ -8,14 +9,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/greythr-alternative' },
 };
 
-/**
- * greytHR's prices as its own pricing page showed them on GREYTHR_CHECKED (https://www.greythr.com/in/pricing/):
- * Essential ₹3,495 a month for up to 50 employees, then ₹45 per employee; 7-day trial; no annual discount.
- * Re-check that page before changing any figure here, and update the date with it.
- */
-const GREYTHR_CHECKED = '15 December 2026';
-const GREYTHR = { base: 3495, included: 50, extra: 45, trialDays: 7 };
 
+const free = PLANS.find((p) => p.key === 'FREE');
 const standard = PLANS.find((p) => p.key === 'STANDARD');
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const greythrMonth = (n: number) => GREYTHR.base + Math.max(0, n - GREYTHR.included) * GREYTHR.extra;
@@ -56,12 +51,22 @@ export default function GreythrAlternativePage() {
           points: [
             'You want a vendor with a long track record and a large support team. JantaHR is newer and run by a small team.',
             'You need Form 16 files, filing on government portals, bank payouts, Tally export or SSO today. JantaHR does not have these yet.',
-            'You want a free plan that includes payroll: greytHR offers a Starter plan with basic payroll, while JantaHR’s Free plan covers HR, leave and attendance only.',
+            free?.freePayrollMax ? `You have more than ${free.freePayrollMax} employees and want payroll free: greytHR offers a Starter plan with basic payroll, while JantaHR’s Free plan includes payroll only up to ${free.freePayrollMax} employees.` : 'You want a free plan that includes payroll: greytHR offers a Starter plan with basic payroll, while JantaHR’s Free plan covers HR, leave and attendance only.',
           ],
         },
         {
           title: 'Moving from greytHR',
           text: `Send us your employee and salary export and we set up your workspace for free. You can try every feature for ${TRIAL_DAYS} days with no card (greytHR’s trial is ${GREYTHR.trialDays} days), so you can run one month on both and compare the payslips.`,
+        },
+        {
+          title: 'Other greytHR alternatives to look at',
+          points: [
+            `Zoho Payroll: free for up to ${ZOHO.freeUpTo} employees, then ${rupees(ZOHO.base.MONTHLY)} a month for ${ZOHO.included} (${rupees(ZOHO.base.ANNUAL)} billed yearly); leave and attendance need its Premium plan (its pricing page, ${ZOHO_CHECKED}).`,
+            `Kredily: a Free Forever plan with payroll, and paid plans from ${rupees(KREDILY.perEmployee.PAYROLL_OS)} per employee a month with a ${KREDILY.minSeats}-employee minimum (its pricing page, ${KREDILY_CHECKED}).`,
+            'Keka: prices are given on request, so compare a written quote for your headcount.',
+            `JantaHR: per-employee pricing on Standard${standard?.minSeats ? ` from ${standard.minSeats} seats` : ''}, open source, and free setup from your salary sheet.`,
+          ],
+          link: { href: '/hrms-software', label: 'HRMS software in India compared' },
         },
         {
           title: 'Open source',
@@ -72,6 +77,7 @@ export default function GreythrAlternativePage() {
         { q: 'Is JantaHR made by greytHR?', a: 'No. JantaHR is an independent product. greytHR is a trademark of its owner, named here only to compare published prices.' },
         { q: 'Are these prices current?', a: `JantaHR prices come from our own plans. greytHR prices were read from its pricing page on ${GREYTHR_CHECKED} and may have changed since.` },
         { q: 'Who is responsible for the payroll figures?', a: 'You are, as the employer. JantaHR keeps its rules current with central and state notifications, but have your chartered accountant review the outputs before you file or pay.' },
+        { q: 'What are the best greytHR alternatives for a small company?', a: `For 10 to 50 people, the usual shortlist is Zoho Payroll, Kredily, Keka and JantaHR. Zoho Payroll and Kredily have free plans; Keka quotes on request; JantaHR charges per employee instead of a flat fee for 50 seats. Compare the monthly cost for your own headcount, and run one month on your shortlist before you switch.` },
       ]}
       closing={{ title: 'Run one month on both.', text: 'Send us last month’s salary sheet and we will set up your workspace for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />

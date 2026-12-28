@@ -3,6 +3,7 @@ import { SolutionPage } from '@/components/marketing/solution-page';
 import { PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 import { ANDROID_PLAY_LIVE } from '@/components/marketing/features.constants';
+import { GREYTHR, GREYTHR_CHECKED, KREDILY, KREDILY_CHECKED, ZOHO, ZOHO_CHECKED, ZOHO_PREMIUM } from '@/components/marketing/rivals.constants';
 
 export const metadata: Metadata = {
   title: 'HRMS software for Indian companies',
@@ -13,6 +14,13 @@ export const metadata: Metadata = {
 const free = PLANS.find((p) => p.key === 'FREE');
 const standard = PLANS.find((p) => p.key === 'STANDARD');
 const freeLimit = free?.maxEmployees ?? 20;
+const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+const N = 25;
+const jantaMonth = (cycle: 'MONTHLY' | 'ANNUAL') => standard?.pricePaise ? (standard.pricePaise[cycle] * Math.max(N, standard.minSeats)) / 100 : 0;
+const greythrMonth = GREYTHR.base + Math.max(0, N - GREYTHR.included) * GREYTHR.extra;
+const zohoMonth = ZOHO.base.MONTHLY + Math.max(0, N - ZOHO.included) * ZOHO.extra.MONTHLY;
+const zohoPremiumMonth = ZOHO_PREMIUM.base.MONTHLY + Math.max(0, N - ZOHO_PREMIUM.included) * ZOHO_PREMIUM.extra.MONTHLY;
+const kredilyMonth = Math.max(N, KREDILY.minSeats) * KREDILY.perEmployee.PAYROLL_OS;
 const standardPrice = standard?.pricePaise ? `${formatRupees(standard.pricePaise.MONTHLY)} per employee a month, or ${formatRupees(standard.pricePaise.ANNUAL)} billed yearly` : 'per employee a month';
 
 export default function HrmsSoftwarePage() {
@@ -44,11 +52,19 @@ export default function HrmsSoftwarePage() {
           `${TRIAL_DAYS} days of every Professional feature to try first, with no card.`,
           'Free setup: send last month\'s salary sheet and we load your company for you.',
         ] },
+        { title: `HRMS prices in India for ${N} employees`, text: 'Monthly price billed monthly, before GST, from each vendor\'s own pricing page on the date shown.', points: [
+          `JantaHR Standard, payroll with leave and attendance: ${rupees(jantaMonth('MONTHLY'))} (${rupees(jantaMonth('ANNUAL'))} billed yearly).`,
+          `greytHR Essential: ${rupees(greythrMonth)}, a flat fee for up to ${GREYTHR.included} employees (${GREYTHR_CHECKED}).`,
+          `Zoho Payroll Standard: ${rupees(zohoMonth)} for payroll; ${rupees(zohoPremiumMonth)} on Premium for leave and attendance too (${ZOHO_CHECKED}).`,
+          `Kredily: a Free Forever plan, or ${rupees(kredilyMonth)} on Bharat Payroll OS with a ${KREDILY.minSeats}-employee minimum (${KREDILY_CHECKED}).`,
+          'Keka: quote on request.',
+        ], link: { href: '/greythr-alternative', label: 'JantaHR and greytHR at 10 to 100 employees' } },
         { title: 'Open source if you need it', text: 'The whole product is open source. Run JantaHR Cloud, or host the same code on your own servers with Docker and Supabase.' },
       ]}
       faq={[
         { q: 'What is HRMS software?', a: 'A human resource management system keeps employee records and runs the HR work around them: leave, attendance, payroll, statutory compliance, onboarding and exits.' },
         { q: 'Which HRMS is best for a small business in India?', a: `One that does Indian payroll and compliance without a long rollout. JantaHR is free for up to ${freeLimit} employees${free?.freePayrollMax ? `, payroll included up to ${free.freePayrollMax},` : ''} and adds payroll for larger teams on the Standard plan.` },
+        { q: 'What are the top HRMS software in India?', a: 'For small and mid-sized Indian companies the names that come up most are greytHR, Zoho People and Zoho Payroll, Keka, Kredily and JantaHR. They differ most on price model (flat fee, per employee or quote), on whether leave and attendance cost extra, and on free plans. The prices above, and the comparison pages linked from them, show the monthly cost side by side.' },
         { q: 'Does JantaHR file PF and ESI returns?', a: 'It works out every contribution and prepares the EPF ECR and ESI files. You upload them and pay the challans on the EPFO and ESIC portals.' },
         { q: 'Is there a mobile app?', a: `Employees check in, apply for leave and see payslips in a phone browser, which can be added to the home screen. The Android app does the same${ANDROID_PLAY_LIVE ? '.' : ' and is in closed testing on Google Play.'}` },
       ]}
