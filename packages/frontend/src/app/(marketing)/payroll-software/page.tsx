@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { DEMO_CLIPS } from '@/components/marketing/demo-video.constants';
 import { FAQ } from '@/components/marketing/faq.constants';
 import { RULES_CURRENT_TO } from '@/components/marketing/landing.constants';
 import { PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
@@ -28,20 +29,20 @@ export default function PayrollSoftwarePage() {
           'Professional tax by state, including the half-yearly rules of Tamil Nadu and Kerala.',
           'Labour welfare fund, and wages under the labour codes’ 50% rule.',
           `Rules current to ${RULES_CURRENT_TO}.`,
-        ] },
+        ], video: DEMO_CLIPS.deductions },
         { title: 'The monthly run', points: [
           'Proration and loss of pay from leave and attendance.',
           'Arrears, loans and salary advances.',
           'Generate, review and approve the run before anyone is paid.',
           'Payslips for every employee and a bank advice for the transfer.',
-        ] },
+        ], video: DEMO_CLIPS.payslip },
         { title: 'Files for filing', points: [
           'The EPF ECR file and the ESI contribution file.',
           'Professional tax and labour welfare fund registers.',
           'Salary certificates and the quarterly TDS extract.',
           'MIS reports and a custom report builder on the Professional plan.',
         ] },
-        { title: 'Every deadline on one calendar', text: 'Salary and TDS by the 7th, EPF and ESI by the 15th, quarterly returns, bonus and final settlements, each ticked off with its challan number.' },
+        { title: 'Every deadline on one calendar', text: 'Salary and TDS by the 7th, EPF and ESI by the 15th, quarterly returns, bonus and final settlements, each ticked off with its challan number.', video: DEMO_CLIPS.deadlines },
         { title: 'Employees serve themselves', text: 'Employees see their payslips, submit tax declarations and proofs, apply for leave and check in from their phone or the web, so HR answers fewer of the same questions.' },
         { title: 'What it costs', text: `Payroll is on the Standard plan at ${price}, for at least ${standard?.minSeats ?? 10} seats. The first ${TRIAL_DAYS} days include every Professional feature with no card needed, and we set the workspace up for you free.` },
       ]}

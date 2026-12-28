@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { DEMO_CLIPS } from '@/components/marketing/demo-video.constants';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 
@@ -33,7 +34,7 @@ export default function LeaveManagementPage() {
           'Managers approve or reject with a comment; nobody approves their own leave',
           'Comp-off requests for weekend or holiday work',
           'A team calendar so managers see who is away before they approve',
-        ] },
+        ], video: DEMO_CLIPS.leave },
         { title: 'Leave that payroll already knows', text: 'On the Standard plan and above, approved unpaid leave becomes loss of pay in the monthly run, and leave encashment is paid as an earning. In the full and final settlement, the encashable balance is paid out at wages ÷ 30 a day.' },
         { title: `Free for up to ${limit} employees`, text: `Leave, attendance and self-service are on every plan, including Free. A new workspace starts with ${TRIAL_DAYS} days of every Professional feature, with no card. JantaHR is open source (AGPL-3.0), so you can also run it on your own servers.` },
       ]}

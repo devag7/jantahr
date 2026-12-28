@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { MarketingNav } from '@/components/marketing/marketing-nav';
 import { Pill } from '@/components/marketing/landing';
+import { DemoVideo } from '@/components/marketing/demo-video';
+import { DEMO_FULL } from '@/components/marketing/demo-video.constants';
 import { faqJsonLd } from '@/components/marketing/faq.constants';
 import { FEATURE_GROUPS, HOW_TO, NOT_YET, type Feature } from '@/components/marketing/features.constants';
 import { jsonLdScript } from '@/lib/agents/json-ld';
@@ -79,6 +81,15 @@ export function FeaturesPage({ freeMax }: { freeMax: number | null }) {
               <li><a href="#how-to" className="hit inline-flex whitespace-nowrap rounded-full border bg-card px-4 py-2.5 text-caption hover:border-primary">How to</a></li>
             </ul>
           </nav>
+        </section>
+
+        {/* the 50-second story of payday at a small shop, on the app's real screens; nothing downloads until play, sound only after the press */}
+        <section id="demo" aria-labelledby="demo-title" className="scroll-mt-28 bg-background px-4 pb-16 sm:pb-20">
+          <div className="mx-auto max-w-[980px] text-center">
+            <h2 id="demo-title" className="text-display-sm font-semibold sm:text-display">See a payday in 50 seconds.</h2>
+            <p className="mx-auto mt-4 max-w-[640px] text-body text-secondary-foreground">A 12-person shop runs payroll, sends payslips to phones, approves leave and ticks off every deadline.</p>
+            <DemoVideo clip={DEMO_FULL} className="mt-10" />
+          </div>
         </section>
 
         <section className="bg-card px-4 py-16 sm:py-20">
