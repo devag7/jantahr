@@ -79,8 +79,9 @@ const Backdrop: React.FC = () => {
 /** Fades a scene in and out around its window, with a little depth (scale) so cuts feel like camera moves. */
 const SceneWindow: React.FC<{ from: number; to: number; children: React.ReactNode; fade?: number; push?: number }> = ({ from, to, children, fade = 10, push = 0.04 }) => {
   const f = useCurrentFrame();
+  fade = Math.max(1, fade);
   if (f < from - 1 || f > to + fade + 1) return null;
-  const o = tween(f, from, from + fade, 0, 1, easeInOut) * (1 - tween(f, to, to + fade, 0, 1, easeInOut));
+  const o = (from <= 0 ? 1 : tween(f, from, from + fade, 0, 1, easeInOut)) * (1 - tween(f, to, to + fade, 0, 1, easeInOut));
   const s = interpolate(f, [from, to + fade], [1 + push * 0.4, 1 + push], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) * (1 - 0.03 * tween(f, to, to + fade, 0, 1, easeInOut));
   return <AbsoluteFill style={{ opacity: o, scale: String(s) }}>{children}</AbsoluteFill>;
 };
@@ -348,7 +349,7 @@ const PhoneScenes: React.FC = () => {
 const Calendar: React.FC = () => {
   const f = useCurrentFrame();
   const { W, landscape } = useStage();
-  const at = wf('every');
+  const at = wf('every', 1);
   const ticks = [wf('salary', 1), wf('t', 1), wf('p', 1), wf('e', 1)];
   const filed = wf('ticked');
   const gw = landscape ? 640 : 760;
@@ -362,7 +363,7 @@ const Calendar: React.FC = () => {
   return (
     <AbsoluteFill>
       <div style={{ position: 'absolute', left: 0, right: 0, top: landscape ? 70 : 70 }}>
-        <Words parts={[['Every', at], ['deadline,', wf('deadline')], ['on', wf('sits')], ['one', wf('one', 1)], ['calendar.', wf('calendar')]]} size={landscape ? 76 : 76} />
+        <Words parts={[['Every', at], ['deadline,', wf('deadline')], ['on', wf('sits')], ['one', wf('one', 2)], ['calendar.', wf('calendar')]]} size={landscape ? 76 : 76} />
       </div>
       <Surface style={{ left: gx, top: gy, width: gw, height: cell * 5 + 110, opacity: tween(f, at - 6, at + 10), translate: `0px ${tween(f, at - 6, at + 14, 50, 0)}px` }}>
         <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 32, color: C.ink, padding: '26px 30px 0' }}>January 2027</div>
@@ -413,7 +414,7 @@ const Price: React.FC = () => {
     <AbsoluteFill>
       <div style={{ position: 'absolute', left: 0, right: 0, top: landscape ? 140 : 170 }}>
         <Words parts={[['Payroll', at], ['is', at + 4], ['free', free]]} size={landscape ? 120 : 120} color={C.ink} />
-        <div style={{ marginTop: 10 }}><Words parts={[['for', wf('for', 3)], ['up', wf('up', 1)], ['to', wf('to', 1)], ['10', ten], ['employees.', wf('employees', 1)]]} size={landscape ? 60 : 64} color={C.secondary} /></div>
+        <div style={{ marginTop: 10 }}><Words parts={[['for', wf('for', 1)], ['up', wf('up')], ['to', wf('to', 1)], ['10', ten], ['employees.', wf('employees')]]} size={landscape ? 60 : 64} color={C.secondary} /></div>
       </div>
       <div style={{ position: 'absolute', left: (W - rowW) / 2, top: landscape ? 520 : 640, display: 'flex', gap }}>
         {Array.from({ length: 11 }).map((_, i) => {
@@ -510,15 +511,15 @@ export const SmbDemo: React.FC<{ captions: boolean; audio: boolean }> = ({ capti
     sheet: [0, wf('with') - 2],
     run: [wf('with') - 8, wf('p') - 20],
     peel: [wf('p') - 24, wf('approve') - 14],
-    phone: [wf('approve') - 16, wf('every') - 8],
-    cal: [wf('every') - 12, wf('payroll', 1) - 8],
+    phone: [wf('approve') - 16, wf('every', 1) - 8],
+    cal: [wf('every', 1) - 12, wf('payroll', 1) - 8],
     price: [wf('payroll', 1) - 12, wf('moving') - 6],
     end: [wf('moving') - 10, SMB_FRAMES],
   };
   return (
     <AbsoluteFill style={{ fontFamily: FONT }}>
       <Backdrop />
-      <SceneWindow from={S.sheet[0]} to={S.sheet[1]} fade={0}><Spreadsheet /></SceneWindow>
+      <SceneWindow from={S.sheet[0]} to={S.sheet[1]} fade={4}><Spreadsheet /></SceneWindow>
       <SceneWindow from={S.run[0]} to={S.run[1]}><RunCard /></SceneWindow>
       <SceneWindow from={S.peel[0]} to={S.peel[1]}><Peel /></SceneWindow>
       <SceneWindow from={S.phone[0]} to={S.phone[1]} push={0.03}><PhoneScenes /></SceneWindow>
