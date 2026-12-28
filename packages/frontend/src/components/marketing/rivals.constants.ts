@@ -34,3 +34,12 @@ export const KREDILY = { minSeats: 25, perEmployee: { PAYROLL_OS: 50, PRO: 70, E
  */
 export const GREYTHR_CHECKED = '15 December 2026';
 export const GREYTHR = { base: 3495, included: 50, extra: 45, trialDays: 7 };
+
+/**
+ * RazorpayX Payroll's pricing page (https://razorpay.com/payroll/pricing/) on RAZORPAYX_CHECKED, monthly charges as listed:
+ * Prime ₹3,499 a month, "Max. Employees Supported: 20"; Elite ₹6,499 a month (shown struck through from ₹9,499) for
+ * 50 employees, "Max. Employees Supported: 100"; extra employees ₹150 each a month; Enterprise (100+) by quote.
+ * Both plans list time and attendance. The page does not say whether GST is included.
+ */
+export const RAZORPAYX_CHECKED = '28 December 2026';
+export const RAZORPAYX = { prime: { base: 3499, maxEmployees: 20 }, elite: { base: 6499, included: 50, maxEmployees: 100 }, extra: 150 };
