@@ -94,7 +94,7 @@ const Spreadsheet: React.FC = () => {
   const { W, landscape, u } = useStage();
   const end = wf('with');
   const collapse = tween(f, end - 14, end + 6, 0, 1, easeInOut);
-  const w = landscape ? 1400 : 960;
+  const w = landscape ? 1400 : 900;
   const rowH = landscape ? 62 : 66;
   const x = (W - w) / 2;
   const y = landscape ? 330 : 470;
@@ -148,7 +148,7 @@ const RunCard: React.FC = () => {
   const done = tween(f, tapAt + 10, tapAt + 22);
   const cw = landscape ? 1040 : 920;
   const cx = (W - cw) / 2;
-  const cy = landscape ? 470 : 600;
+  const cy = landscape ? 470 : 660;
   const iconY = landscape ? 100 : 200;
   return (
     <AbsoluteFill>
@@ -285,7 +285,7 @@ const PhoneScenes: React.FC = () => {
         )}
       </div>
       {/* the approve card (landscape: left, portrait: hidden behind the phone once it arrives) */}
-      <Surface style={{ left: landscape ? 160 : W / 2 - 420, top: landscape ? 290 : 240, width: landscape ? 860 : 840, height: 112, opacity: tween(f, approveAt - 12, approveAt) * (1 - manager) * (landscape ? 1 : 1 - phoneIn) }}>
+      <Surface style={{ left: landscape ? 160 : W / 2 - 420, top: landscape ? 290 : 240, width: landscape ? 860 : 840, height: 112, opacity: tween(f, approveAt - 12, approveAt) * (1 - manager) * (landscape ? 1 - 0.85 * slipFly : 1 - phoneIn) }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '100%', padding: '0 20px 0 36px', fontFamily: FONT }}>
           <span style={{ fontSize: 32, fontWeight: 600, color: C.ink }}>{MONTH} · {inr(RUN.net)}</span>
           <div style={{ position: 'relative', height: 72, padding: '0 34px', borderRadius: 999, background: f > approveAt + 6 ? C.success : C.cobalt, color: '#fff', fontSize: 28, fontWeight: 600, display: 'grid', placeItems: 'center' }}>
