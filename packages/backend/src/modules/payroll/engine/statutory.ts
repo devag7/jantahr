@@ -141,11 +141,17 @@ export function calcLWF(rate: LwfRateRow | undefined, month: number): { employee
  * (Code on Social Security s.53(2), in force 21-Nov-2025).
  */
 export const GRATUITY_CAP = 2000000;
+/**
+ * Permanent staff qualify after 5 years of continuous service (Code on Social Security s.53(1)); the 5th year counts once
+ * 240 days are worked in it (s.54), so 4 years and 240 days. Fixed-term staff qualify after 1 year.
+ */
+export const GRATUITY_MIN_YEARS = 4 + 240 / 365;
+
 export function calcGratuity(lastDrawnWages: number, yearsOfService: number, opts: { fixedTerm?: boolean } = {}): { eligible: boolean; years: number; amount: number } {
   const wholeYears = Math.floor(yearsOfService);
   const frac = yearsOfService - wholeYears;
   const counted = frac > 0.5 ? wholeYears + 1 : wholeYears;
-  const minYears = opts.fixedTerm ? 1 : 4.66;
+  const minYears = opts.fixedTerm ? 1 : GRATUITY_MIN_YEARS;
   if (yearsOfService < minYears) return { eligible: false, years: counted, amount: 0 };
   const amount = Math.min(GRATUITY_CAP, Math.round((15 * lastDrawnWages * counted) / 26));
   return { eligible: true, years: counted, amount };
