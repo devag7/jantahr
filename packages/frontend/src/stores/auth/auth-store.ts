@@ -2,7 +2,7 @@ import axios from 'axios';
 import { create } from 'zustand';
 import { setAuthProblemHandler, setModuleOffHandler, type AuthProblem } from '@/lib/api/client';
 import { createClient, supabaseConfigured } from '@/lib/supabase/client';
-import { authService } from '@/services/auth/auth.service';
+import { authService, billingPathFor } from '@/services/auth/auth.service';
 import type { SessionUser } from '@/types/auth';
 
 /**
@@ -18,6 +18,10 @@ interface AuthState {
   status: Status;
   /** Why the last attempt did not end in `authenticated` (shown on the sign-in page). */
   notice: string | null;
+  /** Where a workspace created just now should open: Billing with the plan picked on /pricing, or null. */
+  landing: string | null;
+  /** Reads and clears `landing`. */
+  takeLanding: () => string | null;
   /** Work out the state from the current Supabase session (app start, after sign-in, after a code). */
   bootstrap: () => Promise<Status>;
   refreshUser: () => Promise<void>;
@@ -31,6 +35,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   status: 'loading',
   notice: null,
+  landing: null,
+  takeLanding: () => { const l = get().landing; set({ landing: null }); return l; },
   bootstrap: async () => {
     const done = (status: Status, user: SessionUser | null = null, notice: string | null = null) => { set({ status, user, notice }); return status; };
     if (!supabaseConfigured || !(await authService.hasSession())) return done('anonymous');
@@ -43,7 +49,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // an owner who confirmed their email finishes creating the workspace they started
         const pending = await authService.pendingCompany();
         if (pending) {
-          try { return done('authenticated', await authService.provision(pending)); } catch (pe) { return done('no-account', null, problemMessage(pe)); }
+          try {
+            const user = await authService.provision(pending);
+            // came from /pricing with a paid plan: open Billing with it picked (the trial runs meanwhile)
+            set({ landing: billingPathFor(await authService.pendingPlanChoice().catch(() => null)) });
+            return done('authenticated', user);
+          } catch (pe) { return done('no-account', null, problemMessage(pe)); }
         }
         return done('no-account', null, problemMessage(e));
       }
