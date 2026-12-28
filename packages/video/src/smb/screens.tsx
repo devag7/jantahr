@@ -178,7 +178,15 @@ export const CompliancePage: React.FC<{ frame: number; doneAt: number[]; pressAt
 
 const StatusBar: React.FC<{ dark?: boolean }> = ({ dark }) => (
   <div style={{ height: 110, display: 'flex', alignItems: 'center', padding: '0 60px', fontFamily: FONT, fontSize: 44, fontWeight: 600, color: dark ? '#fff' : C.ink }}>
-    9:41<span style={{ marginLeft: 'auto', letterSpacing: 6 }}>▴ ▮</span>
+    9:41
+    <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 22 }}>
+      {/* signal: four rising bars */}
+      <svg width="52" height="36" viewBox="0 0 26 18">{[0, 1, 2, 3].map((i) => <rect key={i} x={i * 7} y={14 - i * 4.4} width="5" height={4 + i * 4.4} rx="1.4" fill="currentColor" />)}</svg>
+      {/* wi-fi: dot and two arcs */}
+      <svg width="48" height="36" viewBox="0 0 24 18"><path d="M2 6.6 A14 14 0 0 1 22 6.6 L19.4 9.3 A10.4 10.4 0 0 0 4.6 9.3 Z M7.2 11.9 A7 7 0 0 1 16.8 11.9 L14.2 14.6 A3.4 3.4 0 0 0 9.8 14.6 Z M12 18 L10 16 A2.8 2.8 0 0 1 14 16 Z" fill="currentColor" /></svg>
+      {/* battery: outline, charge and terminal */}
+      <svg width="72" height="36" viewBox="0 0 36 18"><rect x="1" y="1.5" width="30" height="15" rx="4" fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="2" /><rect x="4" y="4.5" width="21" height="9" rx="2" fill="currentColor" /><path d="M33 6.5 a2.5 2.5 0 0 1 0 5 z" fill="currentColor" fillOpacity="0.45" /></svg>
+    </span>
   </div>
 );
 

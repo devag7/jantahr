@@ -47,8 +47,12 @@ const leaveBtn = (l: Lay): Pt => {
   const w = (l.fw - 130) / 2;
   return [l.fx - l.fw / 2 + 54 + 1.5 * w + 22, l.fy + LEAVE_H / 2 - 50 - 56];
 };
+/** Deductions: centred under a centred headline on the wide format; the usual place on the tall one. */
+const dedGeo = (l: Lay) => (l === LAY.wide ? { cx: 960, cy: 625, w: 1100 } : { cx: l.fx, cy: l.fy, w: l.fw });
 const DL_ROW = 128, DL_HEAD = 96, DL_H = DL_HEAD + 4 * DL_ROW + 24;
-const dlBtn = (l: Lay): Pt => [l.fx + l.fw / 2 - 144, l.fy - DL_H / 2 + DL_HEAD + DL_ROW * 1.5];
+/** Deadlines: a full-width list under a one-line headline on the wide format. */
+const dlGeo = (l: Lay) => (l === LAY.wide ? { cx: 960, cy: 595, w: 1620 } : { cx: l.fx, cy: l.fy, w: l.fw });
+const dlBtn = (l: Lay): Pt => { const g = dlGeo(l); return [g.cx + g.w / 2 - 128, g.cy - DL_H / 2 + DL_HEAD + DL_ROW * 1.5]; };
 const phoneGeo = (l: Lay) => {
   const ph = l === LAY.wide ? 1500 : 1900;
   const s = ph / 2400;
@@ -65,10 +69,10 @@ const tickPos = (key: string, l: Lay): Pt => {
 const rawTick = (key: string, l: Lay): Pt => {
   switch (key) {
     case 'run': return [l.fx + l.fw / 2 - 110, l.fy + RUN_H(l) / 2 - 96];
-    case 'deduct': return [l.fx + l.fw / 2 - 40, l.fy - DED_H / 2 + DED_TOTAL + 58];
+    case 'deduct': { const g = dedGeo(l); return [g.cx + g.w / 2, g.cy - DED_H / 2 + DED_TOTAL + 58]; }
     case 'payslip': { const g = phoneGeo(l); return [g.px + 930 * g.s, g.top + 440 * g.s]; }
     case 'leave': { const [x, y] = leaveBtn(l); return [x + (l.fw - 130) / 4 - 20, y - 56]; }
-    case 'deadline': { const [x, y] = dlBtn(l); return [x - 30, y]; }
+    case 'deadline': { const [x, y] = dlBtn(l); return [x - 50, y]; }
     case 'price': return [l.W / 2 + (l === LAY.wide ? 330 : 300), PRICE_Y(l) - 10];
     default: return [l.W / 2, l.H / 2];
   }
@@ -77,12 +81,29 @@ const rawTick = (key: string, l: Lay): Pt => {
 // ---------------------------------------------------------------------------------------------------------------
 // identity pieces
 
-/** Solid brand field with a soft light from the top left: no photos, no textures. */
-const Field: React.FC<{ look: Look }> = ({ look }) => (
-  <AbsoluteFill style={{ background: look.bg }}>
-    <AbsoluteFill style={{ background: `radial-gradient(120% 90% at 15% 0%, ${look.dark ? 'rgba(255,255,255,0.10)' : 'rgba(35,80,232,0.05)'}, transparent 60%)` }} />
-  </AbsoluteFill>
-);
+/**
+ * Solid brand field with a soft light from the top left: no photos, no textures. On the night field two pools of
+ * light drift slowly (cobalt behind the app, ice at a corner) and a faint horizon line gives the floor some depth.
+ */
+const Field: React.FC<{ look: Look; glow?: Pt }> = ({ look, glow }) => {
+  const f = useCurrentFrame();
+  const { W: w, H: h } = useFormat();
+  const night = look === NIGHT;
+  const gx = (glow?.[0] ?? w * 0.68) + Math.sin(f / 40) * w * 0.03;
+  const gy = (glow?.[1] ?? h * 0.55) + Math.cos(f / 52) * h * 0.03;
+  return (
+    <AbsoluteFill style={{ background: night ? `linear-gradient(160deg, #141D45 0%, ${C.night} 55%, #070A18 100%)` : look.bg }}>
+      <AbsoluteFill style={{ background: `radial-gradient(120% 90% at 15% 0%, ${look.dark ? 'rgba(255,255,255,0.10)' : 'rgba(35,80,232,0.05)'}, transparent 60%)` }} />
+      {night && (
+        <>
+          <AbsoluteFill style={{ background: `radial-gradient(${w * 0.55}px ${h * 0.5}px at ${gx}px ${gy}px, rgba(35,80,232,0.55), rgba(35,80,232,0.18) 45%, transparent 75%)` }} />
+          <AbsoluteFill style={{ background: `radial-gradient(${w * 0.35}px ${h * 0.3}px at ${w * 0.08 + Math.sin(f / 60) * 40}px ${h * 0.95}px, rgba(169,231,255,0.16), transparent 70%)` }} />
+          <div style={{ position: 'absolute', left: 0, right: 0, top: h * 0.86, height: 1, background: 'linear-gradient(90deg, transparent, rgba(169,231,255,0.22), transparent)' }} />
+        </>
+      )}
+    </AbsoluteFill>
+  );
+};
 
 /** The done tick: a disc that springs open, a check that draws, a ring that spreads and fades. */
 const Tick: React.FC<{ at: number; x: number; y: number; size?: number; on: 'cobalt' | 'white' }> = ({ at, x, y, size = 76, on }) => {
@@ -127,15 +148,16 @@ const Eyebrow: React.FC<{ text: string; at: number; look: Look; size: number }> 
 };
 
 /** Headline: each word rises out of a mask, in order. */
-const Headline: React.FC<{ lines: string[]; at: number; look: Look; eyebrow: string }> = ({ lines, at, look, eyebrow }) => {
+const Headline: React.FC<{ lines: string[]; at: number; look: Look; eyebrow: string; box?: { x: number; y: number; w: number; size: number; center?: boolean } }> = ({ lines, at, look, eyebrow, box }) => {
   const f = useCurrentFrame();
-  const L = useLayout();
+  const L0 = useLayout();
+  const L = box ? { ...L0, hx: box.x, hy: box.y, hw: box.w, hs: box.size } : L0;
   let k = 0;
   return (
-    <div style={{ position: 'absolute', left: L.hx, top: L.hy, width: L.hw, fontFamily: FONT }}>
+    <div style={{ position: 'absolute', left: L.hx, top: L.hy, width: L.hw, fontFamily: FONT, ...(box?.center ? { display: 'flex', flexDirection: 'column', alignItems: 'center' } : {}) }}>
       <Eyebrow text={eyebrow} at={at} look={look} size={L.landscape ? 24 : 30} />
       {lines.map((line, li) => (
-        <div key={li} style={{ display: 'flex', flexWrap: 'wrap', columnGap: L.hs * 0.26, fontSize: L.hs, fontWeight: 600, lineHeight: 1.08, letterSpacing: '-0.035em', color: look.text }}>
+        <div key={li} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: box?.center ? 'center' : undefined, columnGap: L.hs * 0.26, fontSize: L.hs, fontWeight: 600, lineHeight: 1.08, letterSpacing: '-0.035em', color: look.text }}>
           {line.split(' ').map((word) => {
             const a = ex(f, at + 3 + k * 3, at + 21 + k++ * 3);
             return (
@@ -151,13 +173,14 @@ const Headline: React.FC<{ lines: string[]; at: number; look: Look; eyebrow: str
 };
 
 /** The app fragment: rises in at `at`, then drifts slowly closer for the rest of the scene. */
-const Frag: React.FC<{ at: number; len: number; w: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ at, len, w, children, style }) => {
+const Frag: React.FC<{ at: number; len: number; w: number; c?: Pt; children: React.ReactNode; style?: React.CSSProperties }> = ({ at, len, w, c, children, style }) => {
   const f = useCurrentFrame();
   const L = useLayout();
   const a = ex(f, at, at + 24);
   const push = 1 + 0.035 * tween(f, at, len, 0, 1, easeInOut);
+  const [x, y] = c ?? [L.fx, L.fy];
   return (
-    <div style={{ position: 'absolute', left: L.fx - w / 2, top: L.fy, width: w, translate: `0px calc(-50% + ${(1 - a) * 70}px)`, scale: String((0.94 + 0.06 * a) * push), opacity: a, ...style }}>{children}</div>
+    <div style={{ position: 'absolute', left: x - w / 2, top: y, width: w, translate: `0px calc(-50% + ${(1 - a) * 70}px)`, scale: String((0.94 + 0.06 * a) * push), opacity: a, ...style }}>{children}</div>
   );
 };
 
@@ -215,20 +238,23 @@ type SceneProps = { from?: Pt; len: number };
 const RunScene: React.FC<SceneProps> = ({ from }) => {
   const f = useCurrentFrame();
   const L = useLayout();
-  const click = 17;
-  const morph = ex(f, click + 1, click + 18);
+  const click = 12;
+  const morph = ex(f, click + 2, click + 24);
   const gen = wf(0, W.done);
   const ok = wf(0, W.clicks);
   const tickAt = ok + 10;
   const cw = L.fw;
   const ch = RUN_H(L.G);
-  const bw = 560;
-  const bh = 150;
+  // the hook: a giant Run payroll button in the middle of the frame, pressed inside the first half second
+  const bw = L.landscape ? 980 : 760;
+  const bh = L.landscape ? 236 : 190;
   const w = bw + (cw - bw) * morph;
   const h = bh + (ch - bh) * morph;
-  const cx = L.fx;
-  const cy = L.fy;
-  const count = ex(f, click + 8, click + 44);
+  const sx = L.fx + (L.W / 2 - L.fx) / L.k;
+  const sy = L.fy + (L.H / 2 - L.fy) / L.k;
+  const cx = sx + (L.fx - sx) * morph;
+  const cy = sy + (L.fy - sy) * morph;
+  const count = ex(f, click + 10, click + 46);
   const tick = rawTick('run', L.G);
   const step = (label: string, at: number) => {
     const a = ex(f, at, at + 12);
@@ -242,11 +268,11 @@ const RunScene: React.FC<SceneProps> = ({ from }) => {
   return (
     <Open from={from}>
       <Field look={COBALT} />
-      <Headline lines={['Payroll in', 'a few clicks.']} at={0} look={COBALT} eyebrow="PAYROLL" />
+      <Headline lines={['Payroll in', 'a few clicks.']} at={click + 10} look={COBALT} eyebrow="PAYROLL" />
       <Zoom>
       <div style={{ position: 'absolute', left: cx - w / 2, top: cy - h / 2, width: w, height: h, ...card, borderRadius: 75 - 35 * morph, overflow: 'hidden', scale: String(1 - 0.04 * tween(f, click - 3, click) * (1 - tween(f, click + 1, click + 6))) }}>
-        <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 56, fontWeight: 600, color: C.cobalt, opacity: 1 - tween(f, click + 1, click + 7) }}>Run payroll</div>
-        <div style={{ position: 'absolute', left: 0, top: 0, width: cw, height: ch, padding: '48px 56px', boxSizing: 'border-box', opacity: tween(f, click + 8, click + 18) }}>
+        <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: h * 0.42, fontWeight: 600, letterSpacing: '-0.03em', color: C.cobalt, opacity: 1 - tween(f, click + 2, click + 8) }}>Run payroll</div>
+        <div style={{ position: 'absolute', left: 0, top: 0, width: cw, height: ch, padding: '48px 56px', boxSizing: 'border-box', opacity: tween(f, click + 10, click + 22) }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 30, color: C.secondary }}>Payroll · December 2026</span>
             <Pill text="12 employees" tone="blue" size={24} />
@@ -263,8 +289,12 @@ const RunScene: React.FC<SceneProps> = ({ from }) => {
           </div>
         </div>
       </div>
-      <Ripple at={click} x={cx} y={cy} color={C.cobalt} />
-      <Pointer path={[[0, cx + 300, cy + 260], [15, cx + 40, cy + 20]]} press={[click]} show={[0, click + 14]} />
+      <Ripple at={click} x={sx + 60} y={sy + 30} color={C.cobalt} />
+      {f >= click && f < click + 22 && (() => {
+        const p = ex(f, click, click + 22);
+        return <div style={{ position: 'absolute', left: sx - bw / 2, top: sy - bh / 2, width: bw, height: bh, borderRadius: 75, border: '4px solid #FFFFFF', scale: `${1 + 0.18 * p} ${1 + 0.45 * p}`, opacity: 0.7 * (1 - p) }} />;
+      })()}
+      <Pointer path={[[0, sx + 420, sy + 330], [click - 2, sx + 60, sy + 30]]} press={[click]} show={[0, click + 10]} />
       <Tick at={tickAt} x={tick[0]} y={tick[1]} on="cobalt" />
       </Zoom>
     </Open>
@@ -291,13 +321,19 @@ const DeductScene: React.FC<SceneProps> = ({ from, len }) => {
   const tick = rawTick('deduct', L.G);
   const line = ex(f, sum, sum + 18);
   const running = rows.reduce((s, r) => s + r[2] * ex(f, r[3], r[3] + 14), 0);
+  const g = dedGeo(L.G);
+  // camera: an extreme close-up on the first figure, pulling back as each deduction lands, to the whole card on TDS
+  const cam = interpolate(f, [0, rows[0][3] + 4, rows[3][3] + 14], L.landscape ? [2.1, 1.85, 1] : [1.25, 1.18, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.45, 0, 0.2, 1) });
+  const headAt = rows[3][3] - 6;
   return (
     <Open from={from}>
-      <Field look={NIGHT} />
-      <Headline lines={['Every deduction,', 'worked out.']} at={4} look={NIGHT} eyebrow="STATUTORY" />
+      <Field look={NIGHT} glow={[g.cx, g.cy]} />
+      {L.landscape
+        ? <Headline lines={['Every deduction, worked out.']} at={headAt} look={NIGHT} eyebrow="STATUTORY" box={{ x: 260, y: 78, w: 1400, size: 70, center: true }} />
+        : <Headline lines={['Every deduction,', 'worked out.']} at={headAt} look={NIGHT} eyebrow="STATUTORY" />}
       <Zoom>
-      <Frag at={6} len={len} w={L.fw}>
-        <div style={{ ...card, height: ch, position: 'relative', overflow: 'hidden' }}>
+      <Frag at={2} len={len} w={g.w} c={[g.cx, g.cy]}>
+        <div style={{ ...card, height: ch, position: 'relative', overflow: 'hidden', scale: String(cam), transformOrigin: `${L.landscape ? 60 : 55}% ${((top + 34 + rowH / 2) / ch) * 100}%` }}>
           <div style={{ position: 'absolute', left: 56, top: 26, fontSize: 26, color: C.secondary }}>December 2026 · deductions</div>
           {rows.map(([code, name, amt, at, color], i) => {
             const a = ex(f, at, at + 16);
@@ -312,7 +348,7 @@ const DeductScene: React.FC<SceneProps> = ({ from, len }) => {
           <div style={{ position: 'absolute', left: 62, right: 62, top: totalY + 10, height: 4, borderRadius: 4, background: C.border }}>
             <div style={{ width: `${line * 100}%`, height: '100%', borderRadius: 4, background: C.cobalt }} />
           </div>
-          <div style={{ position: 'absolute', left: 62, right: 140, top: totalY + 34, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', opacity: ex(f, sum, sum + 14) }}>
+          <div style={{ position: 'absolute', left: 62, right: 62, top: totalY + 34, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', opacity: ex(f, sum, sum + 14) }}>
             <div>
               <div style={{ fontSize: 34, fontWeight: 600 }}>Total deductions</div>
               <div style={{ fontSize: 24, color: C.secondary, marginTop: 4, opacity: ex(f, all, all + 12) }}>Worked out for all 12 salaries</div>
@@ -395,11 +431,11 @@ const LeaveScene: React.FC<SceneProps> = ({ from, len }) => {
 };
 
 /** 5. The month's statutory deadlines on one list; TDS is marked filed. */
-const DUE5: { d: string; m: string; title: string; area: string; status: 'due' | 'up'; auto?: boolean }[] = [
-  { d: '07', m: 'JAN', title: 'Pay Dec 2026 salaries', area: 'Wages', status: 'due', auto: true },
-  { d: '07', m: 'JAN', title: 'Deposit TDS on Dec 2026 salaries', area: 'Income tax', status: 'due' },
-  { d: '15', m: 'JAN', title: 'File EPF ECR & pay contributions for Dec 2026', area: 'EPF', status: 'up' },
-  { d: '15', m: 'JAN', title: 'Pay ESI contributions for Dec 2026', area: 'ESI', status: 'up' },
+const DUE5: { d: string; m: string; title: string; area: string; law: string; status: 'due' | 'up'; auto?: boolean }[] = [
+  { d: '07', m: 'JAN', title: 'Pay Dec 2026 salaries', area: 'Wages', law: 'Code on Wages s.17(1): before the 7th', status: 'due', auto: true },
+  { d: '07', m: 'JAN', title: 'Deposit TDS on Dec 2026 salaries', area: 'Income tax', law: 'Income-tax: by the 7th (March: 30 April)', status: 'due' },
+  { d: '15', m: 'JAN', title: 'File EPF ECR & pay contributions for Dec 2026', area: 'EPF', law: 'EPF scheme: 15th of next month', status: 'up' },
+  { d: '15', m: 'JAN', title: 'Pay ESI contributions for Dec 2026', area: 'ESI', law: 'ESI: 15th of next month', status: 'up' },
 ];
 const DeadlineScene: React.FC<SceneProps> = ({ from, len }) => {
   const f = useCurrentFrame();
@@ -413,13 +449,19 @@ const DeadlineScene: React.FC<SceneProps> = ({ from, len }) => {
   const ch = DL_H;
   const [bx, by] = dlBtn(L.G);
   const tick = rawTick('deadline', L.G);
+  const g = dlGeo(L.G);
+  // camera: the list arrives tilted back like a table top and rights itself before the press
+  const tilt = interpolate(f, [0, pressAt - 6], [22, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.3, 0, 0.2, 1) });
+  const lift = interpolate(f, [0, pressAt - 6], [1.12, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.3, 0, 0.2, 1) });
   return (
     <Open from={from}>
-      <Field look={NIGHT} />
-      <Headline lines={['Every deadline,', 'in one place.']} at={4} look={NIGHT} eyebrow="COMPLIANCE" />
+      <Field look={NIGHT} glow={[g.cx, g.cy + 120]} />
+      {L.landscape
+        ? <Headline lines={['Every deadline, in one place.']} at={4} look={NIGHT} eyebrow="COMPLIANCE" box={{ x: 150, y: 70, w: 1620, size: 64 }} />
+        : <Headline lines={['Every deadline,', 'in one place.']} at={4} look={NIGHT} eyebrow="COMPLIANCE" />}
       <Zoom>
-      <Frag at={6} len={len} w={L.fw}>
-        <div style={{ ...card, height: ch, overflow: 'hidden', position: 'relative' }}>
+      <Frag at={4} len={len} w={g.w} c={[g.cx, g.cy]} style={{ perspective: 2200 }}>
+        <div style={{ ...card, height: ch, overflow: 'hidden', position: 'relative', transform: `rotateX(${tilt}deg) scale(${lift})`, transformOrigin: '50% 30%' }}>
           <div style={{ height: head, display: 'flex', alignItems: 'center', padding: '0 44px', borderBottom: `2px solid ${C.border}`, gap: 18 }}>
             <span style={{ fontSize: 36, fontWeight: 600 }}>Compliance</span>
             <span style={{ fontSize: 26, color: C.secondary }}>January 2027</span>
@@ -433,8 +475,9 @@ const DeadlineScene: React.FC<SceneProps> = ({ from, len }) => {
                 <div style={{ width: 74, textAlign: 'center', lineHeight: 1 }}><div style={{ fontSize: 40, fontWeight: 600 }}>{r.d}</div><div style={{ fontSize: 18, fontWeight: 600, color: C.tertiary, letterSpacing: 2, marginTop: 6 }}>{r.m}</div></div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.2 }}>{r.title}</div>
-                  <div style={{ fontSize: 22, color: C.tertiary, marginTop: 4 }}>{r.area}{r.auto ? ' · Tracked automatically' : ''}</div>
+                  <div style={{ fontSize: 22, color: C.tertiary, marginTop: 4 }}>{L.landscape ? (r.auto ? 'Tracked automatically' : r.law) : `${r.area}${r.auto ? ' · Tracked automatically' : ''}`}</div>
                 </div>
+                {L.landscape && <div style={{ width: 200, fontSize: 26, color: C.secondary }}>{r.area}</div>}
                 <div style={{ width: 210, display: 'flex', justifyContent: 'flex-end' }}>
                   {isTds && done < 0.5 ? (
                     <span style={{ fontSize: 24, fontWeight: 600, color: C.cobalt, border: `2px solid ${C.cobalt}`, borderRadius: 14, padding: '10px 18px', scale: String(1 - 0.06 * tween(f, pressAt - 3, pressAt) * (1 - tween(f, pressAt + 1, pressAt + 6))) }}>Mark filed</span>
@@ -564,7 +607,7 @@ export const Product: React.FC<{ audio: boolean }> = ({ audio }) => {
 const wfTick = (i: number) => [wf(0, W.clicks) + 10, wf(1, W.salary) + 8, wf(2, W.land) + 32, wf(3, W.tap) + 2, wf(4, W.place) + 4, wf(5, W.employees) + 14, 4][i];
 
 const SFX: { at: number; src: string; v: number }[] = [
-  { at: 16, src: 'audio/sfx/tap.mp3', v: 0.5 },
+  { at: 11, src: 'audio/sfx/tap.mp3', v: 0.55 },
   { at: SCENE_AT[2] + wf(2, W.land) + 1, src: 'audio/sfx/tap.mp3', v: 0.4 },
   { at: SCENE_AT[3] + wf(3, W.approve) + 3, src: 'audio/sfx/tap.mp3', v: 0.45 },
   { at: SCENE_AT[4] + wf(4, W.tracked) + 1, src: 'audio/sfx/tap.mp3', v: 0.4 },
