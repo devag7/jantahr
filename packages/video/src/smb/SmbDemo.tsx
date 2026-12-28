@@ -191,7 +191,7 @@ const RunScene: React.FC = () => {
         <Words parts={[['Minutes,', wf('minutes')], ['not', wf('not')], ['your', wf('your')], ['whole', wf('whole')], ['weekend.', wf('weekend')]]} size={landscape ? 72 : 76} color="#fff" />
       </div>
       <Obj x={(W - fw) / 2} y={landscape ? 360 : 560} rx={kf(f, [[at, 28], [at + 30, 10], [tapAt + 40, 4]])} s={(0.92 + 0.08 * rise) * zoom} o={rise}
-        origin={landscape ? '50% 0%' : '0% 30%'} style={{ translate: `0px ${(1 - rise) * 200}px` }}>
+        origin={landscape ? '50% 0%' : '0% 0%'} style={{ translate: `0px ${(1 - rise) * 200}px` }}>
         <WebFrame w={fw} vh={760}>
           <PayrollPage frame={f} generatedAt={tapAt + 4} button="run" />
           <Pointer from={[1100, 600]} to={[1460, 222]} at={tapAt} size={30} />
@@ -540,7 +540,7 @@ const Captions: React.FC = () => {
 const musicVolume = (f: number, fps: number) => {
   const t = f / fps;
   const speaking = LINE_AT.some((a, i) => t > a - 0.3 && t < a + LINE_LEN[i] + 0.1);
-  const base = speaking ? 0.07 : 0.13;
+  const base = speaking ? 0.12 : 0.22;
   return base * Math.min(1, t / 1.2) * Math.min(1, (SMB_FRAMES / fps - t) / 1.8);
 };
 
