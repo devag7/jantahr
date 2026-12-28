@@ -34,6 +34,13 @@ export default function FnfCalculatorPage() {
           'Bonus, reimbursements and any other dues still owed.',
           'Less notice pay for notice days not served (gross ÷ 30 a day), loans and other recoveries.',
         ] },
+        { title: 'Who gets gratuity', points: [
+          'Permanent staff: after 5 years of continuous service. The 5th year counts once the employee has worked 240 days in it (190 days where the establishment works fewer than six days a week), so in practice from 4 years and 240 days.',
+          'Fixed-term staff: after 1 year of continuous service, worked out in proportion to the years served.',
+          'On death or disablement: no minimum service.',
+          'Part years: more than 6 months counts as a full year, so 7 years and 7 months counts as 8; 7 years and 5 months counts as 7.',
+          'Days on paid leave, maternity leave (up to 26 weeks), lay-off and work-injury absence count as days worked. Sickness, strikes and absence without leave do not break service unless the standing orders formally treat that absence as a break.',
+        ] },
         { title: 'Which wages to use', text: 'Since 21 November 2025 the labour codes treat allowances above half of total pay as wages. So leave encashment and gratuity use Basic + DA, topped up to 50% of gross if the salary structure keeps basic low. The calculator applies that top-up for you.' },
         { title: 'When it must be paid', points: [
           'Final wages: within 2 working days of the last working day (Code on Wages, section 17(2)).',

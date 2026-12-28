@@ -210,7 +210,7 @@ export function gratuity(basicDa: number, gross: number, yearsOfService: number,
   const y = clamp(yearsOfService);
   const whole = Math.floor(y);
   const years = y - whole > 0.5 ? whole + 1 : whole;
-  const eligible = y >= (fixedTerm ? 1 : 4.66);
+  const eligible = y >= (fixedTerm ? 1 : 4 + 240 / 365);
   const raw = eligible ? r((15 * w.wages * years) / 26) : 0;
   return { eligible, years, wages: w.wages, topUp: w.topUp, amount: Math.min(GRATUITY_CAP, raw), capped: raw > GRATUITY_CAP };
 }

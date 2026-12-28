@@ -33,8 +33,8 @@ export default function GratuityCalculatorPage() {
           `The amount is capped at ${rupees(GRATUITY_CAP)}.`,
         ] },
         { title: 'Who qualifies', points: [
-          'Permanent employees after 4 years and 240 days of continuous service.',
-          'Fixed-term employees after 1 year, on the same formula.',
+          'Permanent employees after 5 years of continuous service. The 5th year counts once 240 days are worked in it (190 days where the establishment works fewer than six days a week), so in practice from 4 years and 240 days.',
+          'Fixed-term employees after 1 year, on the same formula, in proportion to the years served.',
           'The service rule does not apply on death or disablement.',
           'The employer pays within 30 days of the gratuity becoming due.',
         ] },

@@ -86,7 +86,7 @@ test('gratuity matches calcGratuity, for permanent and fixed-term staff', async 
   const { gratuity } = await import('./payroll-calc.ts');
   const { calcGratuity, GRATUITY_CAP } = await import('../../../../backend/src/modules/payroll/engine/statutory.ts');
   for (const wages of [15000, 25000, 60000, 400000]) {
-    for (const years of [0.9, 1, 1.4, 4.5, 4.66, 4.7, 5, 7.4, 7.6, 30]) {
+    for (const years of [0.9, 1, 1.4, 4.5, 4.6, 4 + 240 / 365, 4.66, 4.7, 5, 7.4, 7.6, 30]) {
       for (const fixedTerm of [false, true]) {
         const mine = gratuity(wages, wages, years, fixedTerm);
         const engine = calcGratuity(wages, years, { fixedTerm });
@@ -135,4 +135,12 @@ test('fullAndFinal follows the F&F screen: encashment and gratuity on code wages
   assert.equal(r.noticeRecovery, 22500);
   assert.equal(r.net, 15000 + 7500 + r.gratuity.amount + 1000 - 22500 - 2000);
   assert.equal(fullAndFinal({ basicDa: 30000, gross: 50000, daysInMonth: 31, unpaidDays: 40, encashableLeaveDays: -3, yearsOfService: 2, fixedTerm: false, noticeShortfallDays: 0, otherDues: 0, otherRecoveries: 0 }).unpaidSalary, 50000);
+});
+
+test('gratuity: permanent staff qualify from exactly 4 years and 240 days', async () => {
+  const { gratuity } = await import('./payroll-calc.ts');
+  assert.equal(gratuity(30000, 30000, 4 + 239 / 365).eligible, false);
+  assert.equal(gratuity(30000, 30000, 4 + 240 / 365).eligible, true);
+  assert.equal(gratuity(30000, 30000, 4 + 240 / 365).years, 5);
+  assert.equal(gratuity(30000, 30000, 1, true).years, 1);
 });
