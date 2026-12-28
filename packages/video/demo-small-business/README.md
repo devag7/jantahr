@@ -7,7 +7,7 @@ real screens of the seeded demo company (dummy data only) that `packages/video/p
 
 | Output | Where |
 |---|---|
-| 1280x720 web copy, poster and captions | `packages/frontend/public/marketing/demo/` (home page, "See it in 40 seconds") |
+| 1280x720 web copy, poster and captions | not on the site yet: the owner is choosing a new voice (28 Dec 2026) |
 | 1920x1080 and 1080x1920 masters, vertical with burned-in captions | rendered by `render.sh`, not in git |
 
 - `scenes.py` draws the seven scene stills (16:9 and 9:16) with Pillow and Inter.

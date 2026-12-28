@@ -61,18 +61,6 @@ export function Landing() {
           </ul>
         </section>
 
-        {/* a 42-second walk-through for a small business owner, from real screens of the demo company; nothing loads until play */}
-        <section aria-labelledby="demo-video" className="bg-background px-4 pt-20 sm:pt-24">
-          <div className="mx-auto max-w-[980px] text-center">
-            <h2 id="demo-video" className="text-display-sm font-semibold sm:text-display">See it in 40 seconds.</h2>
-            <p className="mt-4 text-body text-secondary-foreground">What JantaHR does for a small business each month, from payroll to payslips on the phone.</p>
-            <video className="mt-10 aspect-video w-full rounded-xl border bg-card shadow-sm" controls playsInline preload="none" poster="/marketing/demo/jantahr-demo-poster.webp" aria-label="JantaHR in 40 seconds: a product walk-through with a voiceover">
-              <source src="/marketing/demo/jantahr-demo.mp4" type="video/mp4" />
-              <track kind="captions" src="/marketing/demo/jantahr-demo.en.vtt" srcLang="en" label="English" default />
-            </video>
-          </div>
-        </section>
-
         {/* the product, area by area: pill tabs over one panel each (every panel stays in the HTML) */}
         <section id="modules" className="bg-background px-4 py-20 sm:py-24">
           <div id="payroll" className="mx-auto max-w-[1180px] scroll-mt-24">
