@@ -332,7 +332,7 @@ const DeductScene: React.FC<SceneProps> = ({ from, len }) => {
         ? <Headline lines={['Every deduction, worked out.']} at={headAt} look={NIGHT} eyebrow="STATUTORY" box={{ x: 260, y: 78, w: 1400, size: 70, center: true }} />
         : <Headline lines={['Every deduction,', 'worked out.']} at={headAt} look={NIGHT} eyebrow="STATUTORY" />}
       <Zoom>
-      <Frag at={2} len={len} w={g.w} c={[g.cx, g.cy]}>
+      <Frag at={WIPE - 6} len={len} w={g.w} c={[g.cx, g.cy]}>
         <div style={{ ...card, height: ch, position: 'relative', overflow: 'hidden', scale: String(cam), transformOrigin: `${L.landscape ? 60 : 55}% ${((top + 34 + rowH / 2) / ch) * 100}%` }}>
           <div style={{ position: 'absolute', left: 56, top: 26, fontSize: 26, color: C.secondary }}>December 2026 · deductions</div>
           {rows.map(([code, name, amt, at, color], i) => {
@@ -460,7 +460,7 @@ const DeadlineScene: React.FC<SceneProps> = ({ from, len }) => {
         ? <Headline lines={['Every deadline, in one place.']} at={4} look={NIGHT} eyebrow="COMPLIANCE" box={{ x: 150, y: 70, w: 1620, size: 64 }} />
         : <Headline lines={['Every deadline,', 'in one place.']} at={4} look={NIGHT} eyebrow="COMPLIANCE" />}
       <Zoom>
-      <Frag at={4} len={len} w={g.w} c={[g.cx, g.cy]} style={{ perspective: 2200 }}>
+      <Frag at={WIPE - 6} len={len} w={g.w} c={[g.cx, g.cy]} style={{ perspective: 2200 }}>
         <div style={{ ...card, height: ch, overflow: 'hidden', position: 'relative', transform: `rotateX(${tilt}deg) scale(${lift})`, transformOrigin: '50% 30%' }}>
           <div style={{ height: head, display: 'flex', alignItems: 'center', padding: '0 44px', borderBottom: `2px solid ${C.border}`, gap: 18 }}>
             <span style={{ fontSize: 36, fontWeight: 600 }}>Compliance</span>
