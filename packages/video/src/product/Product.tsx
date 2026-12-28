@@ -29,8 +29,8 @@ const PAPER: Look = { bg: WHITE, text: C.ink, soft: C.secondary, dark: false };
 
 /** Where the headline and the app fragment sit, wide and tall. */
 const LAY = {
-  wide: { hx: 150, hy: 330, hw: 700, hs: 84, fx: 1335, fy: 540, fw: 860, W: 1920, H: 1080 },
-  tall: { hx: 90, hy: 210, hw: 900, hs: 96, fx: 540, fy: 1215, fw: 920, W: 1080, H: 1920 },
+  wide: { hx: 150, hy: 330, hw: 700, hs: 84, fx: 1335, fy: 540, fw: 860, W: 1920, H: 1080, k: 1 },
+  tall: { hx: 90, hy: 210, hw: 900, hs: 96, fx: 540, fy: 1110, fw: 860, W: 1080, H: 1920, k: 1.17 },
 };
 type Lay = (typeof LAY)['wide'];
 const useLayout = () => {
@@ -52,18 +52,23 @@ const dlBtn = (l: Lay): Pt => [l.fx + l.fw / 2 - 144, l.fy - DL_H / 2 + DL_HEAD 
 const phoneGeo = (l: Lay) => {
   const ph = l === LAY.wide ? 1500 : 1900;
   const s = ph / 2400;
-  return { ph, s, px: l.fx - (ph * 0.45) / 2, top: l === LAY.wide ? 190 : 640 };
+  return { ph, s, px: l.fx - (ph * 0.45) / 2, top: l === LAY.wide ? 190 : 620 };
 };
 const PRICE_Y = (l: Lay) => (l === LAY.wide ? 420 : 820);
 
 /** Where each scene's closing tick lands; the next scene opens from there. */
 const tickPos = (key: string, l: Lay): Pt => {
+  const p = rawTick(key, l);
+  if (!['run', 'deduct', 'leave', 'deadline'].includes(key)) return p;
+  return [l.fx + l.k * (p[0] - l.fx), l.fy + l.k * (p[1] - l.fy)];
+};
+const rawTick = (key: string, l: Lay): Pt => {
   switch (key) {
     case 'run': return [l.fx + l.fw / 2 - 110, l.fy + RUN_H(l) / 2 - 96];
     case 'deduct': return [l.fx + l.fw / 2 - 40, l.fy - DED_H / 2 + DED_TOTAL + 58];
     case 'payslip': { const g = phoneGeo(l); return [g.px + 930 * g.s, g.top + 440 * g.s]; }
     case 'leave': { const [x, y] = leaveBtn(l); return [x + (l.fw - 130) / 4 - 20, y - 56]; }
-    case 'deadline': { const [x, y] = dlBtn(l); return [x + 120, y]; }
+    case 'deadline': { const [x, y] = dlBtn(l); return [x - 30, y]; }
     case 'price': return [l.W / 2 + (l === LAY.wide ? 330 : 300), PRICE_Y(l) - 10];
     default: return [l.W / 2, l.H / 2];
   }
@@ -178,6 +183,13 @@ const Pointer: React.FC<{ path: [number, number, number][]; press?: number[]; sh
   );
 };
 
+/** On the tall format the app fragment, its pointer and its tick are shown larger, around the fragment's centre. */
+const Zoom: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const L = useLayout();
+  if (L.k === 1) return <>{children}</>;
+  return <AbsoluteFill style={{ scale: String(L.k), transformOrigin: `${L.fx}px ${L.fy}px` }}>{children}</AbsoluteFill>;
+};
+
 /** Press ripple where a button is tapped. */
 const Ripple: React.FC<{ at: number; x: number; y: number; color?: string }> = ({ at, x, y, color = WHITE }) => {
   const f = useCurrentFrame();
@@ -217,7 +229,7 @@ const RunScene: React.FC<SceneProps> = ({ from }) => {
   const cx = L.fx;
   const cy = L.fy;
   const count = ex(f, click + 8, click + 44);
-  const tick = tickPos('run', L.G);
+  const tick = rawTick('run', L.G);
   const step = (label: string, at: number) => {
     const a = ex(f, at, at + 12);
     return (
@@ -231,6 +243,7 @@ const RunScene: React.FC<SceneProps> = ({ from }) => {
     <Open from={from}>
       <Field look={COBALT} />
       <Headline lines={['Payroll in', 'a few clicks.']} at={0} look={COBALT} eyebrow="PAYROLL" />
+      <Zoom>
       <div style={{ position: 'absolute', left: cx - w / 2, top: cy - h / 2, width: w, height: h, ...card, borderRadius: 75 - 35 * morph, overflow: 'hidden', scale: String(1 - 0.04 * tween(f, click - 3, click) * (1 - tween(f, click + 1, click + 6))) }}>
         <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 56, fontWeight: 600, color: C.cobalt, opacity: 1 - tween(f, click + 1, click + 7) }}>Run payroll</div>
         <div style={{ position: 'absolute', left: 0, top: 0, width: cw, height: ch, padding: '48px 56px', boxSizing: 'border-box', opacity: tween(f, click + 8, click + 18) }}>
@@ -253,6 +266,7 @@ const RunScene: React.FC<SceneProps> = ({ from }) => {
       <Ripple at={click} x={cx} y={cy} color={C.cobalt} />
       <Pointer path={[[0, cx + 300, cy + 260], [15, cx + 40, cy + 20]]} press={[click]} show={[0, click + 14]} />
       <Tick at={tickAt} x={tick[0]} y={tick[1]} on="cobalt" />
+      </Zoom>
     </Open>
   );
 };
@@ -274,13 +288,14 @@ const DeductScene: React.FC<SceneProps> = ({ from, len }) => {
   const top = DED_TOP;
   const totalY = DED_TOTAL;
   const ch = DED_H;
-  const tick = tickPos('deduct', L.G);
+  const tick = rawTick('deduct', L.G);
   const line = ex(f, sum, sum + 18);
   const running = rows.reduce((s, r) => s + r[2] * ex(f, r[3], r[3] + 14), 0);
   return (
     <Open from={from}>
       <Field look={NIGHT} />
       <Headline lines={['Every deduction,', 'worked out.']} at={4} look={NIGHT} eyebrow="STATUTORY" />
+      <Zoom>
       <Frag at={6} len={len} w={L.fw}>
         <div style={{ ...card, height: ch, position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', left: 56, top: 26, fontSize: 26, color: C.secondary }}>December 2026 · deductions</div>
@@ -307,6 +322,7 @@ const DeductScene: React.FC<SceneProps> = ({ from, len }) => {
         </div>
       </Frag>
       <Tick at={tickAt} x={tick[0]} y={tick[1]} size={70} on="cobalt" />
+      </Zoom>
     </Open>
   );
 };
@@ -348,11 +364,12 @@ const LeaveScene: React.FC<SceneProps> = ({ from, len }) => {
   const tickAt = wf(3, W.tap) + 2;
   const ch = LEAVE_H;
   const [bx, by] = leaveBtn(L.G);
-  const tick = tickPos('leave', L.G);
+  const tick = rawTick('leave', L.G);
   return (
     <Open from={from}>
       <Field look={LIGHT} />
       <Headline lines={['Leave, approved', 'in one tap.']} at={4} look={LIGHT} eyebrow="LEAVE" />
+      <Zoom>
       <Frag at={6} len={len} w={L.fw}>
         <div style={{ ...card, height: ch, padding: '50px 54px', boxSizing: 'border-box', position: 'relative', boxShadow: '0 40px 100px rgba(18,26,51,0.14), 0 4px 14px rgba(18,26,51,0.06)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 26 }}>
@@ -372,6 +389,7 @@ const LeaveScene: React.FC<SceneProps> = ({ from, len }) => {
       <Pointer path={[[10, bx + 220, by + 200], [tapAt - 2, bx + 10, by + 4]]} press={[tapAt]} show={[10, tapAt + 12]} />
       <Ripple at={tapAt} x={bx} y={by} />
       <Tick at={tickAt} x={tick[0]} y={tick[1]} size={70} on="cobalt" />
+      </Zoom>
     </Open>
   );
 };
@@ -394,11 +412,12 @@ const DeadlineScene: React.FC<SceneProps> = ({ from, len }) => {
   const head = DL_HEAD;
   const ch = DL_H;
   const [bx, by] = dlBtn(L.G);
-  const tick = tickPos('deadline', L.G);
+  const tick = rawTick('deadline', L.G);
   return (
     <Open from={from}>
       <Field look={NIGHT} />
       <Headline lines={['Every deadline,', 'in one place.']} at={4} look={NIGHT} eyebrow="COMPLIANCE" />
+      <Zoom>
       <Frag at={6} len={len} w={L.fw}>
         <div style={{ ...card, height: ch, overflow: 'hidden', position: 'relative' }}>
           <div style={{ height: head, display: 'flex', alignItems: 'center', padding: '0 44px', borderBottom: `2px solid ${C.border}`, gap: 18 }}>
@@ -428,6 +447,7 @@ const DeadlineScene: React.FC<SceneProps> = ({ from, len }) => {
       </Frag>
       <Pointer path={[[first + 10, bx + 160, by + 220], [pressAt - 2, bx + 8, by + 4]]} press={[pressAt]} show={[first + 10, pressAt + 12]} />
       <Tick at={tickAt} x={tick[0]} y={tick[1]} size={64} on="cobalt" />
+      </Zoom>
     </Open>
   );
 };
@@ -477,7 +497,7 @@ const EndScene: React.FC<SceneProps & { quick?: boolean }> = ({ from, quick }) =
   return (
     <Open from={from}>
       <Field look={PAPER} />
-      <div style={{ position: 'absolute', left: cx - icon / 2 - (L.landscape ? 210 : 0) * word, top: cy - icon / 2 - (L.landscape ? 0 : 90) * word, scale: String(0.4 + 0.6 * i), opacity: Math.min(1, i * 3) }}>
+      <div style={{ position: 'absolute', left: cx - icon / 2 - (L.landscape ? 250 : 0) * word, top: cy - icon / 2 - (L.landscape ? 0 : 90) * word, scale: String(0.4 + 0.6 * i), opacity: Math.min(1, i * 3) }}>
         <AppIcon size={icon} progress={tween(f, 8, 34)} />
       </div>
       <div style={{ position: 'absolute', left: 0, right: 0, top: L.landscape ? cy - 62 : cy + 70, paddingLeft: L.landscape ? icon + 30 : 0, textAlign: 'center', fontFamily: FONT, fontSize: L.landscape ? 120 : 120, fontWeight: 600, letterSpacing: '-0.045em', color: C.ink, opacity: word, translate: `${L.landscape ? (1 - word) * 60 : 0}px ${L.landscape ? 0 : (1 - word) * 30}px` }}>
