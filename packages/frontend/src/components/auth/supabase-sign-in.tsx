@@ -8,7 +8,7 @@ import { Spinner } from '@/components/common/states';
 import { useMagicLink } from '@/hooks/auth/use-login';
 import { errorMessage } from '@/lib/api/client';
 import { isCloudWeb } from '@/lib/edition';
-import { authService, signupIntent } from '@/services/auth/auth.service';
+import { authService, planChoiceFrom, signupIntent } from '@/services/auth/auth.service';
 
 /** Google's four-colour "G", which Google's sign-in branding rules require on the button. */
 const GoogleG = () => (
@@ -44,7 +44,7 @@ export function GoogleSignIn({ signup, divider = 'or sign in with email' }: { si
   if (!google) return null;
   const withGoogle = () => {
     setError(null);
-    if (signup) signupIntent.set(new URLSearchParams(window.location.search).get('plan'));
+    if (signup) signupIntent.set(planChoiceFrom(new URLSearchParams(window.location.search)));
     else signupIntent.clear();
     authService.signInWithGoogle().catch((e) => { signupIntent.clear(); setError(errorMessage(e)); });
   };
