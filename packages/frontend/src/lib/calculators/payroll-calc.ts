@@ -215,6 +215,36 @@ export function gratuity(basicDa: number, gross: number, yearsOfService: number,
   return { eligible, years, wages: w.wages, topUp: w.topUp, amount: Math.min(GRATUITY_CAP, raw), capped: raw > GRATUITY_CAP };
 }
 
+export interface FnfInput {
+  basicDa: number; gross: number;
+  /** Days worked in the last month that are not yet paid, and the days in that month. */
+  unpaidDays: number; daysInMonth: number;
+  encashableLeaveDays: number; yearsOfService: number; fixedTerm: boolean;
+  /** Notice days not served, recovered at gross ÷ 30 a day. */
+  noticeShortfallDays: number;
+  otherDues: number; otherRecoveries: number;
+}
+export interface FnfResult { unpaidSalary: number; leaveEncashment: number; gratuity: GratuityResult; noticeRecovery: number; otherDues: number; otherRecoveries: number; net: number }
+
+/**
+ * Full and final settlement, mirroring computeFnF in packages/backend/src/modules/lifecycle/separation.service.ts:
+ * leave encashment and gratuity on labour-code wages (Basic + DA topped up to half of pay), encashment at wages ÷ 30 a day,
+ * notice shortfall recovered at gross ÷ 30 a day. Unpaid salary here is gross pro-rated for the days worked, before
+ * PF, ESI, professional tax and TDS, which the payroll run deducts.
+ */
+export function fullAndFinal(i: FnfInput): FnfResult {
+  const wages = codeWages(i.basicDa, i.gross).wages;
+  const dim = Math.max(28, Math.min(31, i.daysInMonth || 30));
+  const unpaidSalary = r((clamp(i.gross) * Math.min(dim, clamp(i.unpaidDays))) / dim);
+  const leaveEncashment = Math.round((wages / 30) * clamp(i.encashableLeaveDays));
+  const g = gratuity(i.basicDa, i.gross, i.yearsOfService, i.fixedTerm);
+  const noticeRecovery = Math.round((clamp(i.gross) / 30) * clamp(i.noticeShortfallDays));
+  const otherDues = r(clamp(i.otherDues));
+  const otherRecoveries = r(clamp(i.otherRecoveries));
+  const net = unpaidSalary + leaveEncashment + g.amount + otherDues - noticeRecovery - otherRecoveries;
+  return { unpaidSalary, leaveEncashment, gratuity: g, noticeRecovery, otherDues, otherRecoveries, net };
+}
+
 export const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
 /**

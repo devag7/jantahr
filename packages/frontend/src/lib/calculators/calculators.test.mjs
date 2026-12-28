@@ -125,3 +125,14 @@ test('hraExemption matches the engine and its metro list', async () => {
   assert.equal(r.exempt, 192000);
   assert.equal(r.taxable, 48000);
 });
+
+test('fullAndFinal follows the F&F screen: encashment and gratuity on code wages, notice at gross ÷ 30', async () => {
+  const { fullAndFinal } = await import('./payroll-calc.ts');
+  const r = fullAndFinal({ basicDa: 15000, gross: 45000, daysInMonth: 30, unpaidDays: 10, encashableLeaveDays: 10, yearsOfService: 6, fixedTerm: false, noticeShortfallDays: 15, otherDues: 1000, otherRecoveries: 2000 });
+  assert.equal(r.unpaidSalary, 15000);
+  assert.equal(r.leaveEncashment, 7500); // wages topped up to 22,500
+  assert.equal(r.gratuity.amount, Math.round((15 * 22500 * 6) / 26));
+  assert.equal(r.noticeRecovery, 22500);
+  assert.equal(r.net, 15000 + 7500 + r.gratuity.amount + 1000 - 22500 - 2000);
+  assert.equal(fullAndFinal({ basicDa: 30000, gross: 50000, daysInMonth: 31, unpaidDays: 40, encashableLeaveDays: -3, yearsOfService: 2, fixedTerm: false, noticeShortfallDays: 0, otherDues: 0, otherRecoveries: 0 }).unpaidSalary, 50000);
+});
