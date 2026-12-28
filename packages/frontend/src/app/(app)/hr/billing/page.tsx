@@ -16,7 +16,7 @@ import { StatusBadge } from '@/components/common/status-badge';
 import { openRazorpay } from '@/components/billing/razorpay';
 import { useInAndroidApp } from '@/components/pwa/pwa-bootstrap';
 import { useAuth } from '@/hooks/auth/use-auth';
-import { useBillingOverview, useCancelSubscription, useChangeSeats, useCheckout, useConfirmCheckout } from '@/hooks/billing/use-billing';
+import { useBillingOverview, useCancelScheduledPlan, useCancelSubscription, useChangeSeats, useCheckout, useConfirmCheckout } from '@/hooks/billing/use-billing';
 import { errorMessage } from '@/lib/api/client';
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -25,6 +25,8 @@ import type { BillingOverview, Cycle, PlanDef } from '@/types/billing';
 
 /** Whole rupees without decimals; otherwise always two decimals (₹2,138.40, never ₹2,138.4). */
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', paise % 100 === 0 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** A paid plan only starts when the trial ends if more than this is left of it (as the API decides). */
+const MIN_DEFERRAL_MS = 60 * 60 * 1000;
 const STATUS: Record<string, [string, string]> = {
   TRIALING: ['PENDING', 'Trial'], ACTIVE: ['ACTIVE', 'Active'], PAST_DUE: ['REJECTED', 'Payment failed'], HALTED: ['REJECTED', 'Halted'], CANCELLED: ['CANCELLED', 'Cancelled'], EXPIRED: ['CANCELLED', 'Ended'],
 };
@@ -55,6 +57,8 @@ function Cloud({ d }: { d: BillingOverview }) {
   const sub = d.subscription;
   const ent = d.entitlements;
   const paid = sub && sub.plan !== 'FREE' && ['ACTIVE', 'PAST_DUE', 'CANCELLED'].includes(sub.status);
+  // bought during the trial: the trial carries on and the plan starts (and is first charged) when it ends
+  const scheduled = sub?.status === 'TRIALING' && sub.plan !== 'FREE';
   // older API builds do not report payment health: assume payable when a provider is configured
   const payable = !!d.provider && d.payments?.ready !== false;
   const [status, label] = STATUS[sub?.status ?? 'ACTIVE'] ?? ['ACTIVE', 'Active'];
@@ -63,7 +67,7 @@ function Cloud({ d }: { d: BillingOverview }) {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Plan" value={ent.plan === 'SELF_HOSTED' ? 'Self-hosted' : d.plans.find((p) => p.key === ent.plan)?.name ?? ent.plan} hint={<StatusBadge status={status} label={label} />} />
         <StatCard label="Employees" value={d.usage.activeEmployees} hint={d.usage.seatLimit ? `of ${d.usage.seatLimit} seats` : 'No seat limit'} tone={d.usage.seatLimit && d.usage.activeEmployees >= d.usage.seatLimit ? 'warning' : 'default'} />
-        <StatCard label={sub?.status === 'TRIALING' ? 'Trial ends' : 'Renews'} value={sub?.status === 'TRIALING' ? (sub.trialEndsAt ? formatDate(sub.trialEndsAt) : '-') : sub?.currentPeriodEnd ? formatDate(sub.currentPeriodEnd) : '-'} hint={sub?.cancelAtPeriodEnd ? 'Will not renew' : sub?.cycle === 'ANNUAL' ? 'Billed yearly' : paid ? 'Billed monthly' : undefined} />
+        <StatCard label={sub?.status === 'TRIALING' ? 'Trial ends' : 'Renews'} value={sub?.status === 'TRIALING' ? (sub.trialEndsAt ? formatDate(sub.trialEndsAt) : '-') : sub?.currentPeriodEnd ? formatDate(sub.currentPeriodEnd) : '-'} hint={scheduled ? `Then ${d.plans.find((p) => p.key === sub!.plan)?.name ?? sub!.plan}` : sub?.cancelAtPeriodEnd ? 'Will not renew' : sub?.cycle === 'ANNUAL' ? 'Billed yearly' : paid ? 'Billed monthly' : undefined} />
         <StatCard label="Payments" value={payable ? (d.provider === 'razorpay' ? 'Razorpay' : 'Test mode') : d.provider ? 'Unavailable' : 'Not set up'} hint={d.provider === 'mock' ? 'Development payments, no money moves' : undefined} tone={d.provider && !payable ? 'warning' : 'default'} />
       </div>
 
@@ -81,8 +85,9 @@ function Cloud({ d }: { d: BillingOverview }) {
         </span></p>
       )}
       {owner && d.provider && !androidApp && paid && !d.subscriptionOnOtherAccount && <ManagePlan d={d} />}
+      {!androidApp && scheduled && <ScheduledPlan d={d} owner={owner} />}
       {/* a cancelled plan can be replaced straight away (the backend allows a new checkout), so offer the plans again */}
-      {owner && d.provider && !androidApp && payable && (!paid || d.subscriptionOnOtherAccount || sub?.status === 'CANCELLED') && <ChoosePlan d={d} />}
+      {owner && d.provider && !androidApp && payable && !scheduled && (!paid || d.subscriptionOnOtherAccount || sub?.status === 'CANCELLED') && <ChoosePlan d={d} />}
       {!owner && !androidApp && <p className="text-caption text-muted-foreground">Only the account owner (Super admin) can change the plan.</p>}
       {!d.provider && owner && !androidApp && <p className="text-caption text-muted-foreground">Online payments are not configured on this server. Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_PLAN_IDS on the API.</p>}
 
@@ -119,6 +124,10 @@ function ChoosePlan({ d }: { d: BillingOverview }) {
   const [busy, setBusy] = React.useState(false);
   const n = Math.max(min, Number(seats) || min);
   const taxable = def.pricePaise[cycle] * n * (cycle === 'ANNUAL' ? 12 : 1);
+  // paying during the trial keeps the rest of it: the first charge is on the day the trial ends
+  const trialEnd = d.subscription?.status === 'TRIALING' && d.subscription.trialEndsAt ? d.subscription.trialEndsAt : null;
+  const [openedAt] = React.useState(() => Date.now());
+  const firstChargeLater = !!trialEnd && new Date(trialEnd).getTime() - openedAt > MIN_DEFERRAL_MS;
 
   const buy = async () => {
     setBusy(true);
@@ -139,7 +148,7 @@ function ChoosePlan({ d }: { d: BillingOverview }) {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Choose a plan</CardTitle><CardDescription>Prices are per employee per month{d.gstRate ? ', before 18% GST' : ''}.{d.subscription?.status === 'TRIALING' ? ' Paying now starts the paid plan today, in place of the rest of the trial.' : ''}</CardDescription></CardHeader>
+      <CardHeader><CardTitle>Choose a plan</CardTitle><CardDescription>Prices are per employee per month{d.gstRate ? ', before 18% GST' : ''}.{firstChargeLater ? ` Your free trial carries on: the plan starts on ${formatDate(trialEnd)}, and that is when you are first charged. Today Razorpay only checks your payment method (a ₹5 card check, refunded).` : ''}</CardDescription></CardHeader>
       <CardContent className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Plan">
           {buyable.map((p) => (
@@ -164,7 +173,7 @@ function ChoosePlan({ d }: { d: BillingOverview }) {
           <p id="seats-hint" className="pb-3 text-fine text-muted-foreground">At least {min} ({d.usage.activeEmployees} active employees)</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-divider pt-5">
-          <p className="text-body"><span className="font-semibold tabular">{rupees(Math.round(taxable * (1 + d.gstRate)))}</span> <span className="text-muted-foreground">{cycle === 'ANNUAL' ? 'a year' : 'a month'}{d.gstRate ? <> including GST ({rupees(taxable)} + {rupees(Math.round(taxable * d.gstRate))})</> : null}</span></p>
+          <p className="text-body"><span className="font-semibold tabular">{rupees(Math.round(taxable * (1 + d.gstRate)))}</span> <span className="text-muted-foreground">{cycle === 'ANNUAL' ? 'a year' : 'a month'}{d.gstRate ? <> including GST ({rupees(taxable)} + {rupees(Math.round(taxable * d.gstRate))})</> : null}{firstChargeLater ? <>, first charged on {formatDate(trialEnd)}</> : null}</span></p>
           {d.razorpayKeyId?.startsWith('rzp_test_') && (
             // Razorpay test mode only accepts its own test cards, and subscriptions need the recurring one
             <p className="basis-full text-fine text-muted-foreground sm:order-last">Test mode: no money moves. Pay with Razorpay&apos;s recurring test card 4718 6091 0820 4366, any future expiry, any CVV, and any OTP of 4 to 10 digits.</p>
@@ -172,6 +181,30 @@ function ChoosePlan({ d }: { d: BillingOverview }) {
           <Button onClick={buy} disabled={busy}>{busy && <Spinner />}{d.provider === 'mock' ? 'Activate (test mode)' : 'Continue to payment'}</Button>
         </div>
       </CardContent>
+    </Card>
+  );
+}
+
+/** A plan bought during the trial, waiting for the trial to end before its first charge. */
+function ScheduledPlan({ d, owner }: { d: BillingOverview; owner: boolean }) {
+  const sub = d.subscription!;
+  const cancel = useCancelScheduledPlan();
+  const [cancelOpen, setCancelOpen] = React.useState(false);
+  const def = d.plans.find((p) => p.key === sub.plan);
+  const taxable = (def?.pricePaise?.[sub.cycle] ?? 0) * sub.seats * (sub.cycle === 'ANNUAL' ? 12 : 1);
+  const start = formatDate(sub.currentPeriodStart ?? sub.trialEndsAt);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{def?.name ?? sub.plan} plan starts on {start}</CardTitle>
+        <CardDescription>{sub.seats} seats, billed {sub.cycle === 'ANNUAL' ? 'yearly' : 'monthly'}. Your free trial carries on until then.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-body">First charge: <span className="font-semibold tabular">{rupees(Math.round(taxable * (1 + d.gstRate)))}</span>{d.gstRate ? ' including GST' : ''}, on {start}. Nothing else is charged before that, and the invoice comes with that payment.</p>
+        {owner && <Button variant="ghost" className="text-destructive" onClick={() => setCancelOpen(true)}>Cancel this plan</Button>}
+      </CardContent>
+      <ConfirmModal open={cancelOpen} onOpenChange={setCancelOpen} destructive title="Cancel the plan?" description={`Nothing has been charged. Your free trial carries on until ${start}; after that the company moves to Free unless you choose a plan again.`} confirmLabel="Cancel plan" loading={cancel.isPending}
+        onConfirm={() => cancel.mutate(undefined, { onSuccess: () => setCancelOpen(false) })} />
     </Card>
   );
 }

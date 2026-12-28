@@ -72,10 +72,20 @@ export class RazorpayClient {
     }));
   }
 
-  createSubscription(p: { plan: string; cycle: string; seats: number; notes: Record<string, string> }) {
-    return this.call<{ id: string; short_url?: string; status: string }>('POST', '/subscriptions', {
+  /**
+   * `startAt` defers the first charge (used to keep the rest of a free trial): Razorpay then only checks the payment
+   * method today (a ₹5 card check it refunds) and charges the plan on that date.
+   */
+  createSubscription(p: { plan: string; cycle: string; seats: number; notes: Record<string, string>; startAt?: Date | null }) {
+    return this.call<{ id: string; short_url?: string; status: string; start_at?: number | null }>('POST', '/subscriptions', {
       plan_id: this.planId(p.plan, p.cycle), quantity: p.seats, total_count: p.cycle === 'ANNUAL' ? 10 : 120, customer_notify: 1, notes: p.notes,
+      ...(p.startAt ? { start_at: Math.floor(p.startAt.getTime() / 1000) } : {}),
     });
+  }
+
+  /** A subscription as Razorpay has it now: `authenticated` = payment method checked, first charge still to come at `start_at`. */
+  fetchSubscription(subscriptionId: string) {
+    return this.call<{ id: string; status: string; start_at?: number | null; charge_at?: number | null }>('GET', `/subscriptions/${subscriptionId}`);
   }
 
   update(subscriptionId: string, p: { plan?: string; cycle?: string; seats?: number; atCycleEnd: boolean }) {
@@ -94,7 +104,7 @@ export interface RazorpayWebhook {
   event: string;
   payload?: {
     /** `ended_at` is set once the subscription has actually ended: now for an immediate cancel, the cycle end otherwise. */
-    subscription?: { entity?: { id: string; status?: string; quantity?: number; current_start?: number | null; current_end?: number | null; ended_at?: number | null } };
+    subscription?: { entity?: { id: string; status?: string; quantity?: number; start_at?: number | null; current_start?: number | null; current_end?: number | null; ended_at?: number | null } };
     payment?: { entity?: { id: string; amount?: number; status?: string } };
   };
 }

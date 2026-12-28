@@ -195,13 +195,15 @@ account, and test and live mode have separate plans and webhooks.
    Subscriptions must be enabled on the Razorpay account.
 2. **Webhook** (Razorpay dashboard → Account & Settings → Webhooks): URL `https://<site>/api/billing/webhooks/razorpay`
    (or the `billing-webhook` Edge Function, which stores the event in Postgres even when the API is cold). Events:
-   `subscription.activated`, `subscription.charged`, `subscription.resumed`, `subscription.pending`,
+   `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.resumed`, `subscription.pending`,
    `subscription.halted`, `subscription.cancelled`, `subscription.completed`, `subscription.updated`. The secret you
    type there is `RAZORPAY_WEBHOOK_SECRET`.
 3. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` and `RAZORPAY_PLAN_IDS` on the deployment
    and redeploy.
 4. Test end to end in test mode: sign up, buy Standard for 10 seats with Razorpay's recurring test card (Visa 4718 6091 0820 4366; the ordinary test cards are refused for subscriptions), confirm the plan turns
-   active and the GST invoice (`JH/2026-27/000001`) downloads. Then repeat steps 1 to 3 with the live keys.
+   active and the GST invoice (`JH/2026-27/000001`) downloads. A company still in its trial only has its card checked
+   (₹5, refunded) and its plan starts when the trial ends, so test the immediate charge with a company whose trial
+   has ended. Then repeat steps 1 to 3 with the live keys.
 
 If Razorpay rejects the key, or a plan ID belongs to another account or mode, the Billing page says "Online payment is
 temporarily unavailable" instead of offering a checkout that would fail, and `doctor` names the setting to fix.
@@ -247,4 +249,9 @@ Add the domain in Vercel (Settings > Domains) and make it the production domain:
 
 A lapsed subscription never locks data away: the company drops to Free, paid modules turn read-only (everything
 stays visible and exportable), and paying again restores them. Past-due subscriptions keep full access for 7 days.
+Paying during the free trial keeps the rest of the trial: the Razorpay subscription is created with `start_at` = the
+trial's end, so the customer's payment method is checked that day (a ₹5 card check Razorpay refunds) and the first
+charge and first invoice come when the trial ends. Until then the subscription is `TRIALING` with the plan bought
+(`currentPeriodStart` = the start date); cancelling it calls the Razorpay subscription off and leaves the trial running.
+If no first charge arrives within 3 days of the start date, the daily sweep ends the plan and emails the operator.
 The self-hosted edition has every feature with no seat limit.

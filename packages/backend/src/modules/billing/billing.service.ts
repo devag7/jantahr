@@ -48,6 +48,18 @@ class UnknownSubscription extends Error {
 }
 const UNKNOWN_SUBSCRIPTION_GRACE_MS = 60 * 60 * 1000;
 
+/** A plan paid for during the trial waits for the trial to end, unless less than this is left: then it starts now. */
+const MIN_DEFERRAL_MS = 60 * 60 * 1000;
+/** How long after a plan's start date its first charge may take before the company stops being treated as paying. */
+const FIRST_CHARGE_GRACE_DAYS = 3;
+/**
+ * A plan bought during the free trial and waiting for it to end: the trial carries on, and the first charge (with the
+ * first invoice) comes on `currentPeriodStart`, which is the trial's end. Kept as TRIALING with the plan chosen.
+ */
+export const isScheduled = (s: Pick<Subscription, 'status' | 'plan'> | null | undefined) => !!s && s.status === 'TRIALING' && s.plan !== 'FREE';
+/** 5 October 2026, on the same calendar as the billing page (which shows the trial end the same way). */
+const longDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 const OTHER_ACCOUNT = 'This plan was set up on a different Razorpay account or mode (for example test mode before live payments were switched on), so it cannot be changed here. Choose a plan again to start a new subscription.';
 
 /**
@@ -193,10 +205,15 @@ export class BillingService {
     if (existing?.status === 'ACTIVE' && existing.providerSubscriptionId && existing.plan !== 'FREE' && !this.onOtherAccount(existing)) {
       throw new BadRequestException('You already have an active subscription. Change seats or cancel it first.');
     }
+    if (isScheduled(existing) && existing!.providerSubscriptionId && !this.onOtherAccount(existing)) {
+      throw new BadRequestException(`Your ${PLANS[existing!.plan as PlanKey].name} plan already starts when the trial ends${existing!.currentPeriodStart ? `, on ${longDate(existing!.currentPeriodStart)}` : ''}. Cancel it first to choose a different plan.`);
+    }
+    // Paying during the trial keeps the rest of it: the first charge is on the day the trial would have ended.
+    const startAt = this.deferredStart(existing);
 
     let providerSubscriptionId: string;
     if (provider === 'razorpay') {
-      const r = await this.viaRazorpay('checkout', (c) => c.createSubscription({ plan: dto.plan, cycle: dto.cycle, seats: dto.seats, notes: { companyId: user.companyId, plan: dto.plan, cycle: dto.cycle } }));
+      const r = await this.viaRazorpay('checkout', (c) => c.createSubscription({ plan: dto.plan, cycle: dto.cycle, seats: dto.seats, startAt, notes: { companyId: user.companyId, plan: dto.plan, cycle: dto.cycle } }));
       providerSubscriptionId = r.id;
     } else providerSubscriptionId = `mock_sub_${crypto.randomUUID()}`;
 
@@ -210,8 +227,60 @@ export class BillingService {
       provider, subscriptionId: providerSubscriptionId,
       razorpayKeyId: provider === 'razorpay' ? this.config.get<string>('RAZORPAY_KEY_ID') : null,
       amount: gstOnTaxable(taxable, this.sellerState, company.state, this.gstRate),
+      /** when the first charge is made: the end of the free trial, or null for today */
+      startsAt: startAt,
       prefill: { name: company.name, email: user.email },
     };
+  }
+
+  /** When a plan bought now should start: the end of a running free trial (null = start today). */
+  private deferredStart(sub: Subscription | null, now = new Date()): Date | null {
+    if (!sub || sub.status !== 'TRIALING' || sub.plan !== 'FREE' || !sub.trialEndsAt) return null;
+    return sub.trialEndsAt.getTime() - now.getTime() > MIN_DEFERRAL_MS ? sub.trialEndsAt : null;
+  }
+
+  /**
+   * Whether the checkout just completed only checked the payment method, with the first charge still to come. Razorpay
+   * says so itself (status `authenticated`, `start_at` ahead); if it cannot be asked, assume the charge is still to come
+   * when the trial is running, so a ₹5 card check is never invoiced as a full period (the charge webhook activates the
+   * plan either way).
+   */
+  private async firstChargeLater(sub: Subscription, provider: Provider): Promise<Date | null> {
+    if (provider === 'mock') return this.deferredStart(sub);
+    try {
+      const r = await this.razorpay!.fetchSubscription(sub.providerSubscriptionId!);
+      return r.status === 'authenticated' && r.start_at && r.start_at * 1000 > Date.now() ? new Date(r.start_at * 1000) : null;
+    } catch (e) {
+      this.logger.error(`Razorpay subscription lookup failed after checkout: ${errorMessage(e)}`);
+      return sub.status === 'TRIALING' && sub.plan === 'FREE' && sub.trialEndsAt && sub.trialEndsAt > new Date() ? sub.trialEndsAt : null;
+    }
+  }
+
+  /**
+   * The payment method is in place and the plan starts when the trial ends. Nothing is invoiced now: the first invoice
+   * comes with the first charge (`subscription.charged`). Idempotent: the browser and the webhook both land here.
+   */
+  private async schedule(sub: Subscription, p: { plan: PlanCode; cycle: BillingCycle; seats: number; start: Date }) {
+    if (isScheduled(sub) && sub.currentPeriodStart?.getTime() === p.start.getTime()) return;
+    await this.prisma.subscription.update({
+      where: { id: sub.id },
+      data: { plan: p.plan, cycle: p.cycle, seats: p.seats, currentPeriodStart: p.start, currentPeriodEnd: addPeriod(p.start, p.cycle), cancelAtPeriodEnd: false, pendingPlan: null, pendingCycle: null, pendingSeats: null },
+    });
+    this.entitlements.invalidate(sub.companyId);
+    const company = await this.prisma.company.findUnique({ where: { id: sub.companyId }, select: { state: true } });
+    const total = gstOnTaxable(periodPricePaise(p.plan as PlanKey, p.cycle, p.seats), this.sellerState, company?.state ?? null, this.gstRate).totalPaise;
+    await this.notifications.notifyRoles(sub.companyId, ['SUPER_ADMIN'], {
+      title: `${PLANS[p.plan as PlanKey].name} plan starts on ${longDate(p.start)}`,
+      message: `Your free trial carries on until then. The first charge, ₹${(total / 100).toLocaleString('en-IN')} for ${p.seats} seats billed ${p.cycle === 'ANNUAL' ? 'yearly' : 'monthly'}, is on ${longDate(p.start)}; nothing else is charged before that.`,
+      type: 'BILLING', link: '/hr/billing', email: true,
+    });
+  }
+
+  /** A plan waiting for the trial to end was called off: the company is back on the plain trial. */
+  private async unschedule(sub: Subscription) {
+    const updated = await this.prisma.subscription.update({ where: { id: sub.id }, data: { plan: 'FREE', currentPeriodStart: null, currentPeriodEnd: null, cancelAtPeriodEnd: false, pendingPlan: null, pendingCycle: null, pendingSeats: null } });
+    this.entitlements.invalidate(sub.companyId);
+    return updated;
   }
 
   /** Browser confirmation after checkout. Razorpay: signature verified; mock: accepted directly (dev only). */
@@ -229,8 +298,13 @@ export class BillingService {
     if (!sub.pendingPlan) {
       // Razorpay's webhook usually lands before the browser returns, and has already activated the plan and issued
       // the invoice: the payment is done, so this confirmation succeeds rather than reporting a missing checkout.
-      if (sub.status === 'ACTIVE' && sub.plan !== 'FREE') return this.overview(user.companyId);
+      if ((sub.status === 'ACTIVE' || isScheduled(sub)) && sub.plan !== 'FREE') return this.overview(user.companyId);
       throw new BadRequestException('No checkout in progress');
+    }
+    const later = await this.firstChargeLater(sub, provider);
+    if (later) {
+      await this.schedule(sub, { plan: sub.pendingPlan, cycle: sub.pendingCycle ?? 'MONTHLY', seats: sub.pendingSeats ?? 1, start: later });
+      return this.overview(user.companyId);
     }
     const taxable = periodPricePaise(sub.pendingPlan as PlanKey, sub.pendingCycle ?? 'MONTHLY', sub.pendingSeats ?? 1);
     const total = Math.round(taxable * (1 + this.gstRate));
@@ -288,6 +362,11 @@ export class BillingService {
   async cancel(user: AuthUser) {
     const provider = this.requireProvider();
     const sub = await this.prisma.subscription.findUnique({ where: { companyId: user.companyId } });
+    if (isScheduled(sub) && !this.onOtherAccount(sub)) {
+      // nothing has been charged yet: call the subscription off now and carry on with the trial
+      if (provider === 'razorpay' && sub!.providerSubscriptionId) await this.viaRazorpay('cancellation', (c) => c.cancel(sub!.providerSubscriptionId!, false));
+      return this.unschedule(sub!);
+    }
     if (!sub || sub.plan === 'FREE' || !['ACTIVE', 'PAST_DUE'].includes(sub.status)) throw new BadRequestException('There is no paid subscription to cancel');
     if (this.onOtherAccount(sub)) throw new BadRequestException(OTHER_ACCOUNT);
     if (provider === 'razorpay' && sub.providerSubscriptionId) await this.viaRazorpay('cancellation', (c) => c.cancel(sub.providerSubscriptionId!, true));
@@ -346,6 +425,12 @@ export class BillingService {
     const cycle = (sub.pendingCycle ?? sub.cycle) as BillingCycle;
     const seats = Number(entity.quantity) || sub.pendingSeats || sub.seats;
     switch (body.event) {
+      case 'subscription.authenticated': {
+        // the payment method was checked and the first charge waits for `start_at` (the end of the trial)
+        const start = ts(entity.start_at);
+        if (sub.status === 'TRIALING' && sub.pendingPlan && start && start.getTime() > Date.now()) await this.schedule(sub, { plan: sub.pendingPlan, cycle, seats, start });
+        break;
+      }
       case 'subscription.activated':
       case 'subscription.charged':
       case 'subscription.resumed': {
@@ -358,7 +443,9 @@ export class BillingService {
         break;
       }
       case 'subscription.pending':
-        await this.prisma.subscription.update({ where: { id: sub.id }, data: { status: 'PAST_DUE' } });
+        // a plan's first charge (at the end of the trial) failed: the grace period counts from that day, not from the
+        // end of the period that was never paid for
+        await this.prisma.subscription.update({ where: { id: sub.id }, data: { status: 'PAST_DUE', ...(isScheduled(sub) ? { currentPeriodEnd: sub.currentPeriodStart ?? sub.trialEndsAt } : {}) } });
         await this.notifications.notifyRoles(sub.companyId, ['SUPER_ADMIN'], { title: 'Payment failed', message: 'Your subscription renewal did not go through. Update the payment method to keep paid modules.', type: 'BILLING', link: '/hr/billing', email: true });
         await this.alertOperator(sub.companyId, 'Payment failed', `The ${sub.plan} renewal did not go through. Razorpay will retry; the company's Super Admin was asked to update the payment method.`);
         break;
@@ -368,6 +455,12 @@ export class BillingService {
         break;
       case 'subscription.cancelled':
       case 'subscription.completed':
+        // Still in the trial: nothing was charged, so the company simply carries on with the trial (this is also the
+        // echo of cancelling a plan that was waiting for the trial to end, or of an abandoned checkout).
+        if (sub.status === 'TRIALING') {
+          if (isScheduled(sub)) await this.unschedule(sub);
+          break;
+        }
         // Cancelled immediately (for example with a refund from the Razorpay dashboard): access ends when the
         // subscription did, not at the end of the period that was paid for.
         await this.prisma.subscription.update({ where: { id: sub.id }, data: { status: 'CANCELLED', lapsedPlan: sub.plan, cancelAtPeriodEnd: false, currentPeriodEnd: ts(entity.ended_at) ?? ts(entity.current_end) ?? sub.currentPeriodEnd } });
@@ -398,23 +491,44 @@ export class BillingService {
   /** Daily: end expired trials and finished cancellations, warn admins 3 days and 1 day before a trial ends and when it ends. */
   async sweep(now = new Date()) {
     if (!isCloud()) return { expiredTrials: 0, endedCancellations: 0, reminders: 0 };
-    const ending = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', trialEndsAt: { lt: now } }, select: { companyId: true } });
-    const expired = await this.prisma.subscription.updateMany({ where: { status: 'TRIALING', trialEndsAt: { lt: now } }, data: { status: 'EXPIRED' } });
+    // a plan bought during the trial is not an ending trial: its first charge is due instead (handled below)
+    const ending = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', plan: 'FREE', trialEndsAt: { lt: now } }, select: { companyId: true } });
+    const expired = await this.prisma.subscription.updateMany({ where: { status: 'TRIALING', plan: 'FREE', trialEndsAt: { lt: now } }, data: { status: 'EXPIRED' } });
     for (const s of ending) {
       await this.notifications.notifyRoles(s.companyId, ['SUPER_ADMIN'], { title: 'Your free trial has ended', message: 'Paid modules are now read-only; payroll stays free for up to 10 employees. Choose a plan to switch everything back on. Nothing is deleted.', type: 'BILLING', link: '/hr/billing', email: true });
       await this.alertOperator(s.companyId, 'Free trial ended', 'The trial ended without a plan, so payroll and the other paid modules are now off for this company.');
     }
     const ended = await this.prisma.subscription.updateMany({ where: { status: 'CANCELLED', currentPeriodEnd: { lt: now } }, data: { status: 'EXPIRED' } });
-    const soon = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', trialEndsAt: { gte: new Date(now.getTime() + 2 * DAY), lt: new Date(now.getTime() + 3 * DAY) } } });
+    const soon = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', plan: 'FREE', trialEndsAt: { gte: new Date(now.getTime() + 2 * DAY), lt: new Date(now.getTime() + 3 * DAY) } } });
     for (const s of soon) {
       await this.notifications.notifyRoles(s.companyId, ['SUPER_ADMIN'], { title: 'Your trial ends in 3 days', message: 'Choose a plan to keep payroll and the other paid modules. Your data stays safe either way.', type: 'BILLING', link: '/hr/billing', email: true });
       await this.alertOperator(s.companyId, 'Free trial ends in 3 days', `The trial ends on ${s.trialEndsAt?.toISOString().slice(0, 10)}. Without a plan, payroll and the other paid modules switch off.`);
     }
-    const tomorrow = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', trialEndsAt: { gte: now, lt: new Date(now.getTime() + DAY) } } });
+    const tomorrow = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', plan: 'FREE', trialEndsAt: { gte: now, lt: new Date(now.getTime() + DAY) } } });
     for (const s of tomorrow) {
       await this.notifications.notifyRoles(s.companyId, ['SUPER_ADMIN'], { title: 'Your trial ends tomorrow', message: 'Choose a plan today to keep payroll and the other paid modules running without a break. Your data stays safe either way.', type: 'BILLING', link: '/hr/billing', email: true });
     }
+    await this.firstChargesDue(now);
     return { expiredTrials: expired.count, endedCancellations: ended.count, reminders: soon.length + (tomorrow?.length ?? 0) };
+  }
+
+  /**
+   * Plans bought during the trial whose start date has passed. Razorpay charges them itself and its webhook makes them
+   * ACTIVE; the mock provider has no one to charge, so its plans start here. A plan whose first charge has not arrived
+   * a few days after its start date stops counting as paid and the operator is told.
+   */
+  private async firstChargesDue(now: Date) {
+    const due = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', plan: { not: 'FREE' }, currentPeriodStart: { lt: now } } });
+    for (const s of due) {
+      if (this.provider === 'mock' && s.provider === 'mock') {
+        const taxable = periodPricePaise(s.plan as PlanKey, s.cycle, s.seats);
+        await this.activate(s, { plan: s.plan, cycle: s.cycle, seats: s.seats, start: s.currentPeriodStart!, paymentId: `mock_pay_${crypto.randomUUID()}`, totalPaise: Math.round(taxable * (1 + this.gstRate)), provider: 'mock' });
+      } else if (now.getTime() - s.currentPeriodStart!.getTime() > FIRST_CHARGE_GRACE_DAYS * DAY) {
+        await this.prisma.subscription.update({ where: { id: s.id }, data: { status: 'EXPIRED', lapsedPlan: s.plan } });
+        this.entitlements.invalidate(s.companyId);
+        await this.alertOperator(s.companyId, 'First payment never arrived', `The ${s.plan} plan was due to start on ${s.currentPeriodStart!.toISOString().slice(0, 10)} after the trial, but no charge has come from Razorpay, so the paid modules are now off. Check the subscription in the Razorpay dashboard.`);
+      }
+    }
   }
 
   /**

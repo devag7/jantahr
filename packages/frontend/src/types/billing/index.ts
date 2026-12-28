@@ -12,6 +12,8 @@ export interface Entitlements {
   seatLimit: number | null;
   trialEndsAt: string | null;
   notice: string | null;
+  /** A plan bought during the free trial that starts when the trial ends (older API builds leave it out). */
+  upcomingPlan?: PlanKey | null;
   /** Switched off by a Super Admin (Settings > Modules); never in `features`. */
   disabledModules?: FeatureKey[];
 }
@@ -33,4 +35,4 @@ export interface BillingOverview {
   provider: 'razorpay' | 'mock' | null; payments?: { ready: boolean; problem: 'credentials' | 'plans' | null }; subscriptionOnOtherAccount?: boolean; razorpayKeyId: string | null; subscription: Subscription | null; entitlements: Entitlements;
   usage: { activeEmployees: number; seatLimit: number | null }; invoices: Invoice[];
 }
-export interface CheckoutResult { provider: 'razorpay' | 'mock'; subscriptionId: string; razorpayKeyId: string | null; amount: GstSplit; prefill: { name: string; email: string } }
+export interface CheckoutResult { provider: 'razorpay' | 'mock'; subscriptionId: string; razorpayKeyId: string | null; amount: GstSplit; /** when the first charge is made (the end of the free trial); null = today */ startsAt?: string | null; prefill: { name: string; email: string } }
