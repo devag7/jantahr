@@ -3,6 +3,7 @@ import { Composition, Folder, continueRender, delayRender, staticFile } from 're
 import { PITCH_FRAMES, Pitch, pitchSchema, type PitchProps } from './Pitch';
 import { TEASER_FRAMES, Teaser } from './Teaser';
 import { fontsReady } from './theme';
+import { SMB_FRAMES, SmbDemo } from './smb/SmbDemo';
 import { defaultClaims } from './script';
 
 const fonts = delayRender('Inter');
@@ -30,6 +31,10 @@ export const RemotionRoot: React.FC = () => (
     <Folder name="Teaser">
       <Composition id="Teaser16x9" component={Teaser} schema={pitchSchema} durationInFrames={TEASER_FRAMES} fps={30} width={1920} height={1080} defaultProps={base} />
       <Composition id="Teaser9x16" component={Teaser} schema={pitchSchema} durationInFrames={TEASER_FRAMES} fps={30} width={1080} height={1920} defaultProps={base} />
+    </Folder>
+    <Folder name="SmallBusiness">
+      <Composition id="Smb16x9" component={SmbDemo} durationInFrames={SMB_FRAMES} fps={30} width={1920} height={1080} defaultProps={{ captions: false, audio: true }} />
+      <Composition id="Smb9x16" component={SmbDemo} durationInFrames={SMB_FRAMES} fps={30} width={1080} height={1920} defaultProps={{ captions: true, audio: true }} />
     </Folder>
   </>
 );

@@ -1,0 +1,63 @@
+name: Render demo video
+
+# Renders the Remotion demo on a free public-repo runner and pushes the results to a separate branch, so nothing
+# heavy lands on main. Runs only for pushes to video/** branches, or by hand.
+on:
+  push:
+    branches: ['video/**']
+    paths: ['packages/video/**', '.github/workflows/video-render.yml']
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Render the full videos as well as the stills
+        type: boolean
+        default: true
+
+concurrency:
+  group: video-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: packages/video
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/video/package-lock.json
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Stills
+        run: |
+          mkdir -p out/stills
+          for c in Smb16x9 Smb9x16; do
+            for f in 100 267 500 609 756 975 1195 1440; do
+              npx remotion still src/index.ts $c out/stills/$c-$f.png --frame=$f --log=error
+            done
+          done
+      - name: Videos
+        # a commit message containing [stills] renders only the stills
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full || github.event_name == 'push' && !contains(github.event.head_commit.message, '[stills]') }}
+        run: |
+          npx remotion render src/index.ts Smb16x9 out/jantahr-smb-wide.mp4 --crf=18 --log=error
+          npx remotion render src/index.ts Smb9x16 out/jantahr-smb-vertical.mp4 --crf=18 --log=error
+      - name: Push to the output branch
+        run: |
+          src_sha=$(git rev-parse --short HEAD)
+          out_branch="out/${GITHUB_REF_NAME#video/}"
+          cd out
+          git init -q -b "$out_branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Render of $src_sha"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$out_branch"
