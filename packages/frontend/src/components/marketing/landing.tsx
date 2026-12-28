@@ -61,6 +61,18 @@ export function Landing() {
           </ul>
         </section>
 
+        {/* a 50-second story of payday at a small shop, on the app's real screens; nothing downloads until play, sound only after the press */}
+        <section aria-labelledby="demo-video" className="bg-background px-4 pt-20 sm:pt-24">
+          <div className="mx-auto max-w-[980px] text-center">
+            <h2 id="demo-video" className="text-display-sm font-semibold sm:text-display">See a payday in 50 seconds.</h2>
+            <p className="mt-4 text-body text-secondary-foreground">A 12-person shop runs payroll, sends payslips to phones, approves leave and ticks off every deadline.</p>
+            <video className="mt-10 aspect-video w-full rounded-xl border bg-card shadow-sm" controls playsInline preload="none" width={1280} height={720} poster="/marketing/demo/jantahr-demo-poster.webp" aria-label="JantaHR in 50 seconds: payday at a small shop, with a voiceover and captions">
+              <source src="/marketing/demo/jantahr-demo.mp4" type="video/mp4" />
+              <track kind="captions" src="/marketing/demo/jantahr-demo.en.vtt" srcLang="en" label="English" default />
+            </video>
+          </div>
+        </section>
+
         {/* the product, area by area: pill tabs over one panel each (every panel stays in the HTML) */}
         <section id="modules" className="bg-background px-4 py-20 sm:py-24">
           <div id="payroll" className="mx-auto max-w-[1180px] scroll-mt-24">
