@@ -12,7 +12,7 @@ export type Look = {
   glasses?: boolean; moustache?: boolean; bindi?: boolean;
 };
 
-export const SHARMA: Look = { skin: '#C98E64', hair: '#2B2420', shirt: '#2350E8', collar: '#1B3FC2', style: 'side', glasses: true, moustache: true };
+export const SHARMA: Look = { skin: '#C98E64', hair: '#2B2420', shirt: '#F2EFE8', collar: '#D9D3C7', style: 'side', glasses: true, moustache: true };
 export const RAHUL: Look = { skin: '#B07A52', hair: '#1D1A18', shirt: '#12805C', collar: '#0E6A4C', style: 'short' };
 export const ANANYA: Look = { skin: '#D7A07A', hair: '#231A16', shirt: '#E0A21B', collar: '#C2880F', style: 'bun', bindi: true };
 export const KAVYA: Look = { skin: '#9E6B47', hair: '#191514', shirt: '#C8283A', collar: '#A51F2F', style: 'long' };

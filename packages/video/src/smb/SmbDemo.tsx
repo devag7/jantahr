@@ -321,9 +321,9 @@ const PayslipScene: React.FC = () => {
         </div>
       </Obj>
       {/* Rahul, in front */}
-      <div style={{ position: 'absolute', left: landscape ? 1600 : 780, top: landscape ? 610 : 1090, opacity: phoneIn, translate: `0px ${(1 - phoneIn) * 60}px` }}>
-        <Person look={RAHUL} size={landscape ? 330 : 280} mood={f > openAt + 6 ? 'happy' : 'calm'} seed={2} />
-        <div style={{ textAlign: 'center', fontFamily: FONT, fontSize: 26, fontWeight: 600, color: C.ink, marginTop: -6 }}>Rahul, sales</div>
+      <div style={{ position: 'absolute', left: landscape ? 1590 : 780, top: landscape ? 580 : 1050, opacity: phoneIn, translate: `0px ${(1 - phoneIn) * 60}px` }}>
+        <Person look={RAHUL} size={landscape ? 320 : 270} mood={f > openAt + 6 ? 'happy' : 'calm'} seed={2} />
+        <div style={{ textAlign: 'center', marginTop: 10 }}><span style={{ fontFamily: FONT, fontSize: 26, fontWeight: 600, color: C.ink, background: '#fff', borderRadius: 99, padding: '6px 18px', boxShadow: '0 6px 18px rgba(18,26,51,0.12)' }}>Rahul, sales</span></div>
       </div>
     </AbsoluteFill>
   );
@@ -337,8 +337,8 @@ const LeaveScene: React.FC = () => {
   const tapAt = wf('tap');
   const okAt = tapAt + 2;
   const ok = tween(f, okAt, okAt + 10);
-  const ax = landscape ? 380 : 0;
-  const ay = landscape ? 600 : 960;
+  const ax = landscape ? 330 : -30;
+  const ay = landscape ? 560 : 940;
   return (
     <AbsoluteFill>
       <Bg light="white" specks={5} />
@@ -347,11 +347,11 @@ const LeaveScene: React.FC = () => {
       </div>
       {/* Ananya asks */}
       <div style={{ position: 'absolute', left: ax, top: ay }}>
-        <Person look={ANANYA} size={landscape ? 400 : 360} mood={ok > 0.5 ? 'happy' : 'calm'} seed={3} />
-        <div style={{ textAlign: 'center', fontFamily: FONT, fontSize: 26, fontWeight: 600, color: C.ink, marginTop: -6 }}>Ananya, accounts</div>
+        <Person look={ANANYA} size={landscape ? 380 : 350} mood={ok > 0.5 ? 'happy' : 'calm'} seed={3} />
+        <div style={{ textAlign: 'center', marginTop: 10 }}><span style={{ fontFamily: FONT, fontSize: 26, fontWeight: 600, color: C.ink, background: '#fff', borderRadius: 99, padding: '6px 18px', boxShadow: '0 6px 18px rgba(18,26,51,0.12)' }}>Ananya, accounts</span></div>
       </div>
       {/* the owner's phone: Approvals */}
-      <Obj x={P.x} y={P.y} ry={kf(f, [[leaveAt - 10, 6], [okAt + 20, -6]])}>
+      <Obj x={P.x} y={P.y} ry={kf(f, [[leaveAt - 10, 6], [okAt + 20, -6]])} s={kf(f, [[leaveAt - 12, 1], [leaveAt + 12, landscape ? 1.45 : 1.35]])} origin={landscape ? '50% 25%' : '50% 20%'}>
         <div style={{ position: 'relative', width: P.w, height: P.h }}>
           <Phone x={0} y={0} h={P.h}>
             <ApprovalsScreen frame={f} okAt={okAt} />
