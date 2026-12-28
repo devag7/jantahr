@@ -129,7 +129,7 @@ const Night: React.FC = () => {
     <AbsoluteFill>
       <Bg light="night" specks={4} />
       {/* the shop behind, slowly coming closer */}
-      <Obj x={landscape ? 360 : -360} y={landscape ? 40 : 380} s={kf(f, [[0, 1], [end, 1.06]])} blur={2.5} o={0.95}>
+      <Obj x={landscape ? 360 : -360} y={landscape ? 100 : 380} s={kf(f, [[0, 1], [end, 1.06]])} blur={2.5} o={0.95}>
         <Shop width={landscape ? 2000 : 1800} night />
       </Obj>
       <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(7,11,26,0.75) 0%, rgba(7,11,26,0.15) 40%, rgba(7,11,26,0.7) 100%)' }} />
@@ -321,8 +321,8 @@ const PayslipScene: React.FC = () => {
         </div>
       </Obj>
       {/* Rahul, in front */}
-      <div style={{ position: 'absolute', left: landscape ? 1600 : 700, top: landscape ? 610 : 1010, opacity: phoneIn, translate: `0px ${(1 - phoneIn) * 60}px` }}>
-        <Person look={RAHUL} size={landscape ? 330 : 330} mood={f > openAt + 6 ? 'happy' : 'calm'} seed={2} />
+      <div style={{ position: 'absolute', left: landscape ? 1600 : 780, top: landscape ? 610 : 1090, opacity: phoneIn, translate: `0px ${(1 - phoneIn) * 60}px` }}>
+        <Person look={RAHUL} size={landscape ? 330 : 280} mood={f > openAt + 6 ? 'happy' : 'calm'} seed={2} />
         <div style={{ textAlign: 'center', fontFamily: FONT, fontSize: 26, fontWeight: 600, color: C.ink, marginTop: -6 }}>Rahul, sales</div>
       </div>
     </AbsoluteFill>
@@ -411,15 +411,15 @@ const Deadlines: React.FC = () => {
       </div>
       <Obj x={landscape ? 60 : 20} y={landscape ? 200 : 230} ry={landscape ? kf(f, [[at, 16], [ticks[3] + 20, 6]]) : 0} rx={landscape ? 4 : 6} s={zoom} o={tween(f, at - 8, at + 8)}
         origin={landscape ? '0% 40%' : '50% 0%'}>
-        <WebFrame w={fw} vw={landscape ? 1600 : 940} vh={landscape ? 780 : 830} url="jantahr.devshipit.com/hr/compliance">
+        <WebFrame w={fw} vw={landscape ? 1600 : 940} vh={landscape ? 780 : 760} url="jantahr.devshipit.com/hr/compliance">
           <CompliancePage frame={f} doneAt={doneAt} pressAt={[-100, ticks[1], ticks[2], ticks[3]]} compact={!landscape} />
           {[1, 2, 3].map((i) => (
             <Pointer key={i} from={i === 1 ? [bx - 270, 330] : [bx, rowY(i - 1) + 30]} to={[bx, rowY(i) + 28]} at={ticks[i]} size={30} show={[i === 1 ? ticks[1] - 28 : ticks[i] - 22, i === 3 ? ticks[3] + 26 : ticks[i] + 1]} />
           ))}
         </WebFrame>
       </Obj>
-      <Obj x={landscape ? 1440 : W - 380} y={landscape ? 330 : 1000} ry={landscape ? -14 : -8} rz={landscape ? 0 : 3} o={tween(f, at + 6, at + 20)} style={{ translate: `0px ${tween(f, at + 6, at + 26, 40, 0)}px` }}>
-        <MiniCalendar w={landscape ? 420 : 340} done7={tween(f, doneAt[1], doneAt[1] + 8)} done15={tween(f, doneAt[3], doneAt[3] + 8)} />
+      <Obj x={landscape ? 1440 : W - 330} y={landscape ? 330 : 1120} ry={landscape ? -14 : -8} rz={landscape ? 0 : 3} o={tween(f, at + 6, at + 20)} style={{ translate: `0px ${tween(f, at + 6, at + 26, 40, 0)}px` }}>
+        <MiniCalendar w={landscape ? 420 : 290} done7={tween(f, doneAt[1], doneAt[1] + 8)} done15={tween(f, doneAt[3], doneAt[3] + 8)} />
       </Obj>
     </AbsoluteFill>
   );
