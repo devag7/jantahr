@@ -269,6 +269,31 @@ export class BillingService {
     });
   }
 
+  /**
+   * "Pay now" after a failed renewal (status PAST_DUE). Nothing is charged here: the browser opens Razorpay Checkout on
+   * the same subscription with `subscription_card_change`, the owner confirms or replaces the payment method, and
+   * Razorpay then charges the overdue invoice itself; its `subscription.charged` webhook makes the plan ACTIVE and
+   * issues the invoice as for any renewal. The mock provider has no one to charge, so it settles the renewal here.
+   */
+  async payDue(user: AuthUser) {
+    const provider = this.requireProvider();
+    const sub = await this.prisma.subscription.findUnique({ where: { companyId: user.companyId } });
+    if (!sub || sub.status !== 'PAST_DUE' || sub.plan === 'FREE' || !sub.providerSubscriptionId) throw new BadRequestException('There is no overdue payment on this account.');
+    if (this.onOtherAccount(sub)) throw new BadRequestException(OTHER_ACCOUNT);
+    const company = await this.prisma.company.findUniqueOrThrow({ where: { id: user.companyId } });
+    const seats = sub.pendingSeats ?? sub.seats;
+    const amount = gstOnTaxable(periodPricePaise(sub.plan as PlanKey, sub.cycle, seats), this.sellerState, company.state, this.gstRate);
+    if (provider === 'mock') {
+      const start = sub.currentPeriodEnd ?? new Date();
+      await this.activate(sub, { plan: sub.plan, cycle: sub.cycle, seats, start, paymentId: `mock_pay_${crypto.randomUUID()}`, totalPaise: amount.totalPaise, provider });
+    }
+    return {
+      provider, subscriptionId: sub.providerSubscriptionId,
+      razorpayKeyId: provider === 'razorpay' ? this.config.get<string>('RAZORPAY_KEY_ID') : null,
+      amount, prefill: { name: company.name, email: user.email },
+    };
+  }
+
   async changeSeats(user: AuthUser, seats: number) {
     const provider = this.requireProvider();
     const sub = await this.prisma.subscription.findUnique({ where: { companyId: user.companyId } });
@@ -359,7 +384,7 @@ export class BillingService {
       }
       case 'subscription.pending':
         await this.prisma.subscription.update({ where: { id: sub.id }, data: { status: 'PAST_DUE' } });
-        await this.notifications.notifyRoles(sub.companyId, ['SUPER_ADMIN'], { title: 'Payment failed', message: 'Your subscription renewal did not go through. Update the payment method to keep paid modules.', type: 'BILLING', link: '/hr/billing', email: true });
+        await this.notifications.notifyRoles(sub.companyId, ['SUPER_ADMIN'], { title: 'Payment failed', message: 'Your subscription renewal did not go through. Open Billing and choose Pay now to pay it with the same or another payment method, and keep paid modules.', type: 'BILLING', link: '/hr/billing', email: true });
         await this.alertOperator(sub.companyId, 'Payment failed', `The ${sub.plan} renewal did not go through. Razorpay will retry; the company's Super Admin was asked to update the payment method.`);
         break;
       case 'subscription.halted':

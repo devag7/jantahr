@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { QueryBoundary, Spinner } from '@/components/common/states';
 import { StatCard } from '@/components/common/stat-card';
 import { StatusBadge } from '@/components/common/status-badge';
+import { PayNowButton } from '@/components/billing/pay-now';
 import { openRazorpay } from '@/components/billing/razorpay';
 import { useInAndroidApp } from '@/components/pwa/pwa-bootstrap';
 import { useAuth } from '@/hooks/auth/use-auth';
@@ -80,6 +81,7 @@ function Cloud({ d }: { d: BillingOverview }) {
           <span className="font-semibold">This plan was bought in test mode.</span> Live payments are now on, so it cannot be changed or cancelled here. Choose a plan below to start a real subscription; it replaces this one.
         </span></p>
       )}
+      {owner && d.provider && !androidApp && sub?.status === 'PAST_DUE' && !d.subscriptionOnOtherAccount && <RenewalDue d={d} />}
       {owner && d.provider && !androidApp && paid && !d.subscriptionOnOtherAccount && <ManagePlan d={d} />}
       {/* a cancelled plan can be replaced straight away (the backend allows a new checkout), so offer the plans again */}
       {owner && d.provider && !androidApp && payable && (!paid || d.subscriptionOnOtherAccount || sub?.status === 'CANCELLED') && <ChoosePlan d={d} />}
@@ -173,6 +175,22 @@ function ChoosePlan({ d }: { d: BillingOverview }) {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+/** A renewal that failed: what is owed, and Pay now (Razorpay retries on its own too, but the owner need not wait). */
+function RenewalDue({ d }: { d: BillingOverview }) {
+  const sub = d.subscription!;
+  const def = d.plans.find((p) => p.key === sub.plan);
+  const seats = sub.pendingSeats ?? sub.seats;
+  const taxable = (def?.pricePaise?.[sub.cycle] ?? 0) * seats * (sub.cycle === 'ANNUAL' ? 12 : 1);
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-muted px-5 py-4 text-caption">
+      <span className="flex gap-3"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden /><span>
+        <span className="font-semibold">Your renewal payment did not go through.</span> {rupees(Math.round(taxable * (1 + d.gstRate)))}{d.gstRate ? ' including GST' : ''} for {def?.name ?? sub.plan}, {seats} seats, {sub.cycle === 'ANNUAL' ? 'a year' : 'a month'}{sub.currentPeriodEnd ? `, due since ${formatDate(sub.currentPeriodEnd)}` : ''}. Pay now with the same or another payment method; paid modules stay on for up to 7 days after the due date.
+      </span></span>
+      <PayNowButton size="default" />
+    </div>
   );
 }
 

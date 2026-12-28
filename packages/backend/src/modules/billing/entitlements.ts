@@ -78,7 +78,7 @@ function resolvePlan(sub: SubscriptionLike | null, now: Date): Entitlements {
       return paid(sub.plan, sub.plan === 'FREE' ? PLANS.FREE.maxEmployees : sub.seats, null);
     case 'PAST_DUE': {
       const since = sub.currentPeriodEnd ?? sub.updatedAt ?? now;
-      if (now.getTime() - since.getTime() <= days(PAST_DUE_GRACE_DAYS)) return paid(sub.plan, sub.seats, 'Your last payment failed. Update your payment method to avoid interruption.');
+      if (now.getTime() - since.getTime() <= days(PAST_DUE_GRACE_DAYS)) return paid(sub.plan, sub.seats, 'Your renewal payment failed. The account owner can pay it now under Billing to avoid interruption.');
       return free(sub.plan, 'Your subscription is unpaid. Paid modules are read-only until the payment goes through.');
     }
     case 'CANCELLED':
