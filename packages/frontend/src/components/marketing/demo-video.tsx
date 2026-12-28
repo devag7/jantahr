@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  */
 export function DemoVideo({ clip, className }: { clip: DemoClip; className?: string }) {
   return (
-    <video className={cn('aspect-video w-full rounded-xl border bg-card shadow-sm', className)} controls playsInline preload="none" width={1280} height={720} poster={clip.poster} aria-label={clip.label}>
+    <video className={cn('aspect-video w-full rounded-lg bg-card shadow-product', className)} controls playsInline preload="none" width={1280} height={720} poster={clip.poster} aria-label={clip.label}>
       <source src={clip.src} type="video/mp4" />
       <track kind="captions" src={clip.captions} srcLang="en" label="English" default />
     </video>
