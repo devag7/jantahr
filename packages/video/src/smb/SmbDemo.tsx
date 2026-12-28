@@ -94,12 +94,12 @@ const Spreadsheet: React.FC = () => {
   const { W, landscape, u } = useStage();
   const end = wf('with');
   const collapse = tween(f, end - 14, end + 6, 0, 1, easeInOut);
-  const w = landscape ? 1160 : 940;
-  const rowH = landscape ? 54 : 58;
+  const w = landscape ? 1400 : 960;
+  const rowH = landscape ? 62 : 66;
   const x = (W - w) / 2;
-  const y = landscape ? 300 : 430;
+  const y = landscape ? 330 : 470;
   const tilt = interpolate(f, [0, end], [16, 6], { extrapolateRight: 'clamp' });
-  const scroll = interpolate(f, [wf('very'), end], [0, rowH * 4], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: easeInOut });
+  const scroll = interpolate(f, [wf('very'), end], [0, rowH * 3], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: easeInOut });
   return (
     <AbsoluteFill>
       <div style={{ position: 'absolute', left: 0, right: 0, top: landscape ? 70 : 150 }}>
@@ -110,15 +110,15 @@ const Spreadsheet: React.FC = () => {
       </div>
       <div style={{ position: 'absolute', left: x, top: y, width: w, perspective: 1800, opacity: 1 - collapse, scale: String(1 - 0.6 * collapse), transformOrigin: '50% 30%' }}>
         <div style={{ transform: `rotateX(${tilt}deg)`, transformOrigin: '50% 0%', background: '#fff', borderRadius: 22, boxShadow: '0 50px 120px rgba(18,26,51,0.18)', overflow: 'hidden', border: `1.5px solid ${C.border}` }}>
-          <div style={{ display: 'flex', background: '#EEF1F7', fontFamily: FONT, fontWeight: 600, fontSize: 24, color: C.secondary, height: rowH, alignItems: 'center' }}>
+          <div style={{ display: 'flex', background: '#EEF1F7', fontFamily: FONT, fontWeight: 600, fontSize: landscape ? 26 : 25, color: C.secondary, height: rowH, alignItems: 'center' }}>
             {['#', 'Employee', 'Gross', 'PF', 'ESI', 'PT', 'TDS', 'Net'].map((h, i) => <div key={h} style={{ width: [60, 280, 150, 110, 110, 100, 110, 140][i] * (w / 1160), paddingLeft: 16 }}>{h}</div>)}
           </div>
-          <div style={{ height: rowH * 7, overflow: 'hidden' }}>
+          <div style={{ height: rowH * (landscape ? 9 : 10), overflow: 'hidden' }}>
             <div style={{ translate: `0px ${-scroll}px` }}>
               {STAFF.map((s, r) => {
                 const shown = tween(f, 4 + r * 3, 14 + r * 3);
                 return (
-                  <div key={s.name} style={{ display: 'flex', height: rowH, alignItems: 'center', fontFamily: FONT, fontSize: 25, color: C.ink, borderTop: `1px solid ${C.border}`, opacity: shown }}>
+                  <div key={s.name} style={{ display: 'flex', height: rowH, alignItems: 'center', fontFamily: FONT, fontSize: landscape ? 28 : 27, color: C.ink, borderTop: `1px solid ${C.border}`, opacity: shown }}>
                     {[String(r + 1), s.name, inr(s.gross), '?', '?', '?', '?', '?'].map((c, i) => (
                       <div key={i} style={{ width: [60, 280, 150, 110, 110, 100, 110, 140][i] * (w / 1160), paddingLeft: 16, color: c === '?' ? C.danger : C.ink, fontWeight: c === '?' ? 600 : 400, background: c === '?' && (r + i) % 3 === 0 ? 'rgba(200,40,58,0.06)' : 'transparent' }}>{c}</div>
                     ))}
@@ -129,7 +129,7 @@ const Spreadsheet: React.FC = () => {
           </div>
         </div>
       </div>
-      <div style={{ position: 'absolute', left: landscape ? x - 40 * u : x + 10, top: y - 70, ...{ opacity: tween(f, 8, 20) } }}>
+      <div style={{ position: 'absolute', right: x + (landscape ? 10 * u : 0), top: y - 64, opacity: tween(f, 8, 20) }}>
         <Pill text="31 Dec, 10:40 PM" bg="rgba(200,40,58,0.1)" color={C.danger} size={26} />
       </div>
     </AbsoluteFill>
@@ -146,10 +146,10 @@ const RunCard: React.FC = () => {
   const iconIn = tween(f, at - 4, at + 16);
   const tapAt = wf('minutes') - 4;
   const done = tween(f, tapAt + 10, tapAt + 22);
-  const cw = landscape ? 820 : 900;
+  const cw = landscape ? 1040 : 920;
   const cx = (W - cw) / 2;
-  const cy = landscape ? 430 : 560;
-  const iconY = landscape ? 90 : 170;
+  const cy = landscape ? 470 : 600;
+  const iconY = landscape ? 100 : 200;
   return (
     <AbsoluteFill>
       <div style={{ position: 'absolute', left: W / 2 - 70, top: iconY, opacity: iconIn, scale: String(0.7 + 0.3 * iconIn) }}>
@@ -158,16 +158,16 @@ const RunCard: React.FC = () => {
       <div style={{ position: 'absolute', left: 0, right: 0, top: iconY + 170 }}>
         <Words parts={[['Minutes,', wf('minutes')], ['not', wf('not')], ['your', wf('your')], ['whole', wf('whole')], ['weekend.', wf('weekend')]]} size={landscape ? 76 : 82} />
       </div>
-      <Surface style={{ left: cx, top: cy + tween(f, at + 4, at + 22, 60, 0), width: cw, height: 300, opacity: tween(f, at + 4, at + 18) }}>
-        <div style={{ padding: '38px 44px', fontFamily: FONT }}>
-          <div style={{ fontSize: 26, color: C.secondary }}>{COMPANY} · 12 employees</div>
-          <div style={{ fontSize: 46, fontWeight: 600, color: C.ink, marginTop: 8 }}>{MONTH} payroll</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginTop: 34 }}>
-            <div style={{ position: 'relative', height: 76, width: 300, borderRadius: 999, background: done > 0.5 ? C.success : C.cobalt, color: '#fff', fontSize: 30, fontWeight: 600, display: 'grid', placeItems: 'center' }}>
+      <Surface style={{ left: cx, top: cy + tween(f, at + 4, at + 22, 60, 0), width: cw, height: landscape ? 380 : 440, opacity: tween(f, at + 4, at + 18) }}>
+        <div style={{ padding: '46px 54px', fontFamily: FONT }}>
+          <div style={{ fontSize: 32, color: C.secondary }}>{COMPANY} · 12 employees</div>
+          <div style={{ fontSize: 58, fontWeight: 600, color: C.ink, marginTop: 10 }}>{MONTH} payroll</div>
+          <div style={{ display: 'flex', flexDirection: landscape ? 'row' : 'column', alignItems: landscape ? 'center' : 'flex-start', gap: 24, marginTop: 44 }}>
+            <div style={{ position: 'relative', height: 96, width: 360, borderRadius: 999, background: done > 0.5 ? C.success : C.cobalt, color: '#fff', fontSize: 36, fontWeight: 600, display: 'grid', placeItems: 'center' }}>
               {done > 0.5 ? 'Payroll ready' : 'Run payroll'}
-              <Tap x={150} y={38} at={tapAt} size={90} color="#fff" />
+              <Tap x={180} y={48} at={tapAt} size={110} color="#fff" />
             </div>
-            <div style={{ fontSize: 26, color: C.secondary, opacity: done }}>PF, ESI, PT and TDS worked out</div>
+            <div style={{ fontSize: 32, color: C.secondary, opacity: done }}>PF, ESI, PT and TDS worked out</div>
           </div>
         </div>
       </Surface>
@@ -224,8 +224,8 @@ const Peel: React.FC = () => {
           </Surface>
         );
       })}
-      <div style={{ position: 'absolute', left: 0, right: 0, top: landscape ? 820 : 1210, opacity: netShown }}>
-        <Words parts={[['Worked', netAt], ['out', netAt + 4], ['for', netAt + 8], ['you.', netAt + 12]]} size={landscape ? 52 : 58} color={C.secondary} />
+      <div style={{ position: 'absolute', left: landscape ? numX : 0, right: landscape ? undefined : 0, top: landscape ? 640 : 1210, opacity: netShown }}>
+        <Words align={landscape ? 'left' : 'center'} parts={[['Worked', netAt], ['out', netAt + 4], ['for', netAt + 8], ['you.', netAt + 12]]} size={landscape ? 56 : 58} color={C.ink} />
       </div>
     </AbsoluteFill>
   );
@@ -256,35 +256,36 @@ const PhoneScenes: React.FC = () => {
   const leaveAt = wf('leave');
   const tapAt = wf('tap');
   const okAt = wf('approved');
-  const phoneH = landscape ? 860 : 1020;
+  const phoneH = landscape ? 930 : 1000;
   const phoneW = phoneH * 0.45;
   const phoneX = landscape ? 1180 : (W - phoneW) / 2;
-  const phoneY = landscape ? 110 : 200;
+  const phoneY = landscape ? 75 : 290;
   const phoneIn = tween(f, approveAt + 6, approveAt + 26);
   // the payslip card: appears beside the approve button, then shrinks into the phone
   const slipIn = tween(f, approveAt + 8, approveAt + 22);
   const slipFly = tween(f, slipAt, landAt + 4, 0, 1, easeInOut);
-  const slipX0 = landscape ? 200 : W / 2 - 380;
-  const slipY0 = landscape ? 240 : 150;
+  const slipX0 = landscape ? 160 : W / 2 - 330;
+  const slipY0 = landscape ? 440 : 330;
   const slipX = interpolate(slipFly, [0, 1], [slipX0, phoneX + phoneW * 0.08]);
   const slipY = interpolate(slipFly, [0, 1], [slipY0, phoneY + phoneH * 0.18]);
-  const slipS = interpolate(slipFly, [0, 1], [1, (phoneW * 0.84) / 760]);
+  const slipS0 = landscape ? 0.85 : 0.88;
+  const slipS = interpolate(slipFly, [0, 1], [slipS0, (phoneW * 0.84) / 760]);
   const toast = tween(f, landAt, landAt + 12);
   const manager = tween(f, leaveAt - 4, leaveAt + 10);
   const ok = tween(f, okAt - 4, okAt + 12);
-  const headY = landscape ? 120 : 60;
+  const headY = landscape ? 110 : 70;
   return (
     <AbsoluteFill>
       {/* left column (landscape) or top line (portrait): what is happening */}
-      <div style={{ position: 'absolute', left: landscape ? 160 : 0, top: landscape ? 760 : headY, width: landscape ? 860 : W, textAlign: landscape ? 'left' : 'center' }}>
+      <div style={{ position: 'absolute', left: landscape ? 160 : 40, top: headY, width: landscape ? 900 : W - 80, textAlign: landscape ? 'left' : 'center' }}>
         {manager < 0.5 ? (
-          <Words align={landscape ? 'left' : 'center'} parts={[['Approve', approveAt], ['the', approveAt + 3], ['run.', approveAt + 6], ['Payslips', slipAt], ['reach', landAt - 2], ['every', landAt], ['phone.', landAt + 3]]} size={landscape ? 62 : 64} />
+          <Words align={landscape ? 'left' : 'center'} parts={[['Approve', approveAt], ['the', approveAt + 3], ['run.', approveAt + 6], ['Payslips', slipAt], ['reach', landAt - 2], ['every', landAt], ['phone.', landAt + 3]]} size={landscape ? 62 : 56} />
         ) : (
-          <Words align={landscape ? 'left' : 'center'} parts={[['Leave', leaveAt], ['requests,', leaveAt + 6], ['one', tapAt - 4], ['tap.', tapAt]]} size={landscape ? 62 : 64} />
+          <Words align={landscape ? 'left' : 'center'} parts={[['Leave', leaveAt], ['requests,', leaveAt + 6], ['one', tapAt - 4], ['tap.', tapAt]]} size={landscape ? 62 : 56} />
         )}
       </div>
       {/* the approve card (landscape: left, portrait: hidden behind the phone once it arrives) */}
-      <Surface style={{ left: landscape ? 160 : W / 2 - 420, top: landscape ? 110 : 150, width: landscape ? 860 : 840, height: 112, opacity: tween(f, approveAt - 12, approveAt) * (landscape ? 1 - 0.6 * manager : 1 - phoneIn) }}>
+      <Surface style={{ left: landscape ? 160 : W / 2 - 420, top: landscape ? 290 : 240, width: landscape ? 860 : 840, height: 112, opacity: tween(f, approveAt - 12, approveAt) * (1 - manager) * (landscape ? 1 : 1 - phoneIn) }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '100%', padding: '0 20px 0 36px', fontFamily: FONT }}>
           <span style={{ fontSize: 32, fontWeight: 600, color: C.ink }}>{MONTH} · {inr(RUN.net)}</span>
           <div style={{ position: 'relative', height: 72, padding: '0 34px', borderRadius: 999, background: f > approveAt + 6 ? C.success : C.cobalt, color: '#fff', fontSize: 28, fontWeight: 600, display: 'grid', placeItems: 'center' }}>
@@ -299,35 +300,36 @@ const PhoneScenes: React.FC = () => {
           <AbsoluteFill style={{ background: manager > 0.5 ? C.bg : `linear-gradient(180deg, ${C.deep}, ${C.cobalt})` }} />
           {/* employee lock screen */}
           <div style={{ position: 'absolute', inset: 0, opacity: 1 - manager }}>
-            <div style={{ position: 'absolute', top: 260, width: '100%', textAlign: 'center', fontFamily: FONT, color: '#fff' }}>
-              <div style={{ fontSize: 210, fontWeight: 600, letterSpacing: -6 }}>9:41</div>
-              <div style={{ fontSize: 56, opacity: 0.8 }}>Thursday, 31 December</div>
+            <div style={{ position: 'absolute', top: 240, width: '100%', textAlign: 'center', fontFamily: FONT, color: '#fff' }}>
+              <div style={{ fontSize: 250, fontWeight: 600, letterSpacing: -8 }}>9:41</div>
+              <div style={{ fontSize: 66, opacity: 0.85 }}>Thursday, 31 December</div>
             </div>
-            <div style={{ position: 'absolute', left: 60, right: 60, top: 760, borderRadius: 60, background: 'rgba(255,255,255,0.95)', padding: '44px 50px', fontFamily: FONT, opacity: toast, translate: `0px ${(1 - toast) * -80}px` }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 26 }}>
-                <AppIcon size={96} />
-                <div><div style={{ fontSize: 44, fontWeight: 600, color: C.ink }}>Payslip for December</div><div style={{ fontSize: 40, color: C.secondary }}>Net pay {inr(SLIP.net)} · tap to open</div></div>
+            <div style={{ position: 'absolute', left: 50, right: 50, top: 780, borderRadius: 70, background: 'rgba(255,255,255,0.96)', padding: '56px 56px', fontFamily: FONT, opacity: toast, translate: `0px ${(1 - toast) * -100}px`, scale: String(0.94 + 0.06 * toast) }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 36 }}>
+                <AppIcon size={150} />
+                <div><div style={{ fontSize: 50, color: C.secondary }}>JantaHR · now</div><div style={{ fontSize: 70, fontWeight: 600, color: C.ink, lineHeight: 1.15 }}>Your December payslip</div></div>
               </div>
+              <div style={{ fontSize: 64, color: C.ink, marginTop: 30 }}>Net pay <span style={{ fontWeight: 600, color: C.success }}>{inr(SLIP.net)}</span></div>
             </div>
           </div>
           {/* manager approvals */}
           <div style={{ position: 'absolute', inset: 0, opacity: manager, fontFamily: FONT }}>
-            <div style={{ padding: '200px 70px 0', fontSize: 72, fontWeight: 600, color: C.ink }}>Approvals</div>
-            <div style={{ position: 'absolute', left: 60, right: 60, top: 420, background: '#fff', borderRadius: 54, padding: 60, boxShadow: '0 20px 60px rgba(18,26,51,0.1)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 30 }}>
-                <div style={{ width: 120, height: 120, borderRadius: 99, background: C.ice, display: 'grid', placeItems: 'center', fontSize: 50, fontWeight: 600, color: C.deep }}>AR</div>
-                <div><div style={{ fontSize: 52, fontWeight: 600, color: C.ink }}>{LEAVE.name}</div><div style={{ fontSize: 42, color: C.secondary }}>{LEAVE.kind} · {LEAVE.length}</div></div>
+            <div style={{ padding: '190px 64px 0', fontSize: 100, fontWeight: 600, color: C.ink }}>Approvals</div>
+            <div style={{ position: 'absolute', left: 44, right: 44, top: 420, background: '#fff', borderRadius: 64, padding: '64px 56px', boxShadow: '0 20px 60px rgba(18,26,51,0.1)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}>
+                <div style={{ width: 160, height: 160, borderRadius: 99, background: C.ice, display: 'grid', placeItems: 'center', fontSize: 64, fontWeight: 600, color: C.deep }}>AR</div>
+                <div><div style={{ fontSize: 72, fontWeight: 600, color: C.ink }}>{LEAVE.name}</div><div style={{ fontSize: 58, color: C.secondary }}>{LEAVE.kind}</div></div>
               </div>
-              <div style={{ fontSize: 44, color: C.ink, marginTop: 40 }}>{LEAVE.when}</div>
-              <div style={{ display: 'flex', gap: 30, marginTop: 50 }}>
-                <div style={{ flex: 1, height: 130, borderRadius: 99, border: `3px solid ${C.border}`, display: 'grid', placeItems: 'center', fontSize: 46, fontWeight: 600, color: C.danger, opacity: 1 - ok }}>Reject</div>
-                <div style={{ position: 'relative', flex: 1, height: 130, borderRadius: 99, background: ok > 0.5 ? C.success : C.cobalt, display: 'grid', placeItems: 'center', fontSize: 46, fontWeight: 600, color: '#fff' }}>
+              <div style={{ fontSize: 64, color: C.ink, marginTop: 50 }}>{LEAVE.when} · {LEAVE.length}</div>
+              <div style={{ display: 'flex', gap: 30, marginTop: 60 }}>
+                <div style={{ flex: 1, height: 170, borderRadius: 99, border: `4px solid ${C.border}`, display: 'grid', placeItems: 'center', fontSize: 62, fontWeight: 600, color: C.danger, opacity: 1 - ok }}>Reject</div>
+                <div style={{ position: 'relative', flex: 1, height: 170, borderRadius: 99, background: ok > 0.5 ? C.success : C.cobalt, display: 'grid', placeItems: 'center', fontSize: 62, fontWeight: 600, color: '#fff' }}>
                   {ok > 0.5 ? 'Approved' : 'Approve'}
-                  <Tap x={200} y={65} at={tapAt} size={150} color="#fff" />
+                  <Tap x={230} y={85} at={tapAt} size={170} color="#fff" />
                 </div>
               </div>
             </div>
-            <div style={{ position: 'absolute', left: 0, right: 0, top: 1200, display: 'grid', placeItems: 'center', opacity: ok }}><Check size={220} p={ok} /></div>
+            <div style={{ position: 'absolute', left: 0, right: 0, top: 1330, display: 'grid', placeItems: 'center', opacity: ok }}><Check size={280} p={ok} /></div>
           </div>
         </Phone>
       </div>
@@ -352,22 +354,25 @@ const Calendar: React.FC = () => {
   const at = wf('every', 1);
   const ticks = [wf('salary', 1), wf('t', 1), wf('p', 1), wf('e', 1)];
   const filed = wf('ticked');
-  const gw = landscape ? 640 : 760;
+  const gw = landscape ? 640 : 700;
   const gx = landscape ? 170 : (W - gw) / 2;
-  const gy = landscape ? 250 : 260;
+  const gy = landscape ? 230 : 200;
   const lx = landscape ? 880 : (W - 900) / 2;
-  const ly = landscape ? 250 : 890;
+  const ly = landscape ? 230 : 900;
   const cell = gw / 7;
   // January 2027 starts on a Friday
-  const days = Array.from({ length: 35 }, (_, i) => i - 4).map((d) => (d >= 1 && d <= 31 ? d : null));
+  const days = Array.from({ length: 35 }, (_, i) => i - 3).map((d) => (d >= 1 && d <= 31 ? d : null));
   return (
     <AbsoluteFill>
-      <div style={{ position: 'absolute', left: 0, right: 0, top: landscape ? 70 : 70 }}>
-        <Words parts={[['Every', at], ['deadline,', wf('deadline')], ['on', wf('sits')], ['one', wf('one', 2)], ['calendar.', wf('calendar')]]} size={landscape ? 76 : 76} />
+      <div style={{ position: 'absolute', left: 0, right: 0, top: landscape ? 70 : 76 }}>
+        <Words parts={[['Every', at], ['deadline,', wf('deadline')], ['on', wf('sits')], ['one', wf('one', 2)], ['calendar.', wf('calendar')]]} size={landscape ? 76 : 56} />
       </div>
-      <Surface style={{ left: gx, top: gy, width: gw, height: cell * 5 + 110, opacity: tween(f, at - 6, at + 10), translate: `0px ${tween(f, at - 6, at + 14, 50, 0)}px` }}>
+      <Surface style={{ left: gx, top: gy, width: gw, height: cell * 5 + 150, opacity: tween(f, at - 6, at + 10), translate: `0px ${tween(f, at - 6, at + 14, 50, 0)}px` }}>
         <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 32, color: C.ink, padding: '26px 30px 0' }}>January 2027</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', padding: '14px 0 0' }}>
+        <div style={{ display: 'flex', padding: '18px 0 0' }}>
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <div key={i} style={{ width: cell, textAlign: 'center', fontFamily: FONT, fontSize: 22, fontWeight: 600, color: C.tertiary }}>{d}</div>)}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', padding: '4px 0 0' }}>
           {days.map((d, i) => {
             const hot = d === 7 || d === 15;
             const done = hot && f > (d === 7 ? ticks[1] : ticks[3]) + 8;
@@ -383,9 +388,9 @@ const Calendar: React.FC = () => {
         const t = ticks[i];
         const p = tween(f, t - 2, t + 14);
         return (
-          <Surface key={i} r={22} style={{ left: lx, top: ly + i * 118, width: landscape ? 860 : 900, height: 100, opacity: tween(f, at + 4 + i * 4, at + 16 + i * 4), translate: `${tween(f, at + 4 + i * 4, at + 20 + i * 4, 60, 0)}px 0px` }}>
+          <Surface key={i} r={22} style={{ left: lx, top: ly + i * (landscape ? 124 : 116), width: landscape ? 860 : 900, height: landscape ? 108 : 102, opacity: tween(f, at + 4 + i * 4, at + 16 + i * 4), translate: `${tween(f, at + 4 + i * 4, at + 20 + i * 4, 60, 0)}px 0px` }}>
             <div style={{ display: 'flex', alignItems: 'center', height: '100%', padding: '0 30px', gap: 26, fontFamily: FONT }}>
-              <div style={{ width: 92, textAlign: 'center' }}><div style={{ fontSize: 20, color: C.secondary }}>{d.dow}</div><div style={{ fontSize: 36, fontWeight: 600, color: C.ink }}>{d.day} Jan</div></div>
+              <div style={{ width: 130, textAlign: 'center', whiteSpace: 'nowrap', lineHeight: 1.1 }}><div style={{ fontSize: 22, color: C.secondary }}>{d.dow}</div><div style={{ fontSize: 34, fontWeight: 600, color: C.ink }}>{d.day} Jan</div></div>
               <div style={{ flex: 1 }}><div style={{ fontSize: 34, fontWeight: 600, color: C.ink }}>{d.what}</div><div style={{ fontSize: 24, color: C.secondary }}>{f > filed ? (i === 1 ? 'Challan number saved' : 'Filed') : d.note}</div></div>
               <Check size={56} p={p} />
             </div>
