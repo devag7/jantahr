@@ -48,10 +48,10 @@ const leaveBtn = (l: Lay): Pt => {
   return [l.fx - l.fw / 2 + 54 + 1.5 * w + 22, l.fy + LEAVE_H / 2 - 50 - 56];
 };
 /** Deductions: centred under a centred headline on the wide format; the usual place on the tall one. */
-const dedGeo = (l: Lay) => (l === LAY.wide ? { cx: 960, cy: 625, w: 1100 } : { cx: l.fx, cy: l.fy, w: l.fw });
+const dedGeo = (l: Lay) => (l === LAY.wide ? { cx: 960, cy: 625, w: 1100 } : { cx: l.fx, cy: l.fy, w: 790 });
 const DL_ROW = 128, DL_HEAD = 96, DL_H = DL_HEAD + 4 * DL_ROW + 24;
 /** Deadlines: a full-width list under a one-line headline on the wide format. */
-const dlGeo = (l: Lay) => (l === LAY.wide ? { cx: 960, cy: 595, w: 1620 } : { cx: l.fx, cy: l.fy, w: l.fw });
+const dlGeo = (l: Lay) => (l === LAY.wide ? { cx: 960, cy: 595, w: 1620 } : { cx: l.fx, cy: l.fy, w: 820 });
 const dlBtn = (l: Lay): Pt => { const g = dlGeo(l); return [g.cx + g.w / 2 - 128, g.cy - DL_H / 2 + DL_HEAD + DL_ROW * 1.5]; };
 const phoneGeo = (l: Lay) => {
   const ph = l === LAY.wide ? 1500 : 1900;
@@ -73,7 +73,7 @@ const rawTick = (key: string, l: Lay): Pt => {
     case 'payslip': { const g = phoneGeo(l); return [g.px + 930 * g.s, g.top + 440 * g.s]; }
     case 'leave': { const [x, y] = leaveBtn(l); return [x + (l.fw - 130) / 4 - 20, y - 56]; }
     case 'deadline': { const [x, y] = dlBtn(l); return [x - 50, y]; }
-    case 'price': return [l.W / 2 + (l === LAY.wide ? 330 : 300), PRICE_Y(l) - 10];
+    case 'price': return [l.W / 2 + (l === LAY.wide ? 400 : 345), PRICE_Y(l) - 60];
     default: return [l.W / 2, l.H / 2];
   }
 };
@@ -452,7 +452,7 @@ const DeadlineScene: React.FC<SceneProps> = ({ from, len }) => {
   const g = dlGeo(L.G);
   // camera: the list arrives tilted back like a table top and rights itself before the press
   const tilt = interpolate(f, [0, pressAt - 6], [22, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.3, 0, 0.2, 1) });
-  const lift = interpolate(f, [0, pressAt - 6], [1.12, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.3, 0, 0.2, 1) });
+  const lift = interpolate(f, [0, pressAt - 6], [L.landscape ? 1.12 : 1.04, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.3, 0, 0.2, 1) });
   return (
     <Open from={from}>
       <Field look={NIGHT} glow={[g.cx, g.cy + 120]} />
@@ -513,7 +513,7 @@ const PriceScene: React.FC<SceneProps> = ({ from }) => {
     <Open from={from}>
       <Field look={COBALT} />
       <div style={{ position: 'absolute', left: 0, right: 0, top: cy - big * 0.62, textAlign: 'center', fontFamily: FONT, color: WHITE }}>
-        <div style={{ fontSize: L.landscape ? 36 : 38, fontWeight: 600, color: C.ice, letterSpacing: 6, opacity: ex(f, 4, 20) }}>PAYROLL IS</div>
+        <div style={{ fontSize: L.landscape ? 52 : 50, fontWeight: 600, color: C.ice, letterSpacing: 8, opacity: ex(f, 2, 16), translate: `0px ${(1 - ex(f, 2, 16)) * 24}px` }}>PAYROLL IS</div>
         <div style={{ fontSize: big, fontWeight: 600, letterSpacing: '-0.06em', lineHeight: 1, opacity: a, scale: String(0.9 + 0.1 * a), translate: `0px ${(1 - a) * 40}px` }}>Free</div>
         <div style={{ fontSize: L.landscape ? 72 : 64, fontWeight: 600, letterSpacing: '-0.03em', marginTop: 10, opacity: b, translate: `0px ${(1 - b) * 30}px`, padding: '0 60px' }}>for up to 10 employees.</div>
         <div style={{ fontSize: L.landscape ? 34 : 36, color: C.ice, marginTop: 40, opacity: c, translate: `0px ${(1 - c) * 20}px`, padding: '0 80px', lineHeight: 1.35 }}>Bigger team? From ₹49 per employee a month, billed yearly.</div>
@@ -537,9 +537,11 @@ const EndScene: React.FC<SceneProps & { quick?: boolean }> = ({ from, quick }) =
   const btn = ex(f, btnAt, btnAt + 16);
   const url = ex(f, urlAt, urlAt + 16);
   const press = quick ? 0 : tween(f, btnAt + 46, btnAt + 50) * (1 - tween(f, btnAt + 52, btnAt + 58));
+  const push = 1 + 0.05 * tween(f, 20, 180, 0, 1, easeInOut);
   return (
     <Open from={from}>
       <Field look={PAPER} />
+      <AbsoluteFill style={{ scale: String(push), transformOrigin: `${cx}px ${cy + 120}px` }}>
       <div style={{ position: 'absolute', left: cx - icon / 2 - (L.landscape ? 250 : 0) * word, top: cy - icon / 2 - (L.landscape ? 0 : 90) * word, scale: String(0.4 + 0.6 * i), opacity: Math.min(1, i * 3) }}>
         <AppIcon size={icon} progress={tween(f, 8, 34)} />
       </div>
@@ -549,6 +551,7 @@ const EndScene: React.FC<SceneProps & { quick?: boolean }> = ({ from, quick }) =
       <div style={{ position: 'absolute', left: 0, right: 0, top: L.landscape ? cy + 150 : cy + 260, textAlign: 'center', fontFamily: FONT, fontSize: L.landscape ? 34 : 38, color: C.secondary, opacity: word }}>HR and payroll for Indian teams</div>
       <div style={{ position: 'absolute', left: cx - 230, top: L.landscape ? cy + 240 : cy + 380, width: 460, height: 120, borderRadius: 999, background: C.cobalt, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: 46, fontWeight: 600, color: WHITE, opacity: btn, translate: `0px ${(1 - btn) * 30}px`, scale: String(1 - 0.04 * press), boxShadow: '0 24px 60px rgba(35,80,232,0.35)' }}>Start free</div>
       <div style={{ position: 'absolute', left: 0, right: 0, top: L.landscape ? cy + 390 : cy + 540, textAlign: 'center', fontFamily: FONT, fontSize: L.landscape ? 40 : 42, fontWeight: 600, color: C.ink, opacity: url, letterSpacing: '-0.01em' }}>jantahr.devshipit.com</div>
+      </AbsoluteFill>
     </Open>
   );
 };
