@@ -536,8 +536,8 @@ const EndScene: React.FC<SceneProps & { quick?: boolean }> = ({ from, quick }) =
   const urlAt = quick ? 36 : wf(6, W.janta);
   const btn = ex(f, btnAt, btnAt + 16);
   const url = ex(f, urlAt, urlAt + 16);
-  const press = quick ? 0 : tween(f, btnAt + 46, btnAt + 50) * (1 - tween(f, btnAt + 52, btnAt + 58));
-  const push = 1 + 0.05 * tween(f, 20, 180, 0, 1, easeInOut);
+  const press = quick ? 0 : tween(f, btnAt + 45, btnAt + 48) * (1 - tween(f, btnAt + 50, btnAt + 56));
+  const push = 1 + 0.06 * tween(f, 16, 150, 0, 1, easeInOut);
   return (
     <Open from={from}>
       <Field look={PAPER} />
@@ -551,6 +551,15 @@ const EndScene: React.FC<SceneProps & { quick?: boolean }> = ({ from, quick }) =
       <div style={{ position: 'absolute', left: 0, right: 0, top: L.landscape ? cy + 150 : cy + 260, textAlign: 'center', fontFamily: FONT, fontSize: L.landscape ? 34 : 38, color: C.secondary, opacity: word }}>HR and payroll for Indian teams</div>
       <div style={{ position: 'absolute', left: cx - 230, top: L.landscape ? cy + 240 : cy + 380, width: 460, height: 120, borderRadius: 999, background: C.cobalt, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: 46, fontWeight: 600, color: WHITE, opacity: btn, translate: `0px ${(1 - btn) * 30}px`, scale: String(1 - 0.04 * press), boxShadow: '0 24px 60px rgba(35,80,232,0.35)' }}>Start free</div>
       <div style={{ position: 'absolute', left: 0, right: 0, top: L.landscape ? cy + 390 : cy + 540, textAlign: 'center', fontFamily: FONT, fontSize: L.landscape ? 40 : 42, fontWeight: 600, color: C.ink, opacity: url, letterSpacing: '-0.01em' }}>jantahr.devshipit.com</div>
+      {/* three facts rise in under the address, so the close keeps moving while the sound logo plays */}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: L.landscape ? cy + 478 : cy + 640, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 16, padding: '0 60px' }}>
+        {['Free for up to 10 employees', 'PF, ESI, PT and TDS', 'Every deadline tracked'].map((t, k) => {
+          const a = ex(f, urlAt + 10 + k * 6, urlAt + 28 + k * 6);
+          return <span key={t} style={{ fontFamily: FONT, fontSize: L.landscape ? 26 : 30, fontWeight: 600, color: C.cobalt, background: 'rgba(35,80,232,0.08)', borderRadius: 999, padding: '12px 24px', opacity: a, translate: `0px ${(1 - a) * 24}px` }}>{t}</span>;
+        })}
+      </div>
+      {!quick && <Pointer path={[[btnAt + 22, cx + 330, (L.landscape ? cy + 300 : cy + 440) + 240], [btnAt + 44, cx + 40, (L.landscape ? cy + 300 : cy + 440) + 10]]} press={[btnAt + 48]} show={[btnAt + 22, btnAt + 66]} />}
+      {!quick && <Ripple at={btnAt + 48} x={cx + 40} y={L.landscape ? cy + 300 : cy + 440} />}
       </AbsoluteFill>
     </Open>
   );

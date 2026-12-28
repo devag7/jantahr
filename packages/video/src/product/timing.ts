@@ -13,7 +13,7 @@ export const SEG: [number, number][] = [
 const GAPS = [0.5, 0.45, 0.35, 0.45, 0.6, 0.35];
 const VO0 = 0.4;
 const PRE = 0.27;
-const TAIL = 2.6;
+const TAIL = 1.8;
 
 /** Where each line starts in the video, seconds. */
 export const LINE_AT: number[] = [];
