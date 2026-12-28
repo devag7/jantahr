@@ -44,7 +44,7 @@ export default function SalaryCalculatorPage() {
           `HRA: ${rupees(sixHra)}.`,
           `Special and other allowances: ${rupees(sixOther)}.`,
           `Gross pay: ${rupees(six.grossMonthly)}.`,
-          `Employer PF: ${rupees(six.employerPfMonthly)}${six.employerEsiMonthly ? `, employer ESI ${rupees(six.employerEsiMonthly)}` : ''}, which make up the rest of the CTC.`,
+          `Employer contributions, the rest of the CTC: PF ${rupees(six.employerPfMonthly)}${six.employerEsiMonthly ? `, ESI ${rupees(six.employerEsiMonthly)}` : ''}.`,
           `Deductions: employee PF ${rupees(six.employeePfMonthly)}${six.employeeEsiMonthly ? `, ESI ${rupees(six.employeeEsiMonthly)}` : ''}, professional tax ${rupees(six.ptMonthly)} in Karnataka, income tax ${rupees(six.taxMonthly)}.`,
           `In-hand: ${rupees(six.inHandMonthly)} a month under the new regime.`,
         ] },
