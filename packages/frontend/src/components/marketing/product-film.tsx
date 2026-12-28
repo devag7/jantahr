@@ -46,7 +46,7 @@ export function ProductFilm() {
           </video>
           <button type="button" onClick={() => setFull(true)}
             className="absolute bottom-4 left-4 inline-flex h-11 items-center gap-2 rounded-full bg-background px-5 text-body-strong text-foreground transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:bottom-6 sm:left-6">
-            <Play className="h-4 w-4 fill-current" aria-hidden />Play with sound · 29 s
+            <Play className="h-4 w-4 fill-current" aria-hidden />Play with sound · 28 s
           </button>
         </>
       )}
