@@ -35,7 +35,7 @@ export default function PayrollSoftwarePage() {
           'Arrears, loans and salary advances.',
           'Generate, review and approve the run before anyone is paid.',
           'Payslips for every employee and a bank advice for the transfer.',
-        ], video: DEMO_CLIPS.payslip },
+        ] },
         { title: 'Files for filing', points: [
           'The EPF ECR file and the ESI contribution file.',
           'Professional tax and labour welfare fund registers.',
