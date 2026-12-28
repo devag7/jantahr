@@ -5,6 +5,7 @@ import { ProductShot } from '@/components/marketing/product-shot';
 import { ProductTour } from '@/components/marketing/product-tour';
 import { ModuleTabs } from '@/components/marketing/module-tabs';
 import { PhoneShowcase } from '@/components/marketing/phone-showcase';
+import { ProductFilm } from '@/components/marketing/product-film';
 import { Faq } from '@/components/marketing/faq';
 import { FAQ } from '@/components/marketing/faq.constants';
 import { COMPLIANCE_FACTS, LAW_CLUSTERS, RULES_CURRENT_TO, STEPS, TRUST } from '@/components/marketing/landing.constants';
@@ -60,6 +61,18 @@ export function Landing() {
             ))}
           </ul>
         </section>
+
+        {/* product video: dark rounded panel, a silent loop that plays on screen, the narrated cut on request */}
+        <div className="px-3 sm:px-4">
+        <section id="video" aria-labelledby="video-title" className="mx-auto max-w-[1400px] rounded-panel bg-tile-1 px-4 py-20 text-white sm:py-24">
+          <div className="mx-auto max-w-[980px] text-center">
+            <h2 id="video-title" className="text-display-sm font-semibold sm:text-display">A month of payroll, in 29 seconds.</h2>
+            <p className="mx-auto mt-4 max-w-[680px] text-tagline font-normal text-on-dark-muted sm:text-lead">Run the payroll, see every deduction, send payslips to phones, approve leave and tick off the month&apos;s filings.</p>
+          </div>
+          <ProductFilm />
+          <div className="mt-10 flex justify-center"><Pill href="/signup">Start free trial</Pill></div>
+        </section>
+        </div>
 
         {/* the product, area by area: pill tabs over one panel each (every panel stays in the HTML) */}
         <section id="modules" className="bg-background px-4 py-20 sm:py-24">
