@@ -7,7 +7,7 @@ import { Pill } from '@/components/marketing/pill';
 import { ProductShot } from '@/components/marketing/product-shot';
 import { APP_SCREENS, srcSetOf, type ShotName } from '@/components/marketing/shots';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { lowestPlanWith } from '@/lib/plans';
+import { freeUpTo, lowestPlanWith } from '@/lib/plans';
 import type { FeatureKey } from '@/types/billing';
 
 /** One tab per area of the product; `points` are lines from /features, `anchor` is that group's id there. */
@@ -37,7 +37,9 @@ const MODULES: { key: string; tab: string; more: string; feature: FeatureKey; pl
 function planLabel(feature: FeatureKey) {
   const plan = lowestPlanWith(feature);
   if (!plan) return null;
-  return plan.key === 'FREE' ? 'Every plan, including Free' : `${plan.name} plan and above`;
+  if (plan.key === 'FREE') return 'Every plan, including Free';
+  const upTo = freeUpTo(feature);
+  return upTo ? `Free for up to ${upTo} employees; ${plan.name} plan and above for larger teams` : `${plan.name} plan and above`;
 }
 
 /**

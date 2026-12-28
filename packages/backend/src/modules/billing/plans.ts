@@ -55,7 +55,7 @@ const PROFESSIONAL_FEATURES: FeatureKey[] = [...STANDARD_FEATURES, 'performance'
 
 export const PLANS: Record<PlanKey, PlanDef> = {
   FREE: {
-    key: 'FREE', name: 'Free', summary: 'Core HR, leave and attendance for small teams, with payroll for the smallest.',
+    key: 'FREE', name: 'Free', summary: 'Core HR, leave and attendance for small teams, with payroll free for up to 10 employees.',
     pricePaise: { MONTHLY: 0, ANNUAL: 0 }, maxEmployees: 20, minSeats: 0, freePayrollMax: 10, features: CORE_FEATURES,
     highlights: ['Up to 20 employees', 'Payroll with PF, ESI and TDS for up to 10 employees', 'Leave and attendance', 'Web and mobile self-service', 'DPDP privacy tools', 'Sign in with Google'],
   },

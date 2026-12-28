@@ -41,7 +41,7 @@ export function Landing() {
         <section className="bg-background px-4 pb-16 pt-12 sm:pb-20 sm:pt-20">
           <div className="mx-auto max-w-[980px] text-center">
             <h1 className="rise text-display font-semibold sm:text-hero">Payroll that keeps up<br className="hidden sm:block" /> with Indian law.</h1>
-            <p className="rise-2 mx-auto mt-5 max-w-[720px] text-tagline font-normal text-secondary-foreground sm:text-lead">PF, ESI, TDS and professional tax worked out every month, for companies of 10 to 200 people.</p>
+            <p className="rise-2 mx-auto mt-5 max-w-[720px] text-tagline font-normal text-secondary-foreground sm:text-lead">PF, ESI, TDS and professional tax worked out every month, for companies of up to 200 people. Payroll is free for up to 10 employees.</p>
             <div className="rise-2 mt-8 flex flex-wrap items-center justify-center gap-4">
               <Pill href="/signup">Start free trial</Pill>
               <Pill href="/pricing" variant="outline">See pricing</Pill>

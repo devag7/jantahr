@@ -43,6 +43,13 @@ describe('entitlements', () => {
     for (const p of Object.values(PLANS)) expect(p.features).toContain('googleSignIn');
     expect(resolveEntitlements(sub({ status: 'EXPIRED', lapsedPlan: 'STANDARD' }), now).features).toContain('googleSignIn');
   });
+
+  it('a trial that ran out without a purchase says so, not "inactive subscription"', () => {
+    const lapsed = resolveEntitlements(sub({ plan: 'FREE', status: 'EXPIRED', trialEndsAt: d('2026-09-20'), currentPeriodEnd: null, lapsedPlan: 'PROFESSIONAL' }), now);
+    expect(lapsed.notice).toMatch(/free trial has ended/);
+    expect(lapsed.readOnlyFeatures.length).toBeGreaterThan(0);
+    expect(resolveEntitlements(sub({ status: 'EXPIRED', lapsedPlan: 'STANDARD' }), now).notice).toMatch(/inactive/);
+  });
   it('active trial unlocks Professional; expired trial falls back to Free with paid modules read-only', () => {
     const t = resolveEntitlements(sub({ status: 'TRIALING', plan: 'FREE', trialEndsAt: d('2026-10-05') }), now);
     expect(t.plan).toBe('PROFESSIONAL');

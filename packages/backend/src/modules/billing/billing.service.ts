@@ -395,19 +395,26 @@ export class BillingService {
     if (inProcessJobs() && isCloud()) await this.processInbox().catch((e) => this.logger.error(`billing inbox failed: ${e.message}`));
   }
 
-  /** Daily: end expired trials and finished cancellations, warn admins 3 days before a trial ends. */
+  /** Daily: end expired trials and finished cancellations, warn admins 3 days and 1 day before a trial ends and when it ends. */
   async sweep(now = new Date()) {
     if (!isCloud()) return { expiredTrials: 0, endedCancellations: 0, reminders: 0 };
     const ending = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', trialEndsAt: { lt: now } }, select: { companyId: true } });
     const expired = await this.prisma.subscription.updateMany({ where: { status: 'TRIALING', trialEndsAt: { lt: now } }, data: { status: 'EXPIRED' } });
-    for (const s of ending) await this.alertOperator(s.companyId, 'Free trial ended', 'The trial ended without a plan, so payroll and the other paid modules are now off for this company.');
+    for (const s of ending) {
+      await this.notifications.notifyRoles(s.companyId, ['SUPER_ADMIN'], { title: 'Your free trial has ended', message: 'Paid modules are now read-only; payroll stays free for up to 10 employees. Choose a plan to switch everything back on. Nothing is deleted.', type: 'BILLING', link: '/hr/billing', email: true });
+      await this.alertOperator(s.companyId, 'Free trial ended', 'The trial ended without a plan, so payroll and the other paid modules are now off for this company.');
+    }
     const ended = await this.prisma.subscription.updateMany({ where: { status: 'CANCELLED', currentPeriodEnd: { lt: now } }, data: { status: 'EXPIRED' } });
     const soon = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', trialEndsAt: { gte: new Date(now.getTime() + 2 * DAY), lt: new Date(now.getTime() + 3 * DAY) } } });
     for (const s of soon) {
       await this.notifications.notifyRoles(s.companyId, ['SUPER_ADMIN'], { title: 'Your trial ends in 3 days', message: 'Choose a plan to keep payroll and the other paid modules. Your data stays safe either way.', type: 'BILLING', link: '/hr/billing', email: true });
       await this.alertOperator(s.companyId, 'Free trial ends in 3 days', `The trial ends on ${s.trialEndsAt?.toISOString().slice(0, 10)}. Without a plan, payroll and the other paid modules switch off.`);
     }
-    return { expiredTrials: expired.count, endedCancellations: ended.count, reminders: soon.length };
+    const tomorrow = await this.prisma.subscription.findMany({ where: { status: 'TRIALING', trialEndsAt: { gte: now, lt: new Date(now.getTime() + DAY) } } });
+    for (const s of tomorrow) {
+      await this.notifications.notifyRoles(s.companyId, ['SUPER_ADMIN'], { title: 'Your trial ends tomorrow', message: 'Choose a plan today to keep payroll and the other paid modules running without a break. Your data stays safe either way.', type: 'BILLING', link: '/hr/billing', email: true });
+    }
+    return { expiredTrials: expired.count, endedCancellations: ended.count, reminders: soon.length + (tomorrow?.length ?? 0) };
   }
 
   /**

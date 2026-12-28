@@ -5,7 +5,7 @@ export const PLANS: PlanDef[] = [
   {
     "key": "FREE",
     "name": "Free",
-    "summary": "Core HR, leave and attendance for small teams, with payroll for the smallest.",
+    "summary": "Core HR, leave and attendance for small teams, with payroll free for up to 10 employees.",
     "pricePaise": {
       "MONTHLY": 0,
       "ANNUAL": 0

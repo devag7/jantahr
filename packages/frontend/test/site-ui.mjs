@@ -96,7 +96,7 @@ await check('features: every group has an anchor, every row a plan, and the how-
   for (const id of ['core-hr', 'payroll', 'compliance', 'attendance', 'leave', 'self-service', 'approvals', 'not-yet', 'how-to']) assert.match(body, new RegExp(`id="${id}"`), id);
   const rows = count(body, /<dt /g);
   assert.ok(rows >= 60, `${rows} feature rows`);
-  assert.ok(count(body, /On every plan\b|On the [A-Z][a-z]+ plan and above\.|In the self-hosted edition\./g) >= rows, 'a row without its plan');
+  assert.ok(count(body, /On every plan\b|On the [A-Z][a-z]+ plan and above\.|Free for up to \d+ employees; on the [A-Z][a-z]+ plan and above for larger teams\.|In the self-hosted edition\./g) >= rows, 'a row without its plan');
   const ld = jsonLd(body);
   const faq = ld.find((d) => d['@type'] === 'FAQPage');
   assert.ok(faq && faq.mainEntity.length >= 12, 'FAQPage');

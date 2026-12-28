@@ -87,6 +87,8 @@ function resolvePlan(sub: SubscriptionLike | null, now: Date): Entitlements {
     case 'HALTED':
     case 'EXPIRED':
     default:
+      // a trial that ran out without a purchase is not an "inactive subscription": say what happened and what to do
+      if (sub.plan === 'FREE' && sub.trialEndsAt && sub.trialEndsAt <= now) return free(sub.lapsedPlan, 'Your free trial has ended. Choose a plan to switch paid modules back on; your data is kept.');
       return free(sub.lapsedPlan ?? (sub.plan === 'FREE' ? null : sub.plan), 'Your subscription is inactive. Paid modules are read-only.');
   }
 }
