@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 };
 
 const standard = PLANS.find((p) => p.key === 'STANDARD');
+const free = PLANS.find((p) => p.key === 'FREE');
 const price = standard?.pricePaise ? `${formatRupees(standard.pricePaise.MONTHLY)} per employee a month (${formatRupees(standard.pricePaise.ANNUAL)} billed yearly)` : 'per employee a month';
 
 export default function FreeSetupPage() {
@@ -42,7 +43,7 @@ export default function FreeSetupPage() {
         ] },
         { title: 'Who it is for', text: 'Companies in India with about 10 to 200 employees that run payroll in spreadsheets, through their CA, or in software they want to leave. If you have more than 200 people, write to us and we will plan the move with you.' },
         { title: 'Your data', text: 'JantaHR stores data in India (Supabase, Mumbai region), encrypted at rest, with PAN, Aadhaar and bank numbers encrypted field by field. We agree on the call how you send the files, and use them only to set up your workspace.' },
-        { title: 'What it costs', text: `Setup costs nothing. The first ${TRIAL_DAYS} days include every Professional feature, with no card needed. After that, payroll is on the Standard plan at ${price}; teams of up to 20 can stay on the Free plan for leave, attendance and self-service.` },
+        { title: 'What it costs', text: `Setup costs nothing. The first ${TRIAL_DAYS} days include every Professional feature, with no card needed. After that, ${free?.freePayrollMax ? `payroll stays free for up to ${free.freePayrollMax} employees; larger teams use` : 'payroll is on'} the Standard plan at ${price}, and teams of up to ${free?.maxEmployees ?? 20} can stay on the Free plan for leave, attendance and self-service.` },
       ]}
       faq={[
         { q: 'Is the setup really free?', a: 'Yes. You pay only if you choose a paid plan after the trial, at the prices on the pricing page.' },

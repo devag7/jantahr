@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
 import { SalarySlipMaker } from '@/components/marketing/calculators/salary-slip-maker';
+import { PLANS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 
 export const metadata: Metadata = {
@@ -8,6 +9,12 @@ export const metadata: Metadata = {
   description: pageDescription('/salary-slip-format'),
   alternates: { canonical: '/salary-slip-format' },
 };
+
+const free = PLANS.find((p) => p.key === 'FREE');
+// read from the plan catalogue, so the page follows the Free plan's limits when they change
+const costs = free?.freePayrollMax
+  ? `Payroll and payslips are free for up to ${free.freePayrollMax} employees, and leave and attendance for up to ${free.maxEmployees}; larger teams use the Standard plan, with a free trial.`
+  : `Leave and attendance are free for up to ${free?.maxEmployees ?? 20} employees; payroll is on the Standard plan, with a free trial.`;
 
 export default function SalarySlipFormatPage() {
   return (
@@ -37,7 +44,7 @@ export default function SalarySlipFormatPage() {
           'Type the monthly Basic + DA, HRA and special allowance, and the paid days.',
           'Choose Download PDF or print, then pick Save as PDF as the printer. Only the slip is printed.',
         ] },
-        { title: 'Payslips for everyone, every month', text: 'JantaHR runs payroll for the whole company and puts each employee\'s payslip PDF in their app, with PF, ESI, PT, LWF and TDS worked out and the EPF ECR file from the same run. Leave and attendance are free for up to 20 employees; payroll is on the Standard plan, with a free trial.' },
+        { title: 'Payslips for everyone, every month', text: 'JantaHR runs payroll for the whole company and puts each employee\'s payslip PDF in their app, with PF, ESI, PT, LWF and TDS worked out and the EPF ECR file from the same run. ' + costs },
       ]}
       faq={[
         { q: 'Is a salary slip mandatory in India?', a: 'Employers must give wage slips to employees under the labour codes, and banks, landlords and visa offices usually ask for the last three months\' slips.' },

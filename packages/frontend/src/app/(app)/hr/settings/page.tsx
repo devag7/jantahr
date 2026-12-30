@@ -16,6 +16,7 @@ import { Modal, ConfirmDeleteButton } from '@/components/common/modal';
 import { PageHeader } from '@/components/common/page-header';
 import { QueryBoundary, Spinner } from '@/components/common/states';
 import { useAuth } from '@/hooks/auth/use-auth';
+import { useEntitlements } from '@/hooks/billing/use-billing';
 import { useAnnouncements, useCreateAnnouncement, useCreatePolicy, useDeleteAnnouncement, usePolicies, usePolicyAcks, useUpdatePolicy } from '@/hooks/engagement/use-engagement';
 import { useCompany, useCompanyLogo, useRemoveCompanyLogo, useSetCompanyLogo, useCreateDepartment, useCreateDesignation, useCreateHolidayList, useDeleteDepartment, useDeleteDesignation, useDeleteHolidayList, useDepartments, useDesignations, useHolidayLists, useStates, useUpdateCompany } from '@/hooks/org/use-org';
 import { formatDate } from '@/lib/format';
@@ -56,8 +57,9 @@ function CompanyForm({ c }: { c: CompanyProfile }) {
   const flags = [['pfEnabled', 'Provident Fund (PF) applies'], ['esiEnabled', 'ESI applies'], ['ptEnabled', 'Professional tax applies'], ['lwfEnabled', 'Labour Welfare Fund applies'], ['isMetroCity', 'Head office is in a metro city (HRA 50%)']] as const;
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    const { id, ...rest } = f;
-    void id;
+    // the payslip line has its own card and saves on its own (a paid-plan option)
+    const { id, hidePayslipCredit, ...rest } = f;
+    void id; void hidePayslipCredit;
     const clean = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v === '' ? undefined : v])) as Partial<CompanyProfile>;
     update.mutate(clean);
   };
@@ -81,7 +83,26 @@ function CompanyForm({ c }: { c: CompanyProfile }) {
     </form>
   );
 }
-function CompanyTab() { const q = useCompany(); return <QueryBoundary query={q} rows={6}>{(c) => <div className="space-y-6"><LogoCard logo={c.logo ?? null} /><CompanyForm key={c.id} c={c} /></div>}</QueryBoundary>; }
+function CompanyTab() { const q = useCompany(); return <QueryBoundary query={q} rows={6}>{(c) => <div className="space-y-6"><LogoCard logo={c.logo ?? null} /><PayslipCreditCard hidden={!!c.hidePayslipCredit} /><CompanyForm key={c.id} c={c} /></div>}</QueryBoundary>; }
+
+/**
+ * The "Made with JantaHR" line at the foot of payslip PDFs. Paid plans can leave it off; Free and the trial keep it
+ * (the server applies the same rule, src/modules/payroll/reports/payslip-credit.ts). Self-hosted payslips never have it.
+ */
+function PayslipCreditCard({ hidden }: { hidden: boolean }) {
+  const ent = useEntitlements();
+  const update = useUpdateCompany();
+  const e = ent.data;
+  if (!e || e.edition !== 'cloud') return null;
+  const paid = e.plan !== 'FREE' && e.status !== 'TRIALING';
+  const showing = !(hidden && paid);
+  return (
+    <Card><CardHeader><CardTitle>Payslip footer</CardTitle></CardHeader><CardContent className="space-y-2">
+      <label className="flex items-center gap-2 text-caption"><Checkbox checked={showing} disabled={!paid || update.isPending} onCheckedChange={(v) => update.mutate({ hidePayslipCredit: !v })} />Show &quot;Made with JantaHR&quot; at the foot of payslip PDFs</label>
+      <p className="text-fine text-muted-foreground">{paid ? 'Untick to leave the line off every payslip your employees download.' : <>Payslips on the Free plan and during the trial carry this line. <Link href="/hr/billing" className="text-primary hover:underline">Choose a plan</Link> to leave it off.</>}</p>
+    </CardContent></Card>
+  );
+}
 
 const MAX_LOGO_BYTES = 512 * 1024;
 
