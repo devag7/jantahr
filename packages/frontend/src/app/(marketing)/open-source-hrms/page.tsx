@@ -12,11 +12,15 @@ export const metadata: Metadata = {
 
 /**
  * Facts about other open-source HR products as their own pages showed them on OSS_CHECKED:
- * Frappe HR (https://frappe.io/hr): calls itself "100% open-source HR & Payroll"; announces India payroll with EPF, professional tax and ESI.
- * Horilla (https://github.com/horilla/horilla-hr): LGPL-2.1, includes a payroll module; its README does not name PF, ESI, PT or TDS.
+ * Frappe HR (https://frappe.io/hr): "100% open source"; self-host or a managed cloud, no licence fee; built on the Frappe
+ * Framework. On 19 December 2026 the same page announced India payroll with EPF, professional tax and ESI.
+ * Horilla (https://github.com/horilla/horilla-hr): LGPL-2.1; employees, attendance (with biometric integration), leave,
+ * payroll ("tax calculations and compliance"), recruitment, onboarding, performance, assets, helpdesk and projects; the
+ * README does not name PF, ESI, PT or TDS.
+ * JantaHR's own needs are from deploy/self-hosted/README.md.
  * Re-check those pages before changing anything here, and update the date with it.
  */
-const OSS_CHECKED = '19 December 2026';
+const OSS_CHECKED = '30 December 2026';
 
 const free = PLANS.find((p) => p.key === 'FREE');
 
@@ -51,9 +55,18 @@ export default function OpenSourceHrmsPage() {
           title: 'How it compares with other open-source HR tools',
           text: `From each project’s own page on ${OSS_CHECKED}:`,
           points: [
-            'Frappe HR: open-source HR and payroll on the Frappe framework, with India payroll for EPF, professional tax and ESI. A good fit if you already run ERPNext.',
-            'Horilla: open-source HRMS under LGPL-2.1 with a payroll module. Its README does not list Indian statutory deductions, so check its payroll docs for PF, ESI and TDS.',
-            'JantaHR: Indian statutory payroll, attendance with geo-fenced check-in and employee self-service in one app, built only for Indian companies.',
+            'Frappe HR: "100% open source", self-hosted or on a paid managed cloud, built on the Frappe Framework with India payroll for EPF, professional tax and ESI. The natural pick if you already run ERPNext or want to customise forms and workflows heavily.',
+            'Horilla: LGPL-2.1, with the widest module list of the three: recruitment, onboarding, performance, assets, helpdesk and projects besides core HR, plus biometric attendance. Its README does not list Indian statutory deductions, so check its payroll for PF, ESI and TDS before you rely on it.',
+            'JantaHR: AGPL-3.0, built only for Indian companies, with EPF, ESI, professional tax, labour welfare fund and TDS in the payroll run, the ECR and ESI files, geo-fenced phone check-in and a compliance calendar. Fewer modules than Horilla: no performance reviews, helpdesk or projects.',
+          ],
+        },
+        {
+          title: 'What self-hosting JantaHR needs',
+          points: [
+            'A server with Docker Engine 24 or newer and the Compose plugin: 4 vCPU and 8 GB of RAM covers up to about 500 employees.',
+            'About 15 GB of free disk for the images and first build, plus room for data and uploaded files.',
+            'A domain with TLS in front of the web app, the API and the Supabase gateway, and an SMTP relay for sign-in and reset emails.',
+            'No licence fee and no employee limit: your only cost is the server and your time to keep it updated and backed up.',
           ],
         },
         {
@@ -70,6 +83,8 @@ export default function OpenSourceHrmsPage() {
       ]}
       faq={[
         { q: 'Is JantaHR really free to self-host?', a: 'Yes. The self-hosted edition has every feature, no employee limit and no licence fee. You pay only for your own server.' },
+        { q: 'Which open-source HRMS is best for Indian companies?', a: 'For Indian statutory payroll out of the box (EPF, ESI, PT, LWF, TDS and the ECR file), JantaHR, which is built only for India. If you already run ERPNext, Frappe HR, which also covers EPF, PT and ESI. If you need recruitment, performance and helpdesk modules more than Indian payroll, Horilla.' },
+        { q: 'What server do I need to self-host JantaHR?', a: 'Docker with about 15 GB of free disk; 4 vCPU and 8 GB of RAM is enough for up to about 500 employees. Add a domain with TLS and an SMTP relay for emails.' },
         { q: 'What does AGPL-3.0 mean for my company?', a: 'You can use, change and self-host JantaHR for your own company. If you offer a changed version to others over a network, you must share your changes under the same licence.' },
         { q: 'Who is responsible for the payroll figures?', a: 'You are, as the employer. JantaHR keeps its rules current with central and state notifications, but have your chartered accountant review the outputs before you file or pay.' },
       ]}
