@@ -66,7 +66,7 @@ export function Landing() {
         <div className="px-3 sm:px-4">
         <section id="video" aria-labelledby="video-title" className="mx-auto max-w-[1400px] rounded-panel bg-tile-1 px-4 py-20 text-white sm:py-24">
           <div className="mx-auto max-w-[980px] text-center">
-            <h2 id="video-title" className="text-display-sm font-semibold sm:text-display">A month of payroll, in 29 seconds.</h2>
+            <h2 id="video-title" className="text-display-sm font-semibold sm:text-display">A month of payroll, in 28 seconds.</h2>
             <p className="mx-auto mt-4 max-w-[680px] text-tagline font-normal text-on-dark-muted sm:text-lead">Run the payroll, see every deduction, send payslips to phones, approve leave and tick off the month&apos;s filings.</p>
           </div>
           <ProductFilm />
