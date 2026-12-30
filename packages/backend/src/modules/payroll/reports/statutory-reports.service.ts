@@ -7,6 +7,7 @@ import { num } from '../../../common/utils/money';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { computeTax, hraExemption } from '../engine/tax';
 import { PdfService } from './pdf.service';
+import { isCloud } from '../../../common/edition/edition';
 import { PayrollService } from '../runs/payroll.service';
 import { TdsService } from '../tax/tds.service';
 import { StorageService } from '../../../common/storage/storage.service';
@@ -160,6 +161,7 @@ export class StatutoryReportsService {
       earnings: orderEarnings(s.earnings.map((e) => ({ ...e.salaryComponent, amount: num(e.amount), fullAmount: e.fullAmount === null ? null : num(e.fullAmount) }))),
       deductions: orderDeductions(s.deductions.map((e) => ({ ...e.salaryComponent, amount: num(e.amount) }))),
       gross: num(s.grossPay), totalDeductions: num(s.totalDeductions), net: num(s.roundedTotal), employer: { pf: num(s.pfEmployerEpf) + num(s.pfEmployerEps), esi: num(s.esiEmployer) }, regime: s.taxRegime,
+      credit: isCloud(),
     });
     return { buffer: buf, filename: `Payslip_${emp.employeeCode}_${s.year}-${String(s.month).padStart(2, '0')}.pdf` };
   }
