@@ -21,6 +21,8 @@ export interface PayslipData {
   regime: string;
   /** When the PDF was made, printed in the footer (defaults to now). */
   generatedAt?: Date;
+  /** false leaves out the "Made with JantaHR" line (the self-hosted edition). */
+  credit?: boolean;
 }
 
 /** "4 Dec 2026, 12:18 pm IST" */
@@ -30,6 +32,9 @@ function istStamp(d: Date): string {
   const mm = String(t.getUTCMinutes()).padStart(2, '0');
   return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()].slice(0, 3)} ${t.getUTCFullYear()}, ${h % 12 || 12}:${mm} ${h < 12 ? 'am' : 'pm'} IST`;
 }
+
+/** Payslips are printed, forwarded to banks and landlords and shared on WhatsApp: each one says what made it. */
+export const PAYSLIP_CREDIT = { text: 'Made with JantaHR · HR and payroll, free for small teams · jantahr.devshipit.com', url: 'https://jantahr.devshipit.com/?utm_source=payslip&utm_medium=pdf' };
 
 const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ''));
 
@@ -98,7 +103,7 @@ export class PdfService {
       y = table(doc, y, [{ label: 'Contribution', width: 0.82 }, { label: 'Amount (Rs.)', width: 0.18, align: 'right' }], er);
     }
 
-    footer(doc, `${d.employee.name} (${d.employee.code}), ${period}. Generated ${istStamp(d.generatedAt ?? new Date())}; no signature required.`);
+    footer(doc, `${d.employee.name} (${d.employee.code}), ${period}. Generated ${istStamp(d.generatedAt ?? new Date())}; no signature required.`, { credit: d.credit === false ? undefined : PAYSLIP_CREDIT });
     doc.end();
     return done;
   }

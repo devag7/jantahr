@@ -302,7 +302,10 @@ export function note(doc: Doc, y: number, text: string, size = 8): number {
 }
 
 /** Footer on every page: a hairline, the left text and "Page n of m". Call once, right before doc.end(). */
-export function footer(doc: Doc, left: string, opts: { pageNumbers?: boolean } = {}) {
+/** The line at the foot of a document that names the software that made it, with a link to it. */
+export interface Credit { text: string; url: string }
+
+export function footer(doc: Doc, left: string, opts: { pageNumbers?: boolean; credit?: Credit } = {}) {
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
@@ -315,6 +318,7 @@ export function footer(doc: Doc, left: string, opts: { pageNumbers?: boolean } =
     doc.moveTo(x, fy - 6).lineTo(x + W, fy - 6).lineWidth(0.5).strokeColor(RULE).stroke();
     doc.font('Helvetica').fontSize(7.5).fillColor(MUTED).text(left, x, fy, { width: W - 90, height: 20, ellipsis: true });
     if (opts.pageNumbers !== false) doc.text(`Page ${i - range.start + 1} of ${range.count}`, x + W - 80, fy, { width: 80, align: 'right', lineBreak: false });
+    if (opts.credit) doc.fontSize(7).text(opts.credit.text, x, fy + 11, { width: W, lineBreak: false, link: opts.credit.url });
     doc.page.margins.bottom = keep;
   }
 }
