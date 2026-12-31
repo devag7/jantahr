@@ -5,6 +5,8 @@ export interface CompanyProfile {
   id: string; name: string; legalName: string; logo?: string | null; leaveYearStartMonth?: number; registrationNumber: string | null; pan: string | null; tan: string | null; pfNumber: string | null; esiNumber: string | null;
   ptRegistration: string | null; gstin: string | null; address: string | null; city: string | null; state: string | null; pincode: string | null; phone: string | null; email: string | null;
   website: string | null; pfEnabled: boolean; esiEnabled: boolean; ptEnabled: boolean; lwfEnabled: boolean; isMetroCity: boolean; weeklyOffDays: number[];
+  /** Paid plans only: leave the "Made with JantaHR" line off payslip PDFs. */
+  hidePayslipCredit?: boolean;
 }
 export interface HolidayItem { id?: string; name: string; date: string; isOptional: boolean }
 export interface HolidayList { id: string; name: string; year: number; state: string | null; isDefault: boolean; holidays: HolidayItem[] }
