@@ -141,7 +141,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   "selfService": "Employee self-service on web and mobile",
   "privacy": "DPDP privacy tools: consent, data export, erasure, breach register",
   "payroll": "Payroll with PF, ESI, PT, LWF, TDS and payslips",
-  "statutory": "ECR, ESI, PT, Form 24Q / 143, bank advice, compliance calendar",
+  "statutory": "ECR, ESI, PT, Form 24Q / 138, bank advice, compliance calendar",
   "lifecycle": "Onboarding, exits and full & final settlement",
   "expenses": "Expense claims, travel requests and reimbursements",
   "helpdesk": "HR helpdesk tickets",

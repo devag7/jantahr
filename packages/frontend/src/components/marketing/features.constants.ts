@@ -62,7 +62,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       { name: 'EPF ECR file', text: 'The month’s electronic challan cum return for the EPFO portal, with member totals and warnings to fix before you upload.', gate: 'statutory' },
       { name: 'ESI, PT and salary register files', text: 'The ESI contribution file for the ESIC portal, professional tax by state, and a component-wise salary register.', gate: 'statutory' },
       { name: 'Bank advice', text: 'Net pay for every employee as a NEFT or IMPS file for your bank. Missing bank details are flagged first.', gate: 'statutory' },
-      { name: 'Quarterly TDS extract', text: 'Deductee data for Form 24Q (Form 143 from tax year 2026-27) as a CSV to validate in the return preparation utility.', gate: 'statutory' },
+      { name: 'Quarterly TDS extract', text: 'Deductee data for Form 24Q (Form 138 from tax year 2026-27) as a CSV to validate in the return preparation utility.', gate: 'statutory' },
       { name: 'Compliance calendar', text: 'Every wage, TDS, EPF, ESI, bonus, exit and data-protection deadline from 45 days back to 60 days ahead, each marked filed with its challan number.', gate: 'statutory' },
       { name: 'Overtime cap', text: 'Tracks each employee against the OSH Code limit of 125 overtime hours a quarter.', gate: 'statutory' },
     ],
@@ -247,7 +247,7 @@ export const HOW_TO: HowTo[] = [
   ] },
   { q: 'How do I get Form 16 (Form 130) for employees?', steps: [
     'Each employee downloads a yearly tax statement from My work > Payslips > Tax statement. It summarises salary, exemptions and TDS.',
-    'For the official certificate, file the quarterly TDS return using the Form 24Q (Form 143) extract from Payroll > Statutory, then download Form 16 (Form 130) from TRACES.',
+    'For the official certificate, file the quarterly TDS return using the Form 24Q (Form 138) extract from Payroll > Statutory, then download Form 16 (Form 130) from TRACES.',
   ] },
   { q: 'How do employees declare investments and choose a tax regime?', steps: [
     'The employee opens My work > Tax > Investment declaration and picks the new or old regime. Regime comparison shows the tax under both.',

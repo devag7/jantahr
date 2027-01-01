@@ -104,7 +104,7 @@ Voice: **Nishant, Professional Indian English** (ElevenLabs library voice `j33FK
 | Approve leave, attendance fixes, expenses; "Approved. They have been told." | `packages/mobile/src/features/queries.ts` (`decided()`) |
 | PF, ESI, PT, LWF, TDS; Income-tax Act 2025; labour codes and the 50% wage rule | `README.md` (Payroll), `packages/backend/src/modules/payroll/engine`, `docs/legal-2026.md` §1 |
 | Old vs new regime comparison | `/me/tax`, Regime comparison tab (captured) |
-| PF ECR, ESI, PT, bank advice, Form 143 (24Q) TDS extract, compliance calendar | `/hr/payroll/statutory`, `/hr/compliance`. The page says to validate with a CA before filing; the official Form 130 comes from TRACES, so the video claims neither Form 130 nor FVU files (`docs/legal-2026.md`, "Not implemented"). |
+| PF ECR, ESI, PT, bank advice, Form 138 (24Q) TDS extract, compliance calendar | `/hr/payroll/statutory`, `/hr/compliance`. The page says to validate with a CA before filing; the official Form 130 comes from TRACES, so the video claims neither Form 130 nor FVU files (`docs/legal-2026.md`, "Not implemented"). |
 | DPDP tools on every plan; Google sign-in on every plan | `CORE_FEATURES` in `plans.ts` |
 | Careers page, pipeline, one-click hire | `/careers/[companyId]`, `/hr/recruitment`, `recruitment.controller.ts` (`hire`) |
 | Appraisal cycles, exits and full & final, attrition risk (a transparent heuristic, labelled as such in the app) | `/hr/performance`, `/hr/lifecycle`, `/hr/insights`, `modules/ai/ai.service.ts` |
