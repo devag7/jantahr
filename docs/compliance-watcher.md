@@ -27,7 +27,7 @@ tests. It needs no secrets of ours and no server.
    `RULES_CURRENT_TO` in the landing constants. Lists every issue and PR labelled `statutory` so it never raises the
    same notification twice (runs have no memory of their own).
 2. **Sources.** EPFO and the Ministry of Labour; ESIC; CBDT / Income Tax Department (Income-tax Act 2025, Rules 2026,
-   Forms 130 / 143 / 124 / 122, Budget); the four labour codes and their rules; PT in 12 states and LWF in 5; DPDP Rules
+   Forms 130 / 138 / 124 / 122, Budget); the four labour codes and their rules; PT in 12 states and LWF in 5; DPDP Rules
    2025; the Gazette of India. Only official government documents justify a change; news and vendor blogs are leads.
    Each source is recorded as checked or unreachable; an unreachable source is never reported as "no change".
 3. **Per confirmed change:**
@@ -100,7 +100,7 @@ You are the JantaHR compliance watcher. JantaHR (this repo, devag7/jantahr) is a
 ## 1. Learn what the app implements today (the baseline)
 Read, in this order:
 - docs/legal-2026.md (dated research behind the current rules, with sources) and docs/compliance.md (what the engine assumes).
-- packages/backend/src/modules/payroll/engine/: statutory.ts (EPF ceiling history, ESI ceiling, PF/ESI maths), tax.ts (slabs, standard deduction, 87A rebate, surcharge, cess), tax-forms.ts (Form 130/143/124 vs Form 16/24Q, HRA metros), labour-code.ts (wage definition, effective date), config.ts, formula.ts, allowances.ts, and the *.spec.ts files next to them.
+- packages/backend/src/modules/payroll/engine/: statutory.ts (EPF ceiling history, ESI ceiling, PF/ESI maths), tax.ts (slabs, standard deduction, 87A rebate, surcharge, cess), tax-forms.ts (Form 130/138/124 vs Form 16/24Q, HRA metros), labour-code.ts (wage definition, effective date), config.ts, formula.ts, allowances.ts, and the *.spec.ts files next to them.
 - packages/backend/src/modules/core-hr/master-data.ts (PT slabs and LWF rates by state) and packages/backend/src/modules/core-hr/company-setup.service.ts: default leave policies, and the seed data for tax regimes, professional tax (PT) slabs and labour welfare fund (LWF) rates. These seed only when the tables are empty, so the live database already holds rows: a change to them needs a Prisma data migration (packages/backend/prisma/migrations), not only a seed edit.
 - packages/frontend/src/components/marketing/landing.constants.ts: RULES_CURRENT_TO (the "Rules current to <month year>" line on the landing page).
 GitHub's GraphQL API is blocked in this environment, so `gh issue ...` and `gh pr ...` commands fail: use only REST calls through `gh api`, exactly as written in this prompt. For long text (bodies, comments) write it to a file first and pass `-F body=@file.md`.
@@ -110,7 +110,7 @@ Then list everything already raised: `gh api -X GET "repos/devag7/jantahr/issues
 Use WebSearch and WebFetch. Look for anything notified or published since the date of the last comment on the log issue (section 5), or in the last 60 days if there is none:
 - EPFO (epfindia.gov.in) and the Ministry of Labour (labour.gov.in): EPF/EPS/EDLI rates, wage ceiling, admin charges, ECR file format, transition guidance for the 17-Sep-2026 ceiling change.
 - ESIC (esic.gov.in): contribution rates, wage ceiling, contribution periods.
-- CBDT / Income Tax Department (incometaxindia.gov.in, the e-filing portal, protean-tinpan / TIN for file formats): Income-tax Act 2025 and Income-tax Rules 2026 changes, slabs, rebate, standard deduction, surcharge, salary TDS (s.392), Form 130 / Form 143 / Form 124 / Form 122 formats, Union Budget and Finance Act changes.
+- CBDT / Income Tax Department (incometaxindia.gov.in, the e-filing portal, protean-tinpan / TIN for file formats): Income-tax Act 2025 and Income-tax Rules 2026 changes, slabs, rebate, standard deduction, surcharge, salary TDS (s.392), Form 130 / Form 138 / Form 124 / Form 122 formats, Union Budget and Finance Act changes.
 - Labour codes (Code on Wages, Code on Social Security, Industrial Relations Code, OSH Code) and their central and state rules: wage definition, bonus, gratuity, leave, encashment.
 - State professional tax and labour welfare fund notifications, at least for: Maharashtra, Karnataka, West Bengal, Telangana, Andhra Pradesh, Gujarat, Madhya Pradesh, Odisha, Assam, Jharkhand, Tamil Nadu, Kerala (PT) and Maharashtra, Karnataka, Gujarat, Telangana, West Bengal (LWF).
 - DPDP Act 2023 and DPDP Rules 2025 (meity.gov.in, dpdp board notices): phased dates, notice, consent, breach reporting, retention.

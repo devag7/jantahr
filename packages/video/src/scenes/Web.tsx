@@ -72,7 +72,7 @@ export const Web: React.FC = () => {
 
       {/* employees compare the old and new regimes before they choose (real /me/tax view) */}
       <ScaledCard src="cards/tax-compare.webp" nw={1393} nh={525} w={landscape ? 900 * u : 1000} x={landscape ? 960 * u : 40} y={landscape ? 560 * u : 1370} radius={24} style={{ ...rise(frame, 200, 20, 60), opacity: tween(frame, 200, 214) * (1 - tween(frame, WEB.statutory - 24, WEB.statutory - 10, 0, 1, easeInOut)) }} />
-      {chips([['PF ECR file', 'file'], ['ESI contribution', 'file'], ['PT register', 'file'], ['Bank advice', 'card'], ['Form 143 (24Q) extract', 'file']], WEB.statutory + 30, WEB.statutory + 200)}
+      {chips([['PF ECR file', 'file'], ['ESI contribution', 'file'], ['PT register', 'file'], ['Bank advice', 'card'], ['Form 138 (24Q) extract', 'file']], WEB.statutory + 30, WEB.statutory + 200)}
 
       <ScaledCard src="cards/compliance-calendar.webp" nw={1393} nh={330} w={landscape ? 900 * u : 1000} x={landscape ? 420 * u : 40} y={landscape ? 760 * u : 1380} radius={24} style={{ ...rise(frame, WEB.statutory + 214, 20, 60), opacity: tween(frame, WEB.statutory + 214, WEB.statutory + 228) * (1 - tween(frame, WEB.privacy - 22, WEB.privacy - 8, 0, 1, easeInOut)) }} />
 

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { SalaryCalculator } from '@/components/marketing/calculators/salary-calculator';
 import { inHand, rupees } from '@/lib/calculators/payroll-calc';
 
@@ -58,6 +59,7 @@ export default function SalaryCalculatorPage() {
         { q: 'Why is my take-home lower than CTC divided by 12?', a: 'Because the CTC includes the employer\'s PF (and sometimes gratuity), which you do not receive each month, and because your own PF, professional tax and income tax are deducted from gross pay.' },
         { q: 'How accurate is this?', a: 'It uses the same rules as JantaHR\'s payroll, for an employee under 60 with no other income. Bonuses, variable pay, reimbursements, HRA exemption and other income change the result.' },
       ]}
+      related={relatedFor('/salary-calculator')}
       closing={{ title: 'Give every employee a clear payslip.', text: 'JantaHR runs payroll with PF, ESI, professional tax and TDS for companies of 10 to 200 people. We set it up for you free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

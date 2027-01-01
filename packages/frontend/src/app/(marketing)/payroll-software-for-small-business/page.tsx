@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 import { GREYTHR, GREYTHR_CHECKED, KREDILY, KREDILY_CHECKED, RAZORPAYX, RAZORPAYX_CHECKED, ZOHO, ZOHO_CHECKED } from '@/components/marketing/rivals.constants';
@@ -7,7 +8,7 @@ import { GREYTHR, GREYTHR_CHECKED, KREDILY, KREDILY_CHECKED, RAZORPAYX, RAZORPAY
 // 'payroll software for small business' and 'hr software for small business' carry buyer intent at low difficulty in India,
 // and page 1 is mostly vendor lists without prices side by side (OpenSEO, 28 Dec 2026).
 export const metadata: Metadata = {
-  title: 'Payroll software for small business in India: prices compared',
+  title: 'Payroll software price in India for small business: 6 tools compared',
   description: pageDescription('/payroll-software-for-small-business'),
   alternates: { canonical: '/payroll-software-for-small-business' },
 };
@@ -62,10 +63,12 @@ export default function PayrollSmallBusinessPage() {
       faq={[
         { q: 'What is the best payroll software for a small business in India?', a: `It depends on size and budget. Under ${freePayroll + 1} employees, JantaHR and Zoho Payroll run payroll free. Kredily has a free plan at any size. greytHR charges one flat fee up to ${GREYTHR.included} employees. JantaHR charges per employee and includes leave and attendance. Compare the monthly prices above for your headcount.` },
         { q: 'Is there free payroll software in India?', a: `Yes. JantaHR's Free plan includes payroll for up to ${freePayroll} employees, Zoho Payroll is free for up to ${ZOHO.freeUpTo}, and Kredily has a Free Forever plan subject to its usage policy.` },
+        { q: 'How much does payroll software cost in India?', a: `For a small company, from nothing to a few thousand rupees a month, before GST. Free plans: JantaHR up to ${freePayroll} employees, Zoho Payroll up to ${ZOHO.freeUpTo}, and Kredily subject to its usage policy. Per employee: JantaHR ${standard?.pricePaise ? rupees(standard.pricePaise.MONTHLY / 100) : ''} a month and Kredily from ${rupees(KREDILY.perEmployee.PAYROLL_OS)} with a ${KREDILY.minSeats}-employee minimum. Flat fees: Zoho Payroll ${rupees(ZOHO.base.MONTHLY)} for ${ZOHO.included} employees, greytHR ${rupees(GREYTHR.base)} for ${GREYTHR.included}, and RazorpayX ${rupees(RAZORPAYX.prime.base)} for up to ${RAZORPAYX.prime.maxEmployees}.` },
         { q: `How much does payroll software cost for 25 employees?`, a: `From the pricing pages above, billed monthly: JantaHR ${rupees(janta(25))}, Zoho Payroll ${rupees(zoho(25))}, Kredily ${rupees(kredilyPaid(25))} on its paid plan, greytHR ${rupees(greythr(25))} and RazorpayX ${rupees(razorpay(25))}.` },
         { q: 'Does payroll software file PF and ESI returns?', a: 'Most work out the contributions and prepare the files. JantaHR prepares the EPF ECR and ESI files; you upload them and pay the challans on the EPFO and ESIC portals.' },
         { q: 'Are these prices up to date?', a: 'Each figure is from the vendor\'s own pricing page on the date given next to it. Vendors change prices, so check their page before you buy.' },
       ]}
+      related={relatedFor('/payroll-software-for-small-business')}
       closing={{ title: 'Run your next payroll on JantaHR.', text: 'Send us last month\'s salary sheet and we will set it up for your company at no cost.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

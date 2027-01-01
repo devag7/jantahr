@@ -110,7 +110,7 @@ moment you approve.
 <br>
 
 PF, ESI, professional tax and LWF calculated each month; the EPF ECR, ESI, professional tax, bank advice and salary
-register files; the quarterly TDS extract for Form 24Q (Form 143); statutory bonus; the OSH Code overtime cap; and
+register files; the quarterly TDS extract for Form 24Q (Form 138); statutory bonus; the OSH Code overtime cap; and
 every deadline marked filed with its challan number.
 
 <img src="website/assets/compliance.webp" alt="Compliance calendar listing salary, TDS, EPF, ESI and return deadlines with their status" width="820">

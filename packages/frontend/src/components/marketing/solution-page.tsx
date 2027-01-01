@@ -17,7 +17,7 @@ export interface SolutionCta { href: string; label: string }
  * A focused landing page (free setup, payroll, free plan, the calculators): a parchment hero with two actions, headed sections of
  * short points on white, optional questions, and the dark closing band of the home page. Copy lives in each page.
  */
-export function SolutionPage({ nav, title, lead, primary, secondary, tool, toolSchema, sections, faq, closing }: {
+export function SolutionPage({ nav, title, lead, primary, secondary, tool, toolSchema, sections, related, faq, closing }: {
   nav: string;
   title: string;
   lead: string;
@@ -28,6 +28,8 @@ export function SolutionPage({ nav, title, lead, primary, secondary, tool, toolS
   /** For a calculator page: its path and name, so the tool is described as a free WebApplication in structured data. */
   toolSchema?: { path: string; name: string };
   sections: SolutionSection[];
+  /** Links to the pages a reader would want next, shown under the sections. */
+  related?: SolutionCta[];
   faq?: { q: string; a: string }[];
   closing: { title: string; text: string; cta: SolutionCta };
 }) {
@@ -70,6 +72,14 @@ export function SolutionPage({ nav, title, lead, primary, secondary, tool, toolS
                 {s.link && <p className="mt-3 text-body"><Link className={INLINE_LINK} href={s.link.href}>{s.link.label}</Link></p>}
               </article>
             ))}
+            {related && related.length > 0 && (
+              <nav aria-label="Related pages">
+                <h2 className="text-tagline font-semibold">Related pages</h2>
+                <ul className="mt-3 space-y-1.5 text-body">
+                  {related.map((r) => <li key={r.href}><Link className={INLINE_LINK} href={r.href}>{r.label}</Link></li>)}
+                </ul>
+              </nav>
+            )}
           </div>
         </section>
 
