@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { FnfCalculator } from '@/components/marketing/calculators/fnf-calculator';
 import { fullAndFinal, rupees } from '@/lib/calculators/payroll-calc';
 import { pageDescription } from '@/lib/site/site';
@@ -59,6 +60,7 @@ export default function FnfCalculatorPage() {
         { q: 'Is full and final settlement taxable?', a: 'Salary, notice pay and bonus are taxed as salary. Leave encashment on leaving is exempt up to ₹25 lakh for non-government employees, and gratuity up to ₹20 lakh. Check the exact figures with your chartered accountant.' },
         { q: 'Who is responsible for these figures?', a: 'The employer. This calculator uses the same rules as JantaHR\'s F&F screen, which is open source, but have your chartered accountant check before you pay.' },
       ]}
+      related={relatedFor('/full-and-final-settlement-calculator')}
       closing={{ title: 'Settle exits in two days, not two months.', text: 'Send us last month\'s salary sheet and we will set up JantaHR for your company for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

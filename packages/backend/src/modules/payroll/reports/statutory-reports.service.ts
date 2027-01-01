@@ -100,7 +100,7 @@ export class StatutoryReportsService {
     return { rows, csv: toCsv(rows, cols), columns: cols };
   }
 
-  /** Quarterly salary-TDS deductee extract: Form 24Q up to FY 2025-26, Form 143 from tax year 2026-27 (validate in the RPU before filing). */
+  /** Quarterly salary-TDS deductee extract: Form 24Q up to FY 2025-26, Form 138 from tax year 2026-27 (validate in the RPU before filing). */
   async form24q(companyId: string, fyStartYear: number, quarter: 1 | 2 | 3 | 4) {
     const fy = fiscalYearRange(fyStartYear);
     const months = [[4, 5, 6], [7, 8, 9], [10, 11, 12], [1, 2, 3]][quarter - 1];

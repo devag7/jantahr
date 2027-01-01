@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
 
 export const metadata: Metadata = {
@@ -51,6 +52,7 @@ export default function FreeSetupPage() {
         { q: 'We use another HR tool today. Can you move us?', a: 'Yes, if you can export your employee list and last month’s salaries as a spreadsheet. Most HR and payroll tools can export to Excel or CSV.' },
         { q: 'Who checks the payroll figures?', a: 'We go through the first run with you, but payroll stays your responsibility as an employer. Have your chartered accountant review the outputs before you file or pay.' },
       ]}
+      related={relatedFor('/free-setup')}
       closing={{ title: 'Move your payroll this month.', text: 'Tell us your company size and how you run payroll today. We reply within 2 working days.', cta: { href: '/contact?topic=setup', label: 'Request free setup' } }}
     />
   );

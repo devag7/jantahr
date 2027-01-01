@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { GratuityCalculator } from '@/components/marketing/calculators/gratuity-calculator';
 import { GRATUITY_CAP, gratuity, rupees } from '@/lib/calculators/payroll-calc';
 import { pageDescription } from '@/lib/site/site';
@@ -49,6 +50,7 @@ export default function GratuityCalculatorPage() {
         { q: 'Is gratuity 4.81% of basic?', a: '4.81% is 15 ÷ 26 ÷ 12: the monthly provision an employer sets aside for each year of service. The amount actually paid uses the formula above.' },
         { q: 'Who is responsible for these figures?', a: 'The employer. This calculator uses the same rule as JantaHR\'s payroll, which is open source, but have your chartered accountant check before you pay.' },
       ]}
+      related={relatedFor('/gratuity-calculator')}
       closing={{ title: 'Settle exits without a spreadsheet.', text: 'Send us last month\'s salary sheet and we will set up JantaHR for your company for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

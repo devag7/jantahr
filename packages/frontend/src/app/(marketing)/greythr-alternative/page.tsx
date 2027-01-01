@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
-import { GREYTHR, GREYTHR_CHECKED, KREDILY, KREDILY_CHECKED, ZOHO, ZOHO_CHECKED } from '@/components/marketing/rivals.constants';
+import { GREYTHR, GREYTHR_CHECKED, GREYTHR_GROWTH, GREYTHR_PLANS_CHECKED, KREDILY, KREDILY_CHECKED, ZOHO, ZOHO_CHECKED } from '@/components/marketing/rivals.constants';
 
 export const metadata: Metadata = {
-  title: 'greytHR alternative for small Indian companies',
+  title: 'greytHR alternatives in India: monthly cost for 10 to 100 employees',
   description: 'What payroll costs on JantaHR and on greytHR for 10, 25, 50 and 100 employees, what each includes, and when greytHR is the better choice.',
   alternates: { canonical: '/greythr-alternative' },
 };
 
 
-const free = PLANS.find((p) => p.key === 'FREE');
 const standard = PLANS.find((p) => p.key === 'STANDARD');
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const greythrMonth = (n: number) => GREYTHR.base + Math.max(0, n - GREYTHR.included) * GREYTHR.extra;
@@ -34,7 +34,7 @@ export default function GreythrAlternativePage() {
         },
         {
           title: 'Where JantaHR costs less, and where it does not',
-          text: `Under about 50 employees JantaHR costs less, because you pay only for the people you have. At 100 employees the two are close, and greytHR's monthly price is lower than JantaHR's monthly price. Check both pricing pages for your own headcount.`,
+          text: `Under about 50 employees JantaHR costs less, because you pay only for the people you have. At 100 employees the two are close, and greytHR's monthly price is lower than JantaHR's monthly price. Attendance is in JantaHR Standard, while greytHR puts it on Growth at ${rupees(GREYTHR_GROWTH.base)} a month for ${GREYTHR_GROWTH.included} employees (its pricing page, ${GREYTHR_PLANS_CHECKED}). Check both pricing pages for your own headcount.`,
         },
         {
           title: 'What you get on JantaHR Standard',
@@ -51,7 +51,7 @@ export default function GreythrAlternativePage() {
           points: [
             'You want a vendor with a long track record and a large support team. JantaHR is newer and run by a small team.',
             'You need Form 16 files, filing on government portals, bank payouts, Tally export or SSO today. JantaHR does not have these yet.',
-            free?.freePayrollMax ? `You have more than ${free.freePayrollMax} employees and want payroll free: greytHR offers a Starter plan with basic payroll, while JantaHR’s Free plan includes payroll only up to ${free.freePayrollMax} employees.` : 'You want a free plan that includes payroll: greytHR offers a Starter plan with basic payroll, while JantaHR’s Free plan covers HR, leave and attendance only.',
+            'You want one fixed monthly fee that stays the same from 1 to 50 employees, and you are close to 50 people.',
           ],
         },
         {
@@ -79,6 +79,7 @@ export default function GreythrAlternativePage() {
         { q: 'Who is responsible for the payroll figures?', a: 'You are, as the employer. JantaHR keeps its rules current with central and state notifications, but have your chartered accountant review the outputs before you file or pay.' },
         { q: 'What are the best greytHR alternatives for a small company?', a: `For 10 to 50 people, the usual shortlist is Zoho Payroll, Kredily, Keka and JantaHR. Zoho Payroll and Kredily have free plans; Keka quotes on request; JantaHR charges per employee instead of a flat fee for 50 seats. Compare the monthly cost for your own headcount, and run one month on your shortlist before you switch.` },
       ]}
+      related={relatedFor('/greythr-alternative')}
       closing={{ title: 'Run one month on both.', text: 'Send us last month’s salary sheet and we will set up your workspace for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

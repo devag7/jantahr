@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { KREDILY_CHECKED, ZOHO, ZOHO_CHECKED } from '@/components/marketing/rivals.constants';
 import { FEATURE_LABELS, PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
@@ -70,6 +71,7 @@ export default function FreePayrollSoftwarePage() {
         { q: 'Does free payroll include the PF ECR and Form 24Q?', a: payrollLimit ? `Yes. Up to ${payrollLimit} employees the Free plan includes the statutory files: ${FEATURE_LABELS.statutory}. Have your chartered accountant review them before filing.` : 'Statutory files come with payroll on the Standard plan.' },
         { q: 'Which is better, JantaHR, Zoho Payroll or Kredily?', a: `It depends on what you need. For payroll calculation alone at larger headcounts, Kredily’s free plan costs less. ${payrollLimit ? `For payroll alone at up to ${Math.min(payrollLimit, ZOHO.freeUpTo)} employees, Zoho Payroll and JantaHR are both free.` : `For payroll alone at up to ${ZOHO.freeUpTo} employees, Zoho Payroll is free.`} If you also want leave and attendance in the same app, or open source and self-hosting, JantaHR fits better.` },
       ]}
+      related={relatedFor('/free-payroll-software')}
       closing={{ title: 'Run your next payroll for free.', text: 'Send us last month’s salary sheet and we will set up your workspace at no cost.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

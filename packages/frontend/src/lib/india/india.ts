@@ -8,7 +8,7 @@ export const EMPLOYMENT_TYPES = ['Full-time', 'Part-time', 'Fixed-term', 'Contra
 /** Salary-TDS forms: Income-tax Act 2025 / Rules 2026 renumbered them from tax year 2026-27. */
 export const taxForms = (fyStartYear: number) =>
   fyStartYear >= 2026
-    ? { yearLabel: 'Tax year', certificate: 'Form 130', quarterlyReturn: 'Form 143', declaration: 'Form 124' }
+    ? { yearLabel: 'Tax year', certificate: 'Form 130', quarterlyReturn: 'Form 138', declaration: 'Form 124' }
     : { yearLabel: 'Financial year', certificate: 'Form 16', quarterlyReturn: 'Form 24Q', declaration: 'Form 12BB' };
 
 /** 50% HRA cities; Bengaluru, Hyderabad, Pune and Ahmedabad added from tax year 2026-27. */

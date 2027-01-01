@@ -1,7 +1,7 @@
 /**
  * Statutory due dates for Indian payroll (pure — unit tested). Sources, as notified by Sept 2026:
  *  - Code on Wages 2019 s.17(1): monthly wages before the 7th of the next month; s.17(2): separated staff within 2 working days.
- *  - Income-tax: TDS deposit by the 7th (March: 30 April); quarterly salary-TDS return (24Q / Form 143) 31 Jul, 31 Oct, 31 Jan, 31 May;
+ *  - Income-tax: TDS deposit by the 7th (March: 30 April); quarterly salary-TDS return (24Q / Form 138) 31 Jul, 31 Oct, 31 Jan, 31 May;
  *    salary TDS certificate (Form 16 / Form 130) by 15 June.
  *  - EPF ECR and ESI contribution: 15th of the next month.
  *  - Statutory bonus: within 8 months of the close of the accounting year (30 November for an April–March year).

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 
@@ -41,6 +42,7 @@ export default function AttendanceAppPage() {
         { q: 'Does it need a biometric device?', a: 'No. Employees check in from the Android app or a browser, with location and an optional selfie, so there is no hardware to buy.' },
         { q: 'Can attendance cut salary for absent days?', a: 'Yes, on the Standard plan and above: unpaid absences become loss of pay in the monthly payroll run.' },
       ]}
+      related={relatedFor('/attendance-app')}
       closing={{ title: 'Start taking attendance today.', text: `Free for up to ${limit} employees. Send us your employee list and we will set it up at no cost.`, cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

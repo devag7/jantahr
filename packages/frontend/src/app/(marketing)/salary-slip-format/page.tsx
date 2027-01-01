@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { SalarySlipMaker } from '@/components/marketing/calculators/salary-slip-maker';
 import { PLANS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
@@ -53,6 +54,7 @@ export default function SalarySlipFormatPage() {
         { q: 'Is anything I type here stored?', a: 'No. The slip is built in your browser and printed from it. Nothing is sent to JantaHR.' },
         { q: 'Who is responsible for these figures?', a: 'The employer. The deductions use the same rules as JantaHR\'s payroll, but have your chartered accountant check before you pay.' },
       ]}
+      related={relatedFor('/salary-slip-format')}
       closing={{ title: 'Stop making payslips by hand.', text: 'Send us last month\'s salary sheet and we will set up JantaHR for your company for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

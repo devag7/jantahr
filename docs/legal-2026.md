@@ -37,7 +37,7 @@ where the state is the "appropriate government" and several states are still not
 | Topic | Rule | JantaHR |
 |---|---|---|
 | New Act | The Income-tax Act, 2025 replaced the 1961 Act from **1-Apr-2026**; "previous year / assessment year" became **"tax year"**. Salary TDS is **s.392** (was s.192/192A). | Tax statement PDF shows the governing Act and section. |
-| Forms | **Form 130** replaces Form 16; **Form 143** replaces Form 24Q; **Form 124** replaces Form 12BB; **Form 122** records the regime choice. | `salaryTdsLaw(fyStartYear)` picks names by year in PDFs, report file names and UI. |
+| Forms | **Form 130** replaces Form 16; **Form 138** replaces Form 24Q; **Form 124** replaces Form 12BB; **Form 122** records the regime choice. | `salaryTdsLaw(fyStartYear)` picks names by year in PDFs, report file names and UI. |
 | Slabs FY 2026-27 | Unchanged from FY 2025-26 (Budget 2026 made no slab change): new regime 0–4 L nil, 5/10/15/20/25/30% at 4 L steps to 24 L; ₹75,000 standard deduction; rebate up to ₹60,000 for income ≤ ₹12 L with marginal relief. Old regime unchanged (₹50,000 SD, ₹12,500 rebate ≤ ₹5 L). | Already implemented; slab tables in DB. |
 | **HRA metros** | Income-tax Rules 2026 add **Bengaluru, Hyderabad, Pune and Ahmedabad** to the 50% list (with Delhi, Mumbai, Kolkata, Chennai). | Declaration form lists the cities by year. |
 | Allowances & perquisites (Rules 2026) | Children education ₹3,000/month/child (was ₹100); hostel ₹9,000 (was ₹300); meal ₹200/meal (was ₹50); car perquisite ₹5,000/₹7,000 + driver ₹3,000; accommodation 10% / 7.5% / 5%. | Salary components carry an exemption type (`CHILD_EDUCATION`, `HOSTEL`, `MEAL`); TDS projection and the regime comparison exempt up to the limit for the tax year (education/hostel: old regime, max 2 children from the declaration; meal ₹200 × 22 meals/month: both regimes). Default components CEA, HOSTEL, MEAL added. Car/accommodation perquisite values are **not** modelled. |
@@ -70,7 +70,7 @@ to 12 months for Significant Data Fiduciaries in Jan-2026; no amending notificat
 
 ## 6. Not implemented — known gaps
 
-State-specific rules under the codes · prescribed register/form layouts · minimum-wage floor checks · ESI disability ceiling · Rules-2026 car / accommodation perquisite valuation · PM-VBRY tracking · Form 130/143 file generation
+State-specific rules under the codes · prescribed register/form layouts · minimum-wage floor checks · ESI disability ceiling · Rules-2026 car / accommodation perquisite valuation · PM-VBRY tracking · Form 130/138 file generation
 in the official FVU format · night-shift consent for women (OSH Rules) · appointment-letter template in the prescribed
 format · annual health check tracking for 40+ employees in covered sectors.
 
