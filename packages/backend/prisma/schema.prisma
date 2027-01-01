@@ -383,6 +383,7 @@ model EmployeeDocument {
   employee Employee @relation(fields: [employeeId], references: [id])
 
   @@index([deletedAt])
+  @@index([employeeId])
 }
 
 model HolidayList {
@@ -408,6 +409,8 @@ model Holiday {
   createdAt     DateTime @default(now())
 
   holidayList HolidayList @relation(fields: [holidayListId], references: [id])
+
+  @@index([holidayListId, date])
 }
 
 model LeaveType {
@@ -484,6 +487,8 @@ model LeaveAllocation {
 
   employee  Employee  @relation(fields: [employeeId], references: [id])
   leaveType LeaveType @relation(fields: [leaveTypeId], references: [id])
+
+  @@index([employeeId, leaveTypeId])
 }
 
 model LeaveApplication {
@@ -723,6 +728,7 @@ model SalarySlip {
   @@unique([employeeId, year, month])
   @@index([employeeId, startDate])
   @@index([companyId, status])
+  @@index([payrollEntryId])
 }
 
 model SalarySlipEarning {
@@ -736,6 +742,8 @@ model SalarySlipEarning {
 
   salarySlip      SalarySlip      @relation(fields: [salarySlipId], references: [id], onDelete: Cascade)
   salaryComponent SalaryComponent @relation(fields: [salaryComponentId], references: [id])
+
+  @@index([salarySlipId])
 }
 
 model SalarySlipDeduction {
@@ -747,6 +755,8 @@ model SalarySlipDeduction {
 
   salarySlip      SalarySlip      @relation(fields: [salarySlipId], references: [id], onDelete: Cascade)
   salaryComponent SalaryComponent @relation(fields: [salaryComponentId], references: [id])
+
+  @@index([salarySlipId])
 }
 
 // --- Salary Structure Assignment ---
@@ -906,6 +916,7 @@ model LeavePolicyAssignment {
   employee    Employee    @relation(fields: [employeeId], references: [id])
 
   @@unique([leavePolicyId, employeeId, effectiveFrom])
+  @@index([employeeId, effectiveFrom])
 }
 
 // --- Tax & Benefits ---
@@ -1048,6 +1059,8 @@ model AdditionalSalary {
 
   employee        Employee        @relation(fields: [employeeId], references: [id])
   salaryComponent SalaryComponent @relation(fields: [salaryComponentId], references: [id])
+
+  @@index([employeeId])
 }
 
 // --- Audit Log ---
@@ -1442,6 +1455,8 @@ model HelpdeskComment {
   createdAt  DateTime @default(now())
 
   ticket HelpdeskTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
 }
 
 model ExpenseClaim {
@@ -1463,6 +1478,7 @@ model ExpenseClaim {
   items    ExpenseClaimItem[]
 
   @@index([companyId, status])
+  @@index([employeeId])
 }
 
 model ExpenseClaimItem {
@@ -1476,6 +1492,8 @@ model ExpenseClaimItem {
   receiptUrl     String?  @db.VarChar(255)
 
   claim ExpenseClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([claimId])
 }
 
 model TravelRequest {
