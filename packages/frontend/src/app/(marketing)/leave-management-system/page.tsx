@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 
@@ -44,6 +45,7 @@ export default function LeaveManagementPage() {
         { q: 'Does unpaid leave cut salary automatically?', a: 'On the Standard plan and above, approved unpaid leave and absences become loss of pay in that month\'s payroll run.' },
         { q: 'How is leave encashment calculated on leaving?', a: 'Encashable days × wages ÷ 30, where wages are Basic + DA topped up to half of pay under the labour codes. Try the full and final settlement calculator to see the figure for one employee.' },
       ]}
+      related={relatedFor('/leave-management-system')}
       closing={{ title: 'Stop tracking leave in a spreadsheet.', text: `Free for up to ${limit} employees. Send us your leave policy and employee list, and we will set it up at no cost.`, cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

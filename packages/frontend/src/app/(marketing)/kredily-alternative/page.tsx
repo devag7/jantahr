@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { KREDILY, KREDILY_CHECKED } from '@/components/marketing/rivals.constants';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
@@ -69,6 +70,7 @@ export default function KredilyAlternativePage() {
         { q: 'Can I host JantaHR myself?', a: 'Yes. The self-hosted edition is free under AGPL-3.0, with every feature and no employee limit. Kredily does not say on its pages that it can be self-hosted.' },
         { q: 'Are these prices current?', a: `JantaHR prices come from our own plans. Kredily prices were read from its pricing page on ${KREDILY_CHECKED} and may have changed since.` },
       ]}
+      related={relatedFor('/kredily-alternative')}
       closing={{ title: 'Run one month on both.', text: 'Send us last month’s salary sheet and we will set up your workspace for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

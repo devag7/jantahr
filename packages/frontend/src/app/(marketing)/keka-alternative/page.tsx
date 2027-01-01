@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 
@@ -76,6 +77,7 @@ export default function KekaAlternativePage() {
         { q: 'How much does Keka cost?', a: `Keka’s pricing page did not list prices on ${KEKA_CHECKED}; it offers quotes through its sales team. JantaHR’s prices are all on our pricing page.` },
         { q: 'Who is responsible for the payroll figures?', a: 'You are, as the employer. JantaHR keeps its rules current with central and state notifications, but have your chartered accountant review the outputs before you file or pay.' },
       ]}
+      related={relatedFor('/keka-alternative')}
       closing={{ title: 'See your price in a minute.', text: 'Pick your headcount on the pricing page, or send us your salary sheet for a free setup.', cta: { href: '/pricing', label: 'See every price' } }}
     />
   );

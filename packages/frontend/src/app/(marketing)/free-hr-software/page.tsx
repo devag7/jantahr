@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { FEATURE_LABELS, PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
 import { GREYTHR, GREYTHR_GROWTH, GREYTHR_PLANS_CHECKED, KREDILY, KREDILY_CHECKED, ZOHO, ZOHO_CHECKED } from '@/components/marketing/rivals.constants';
 
@@ -55,6 +56,7 @@ export default function FreeHrSoftwarePage() {
         { q: 'Does the Free plan include payroll?', a: free?.freePayrollMax ? `Yes, for up to ${free.freePayrollMax} employees: payroll with PF, ESI, PT and TDS, payslips and statutory files. Larger teams, onboarding and exits are on the Standard plan, and the ${TRIAL_DAYS}-day trial opens everything.` : `No. Payroll, statutory filings, onboarding and exits start on the Standard plan. During the ${TRIAL_DAYS}-day trial you can try them all.` },
         { q: 'Can we move to self-hosting later?', a: 'Yes. Both editions run the same code and database schema, so a Postgres dump from one restores into the other.' },
       ]}
+      related={relatedFor('/free-hr-software')}
       closing={{ title: 'Set up your team today.', text: `Free for up to ${limit} employees. We can set it up for you at no cost.`, cta: { href: '/signup', label: 'Start for free' } }}
     />
   );

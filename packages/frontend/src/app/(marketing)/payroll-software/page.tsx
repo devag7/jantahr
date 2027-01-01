@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { DEMO_CLIPS } from '@/components/marketing/demo-video.constants';
 import { FAQ } from '@/components/marketing/faq.constants';
 import { RULES_CURRENT_TO } from '@/components/marketing/landing.constants';
@@ -51,6 +52,7 @@ export default function PayrollSoftwarePage() {
         ...FAQ.slice(0, 3),
         { q: 'Who is responsible for the figures?', a: 'You are, as the employer. JantaHR keeps its rules current with central and state notifications, and every rule is open source, but have your chartered accountant review the outputs before you file or pay.' },
       ]}
+      related={relatedFor('/payroll-software')}
       closing={{ title: 'Run next month’s payroll here.', text: 'Send us last month’s salary sheet and we will set up your workspace for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

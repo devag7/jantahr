@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 import { ZOHO, ZOHO_CHECKED, ZOHO_PREMIUM } from '@/components/marketing/rivals.constants';
@@ -71,6 +72,7 @@ export default function ZohoPayrollAlternativePage() {
         { q: 'Is Zoho Payroll cheaper than JantaHR?', a: `For payroll alone above ${free?.freePayrollMax || ZOHO.freeUpTo} employees, yes. ${free?.freePayrollMax ? `Up to ${Math.min(ZOHO.freeUpTo, free.freePayrollMax)} employees both are free, and JantaHR’s Free plan also includes leave and attendance.` : `It is free for up to ${ZOHO.freeUpTo} employees, and JantaHR’s Free plan has no payroll.`} JantaHR Standard also covers leave, attendance, onboarding, exits, expenses and a helpdesk; on Zoho, leave and attendance need Payroll Premium or Zoho People.` },
         { q: 'Are these prices current?', a: `JantaHR prices come from our own plans. Zoho prices were read from its India pricing page on ${ZOHO_CHECKED} and may have changed since.` },
       ]}
+      related={relatedFor('/zoho-payroll-alternative')}
       closing={{ title: 'Run one month on both.', text: 'Send us last month’s salary sheet and we will set up your workspace for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

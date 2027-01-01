@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 import { REPO_URL } from '@/lib/site';
@@ -88,6 +89,7 @@ export default function OpenSourceHrmsPage() {
         { q: 'What does AGPL-3.0 mean for my company?', a: 'You can use, change and self-host JantaHR for your own company. If you offer a changed version to others over a network, you must share your changes under the same licence.' },
         { q: 'Who is responsible for the payroll figures?', a: 'You are, as the employer. JantaHR keeps its rules current with central and state notifications, but have your chartered accountant review the outputs before you file or pay.' },
       ]}
+      related={relatedFor('/open-source-hrms')}
       closing={{ title: 'Run it your way.', text: 'Self-host in a few commands, or start on JantaHR Cloud and move later.', cta: { href: '/self-hosting', label: 'Self-host it' } }}
     />
   );

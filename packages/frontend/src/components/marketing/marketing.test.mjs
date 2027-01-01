@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MESSAGE_MAX, TOPICS, checkContact } from './contact-form.rules.ts';
 import { SHOTS, srcSetOf } from './shots.ts';
+import { RELATED } from './related.constants.ts';
+import { PUBLIC_PAGES } from '../../lib/site/site.ts';
 
 const ok = { name: 'Asha Rao', email: 'asha@example.in', company: '', phone: '', topic: 'sales', message: 'We have 40 employees in Pune.' };
 
@@ -27,4 +29,13 @@ test('checkContact: topics match the API (packages/backend/src/modules/contact/c
 test('srcSetOf: every narrower copy, then the original at its own width', () => {
   assert.equal(srcSetOf(SHOTS.overview), '/marketing/overview-640.webp 640w, /marketing/overview-1080.webp 1080w, /marketing/overview-1600.webp 1600w, /marketing/overview.webp 2880w');
   assert.equal(srcSetOf(SHOTS.mobile), '/marketing/mobile-390.webp 390w, /marketing/mobile.webp 780w');
+});
+
+test('RELATED: every page and link is a public page, with no self-links or repeats', () => {
+  const paths = new Set(PUBLIC_PAGES.map((p) => p.path));
+  for (const [page, links] of Object.entries(RELATED)) {
+    assert.ok(paths.has(page), page);
+    assert.equal(new Set(links).size, links.length, page);
+    for (const l of links) { assert.ok(paths.has(l), `${page} -> ${l}`); assert.notEqual(l, page); }
+  }
 });

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PfEsiCalculator } from '@/components/marketing/calculators/pf-esi-calculator';
 import { ESI_WAGE_CEILING, PF_CEILING, PF_CEILING_FROM, esi, pf, rupees } from '@/lib/calculators/payroll-calc';
 
@@ -44,6 +45,7 @@ export default function PfCalculatorPage() {
         { q: `How much ESI is paid on a salary of ${rupees(18000)}?`, a: `${rupees(esiExample.employee)} from the employee and ${rupees(esiExample.employer)} from the employer, because gross pay is under the ${rupees(ESI_WAGE_CEILING)} ESI ceiling.` },
         { q: 'Who is responsible for these figures?', a: 'The employer. This calculator uses the same rules as JantaHR\'s payroll, which are open source, but have your chartered accountant check before you file or pay.' },
       ]}
+      related={relatedFor('/pf-calculator')}
       closing={{ title: 'Stop calculating PF by hand.', text: 'Send us last month\'s salary sheet and we will set up JantaHR for your company for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );
