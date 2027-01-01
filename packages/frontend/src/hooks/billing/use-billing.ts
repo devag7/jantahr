@@ -23,6 +23,11 @@ export function useFeatureAccess(feature?: FeatureKey) {
 export const useBillingOverview = () => useQuery({ queryKey: ['billing', 'overview'], queryFn: billingService.overview });
 // the billing page reports checkout errors itself (one message for the whole flow), so these stay silent
 export const useCheckout = () => useApiMutation(billingService.checkout, { silentError: true });
-export const useConfirmCheckout = () => useApiMutation(billingService.confirm, { invalidate: [...B], success: 'Your plan is active', silentError: true });
+export const useConfirmCheckout = () => useApiMutation(billingService.confirm, {
+  invalidate: [...B], silentError: true,
+  // bought during the trial: the plan waits for the trial to end, and so does the first charge
+  success: (d) => (d.subscription?.status === 'TRIALING' ? 'Payment method saved. Your plan starts when the trial ends' : 'Your plan is active'),
+});
 export const useChangeSeats = () => useApiMutation((seats: number) => billingService.seats(seats), { invalidate: [...B], success: 'Seats updated' });
+export const useCancelScheduledPlan = () => useApiMutation(() => billingService.cancel(), { invalidate: [...B], success: 'Plan cancelled. Your free trial carries on' });
 export const useCancelSubscription = () => useApiMutation(() => billingService.cancel(), { invalidate: [...B], success: 'Subscription will end at the close of this period' });

@@ -14,7 +14,7 @@ export function TrialBanner() {
   return (
     <div className="border-b bg-card">
       <p className="mx-auto max-w-[1440px] px-4 py-2.5 text-center text-caption lg:px-6">
-        {data.notice}{canBuy && <> <Link href="/hr/billing" className="text-primary hover:underline">Choose a plan</Link></>}
+        {data.notice}{canBuy && <> <Link href="/hr/billing" className="text-primary hover:underline">{data.upcomingPlan ? 'See billing' : 'Choose a plan'}</Link></>}
       </p>
     </div>
   );

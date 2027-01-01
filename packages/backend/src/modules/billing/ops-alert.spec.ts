@@ -43,7 +43,8 @@ describe('operator alerts', () => {
         findMany: jest.fn()
           .mockResolvedValueOnce([{ companyId: 'old' }]) // trials already over
           .mockResolvedValueOnce([{ companyId: 'soon', trialEndsAt: new Date('2026-12-17T00:00:00Z') }])
-          .mockResolvedValueOnce([{ companyId: 'tomorrow', trialEndsAt: new Date('2026-12-14T12:00:00Z') }]),
+          .mockResolvedValueOnce([{ companyId: 'tomorrow', trialEndsAt: new Date('2026-12-14T12:00:00Z') }])
+          .mockResolvedValueOnce([]), // plans bought during a trial whose first charge is due
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
       const { service, mail, notifications } = make({ SUPPORT_EMAIL: 's@example.com' }, { subscription });

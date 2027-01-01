@@ -2,11 +2,11 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { BillingService } from './billing.service';
 
 /** A company whose Standard renewal failed, on a server with live Razorpay keys. */
-function setup(status: string) {
+function setup(status: string, over: Record<string, unknown> = {}) {
   const env: Record<string, string> = { EDITION: 'cloud', RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 's', RAZORPAY_PLAN_IDS: JSON.stringify({ STANDARD_MONTHLY: 'plan_live' }) };
   const prev = process.env.EDITION;
   process.env.EDITION = 'cloud';
-  const sub = { id: 's1', companyId: 'c1', plan: 'STANDARD', status, seats: 10, provider: 'razorpay', providerSubscriptionId: 'sub_old', currentPeriodEnd: new Date() };
+  const sub = { id: 's1', companyId: 'c1', plan: 'STANDARD', status, seats: 10, provider: 'razorpay', providerSubscriptionId: 'sub_old', currentPeriodEnd: new Date(), ...over };
   const upsert = jest.fn(async () => sub);
   const prisma = {
     subscription: { findUnique: jest.fn(async () => sub), update: jest.fn(async () => sub), upsert },
@@ -62,7 +62,8 @@ describe('a new plan after a failed renewal', () => {
   });
 
   it('does not touch Razorpay before a first purchase from a trial', async () => {
-    const { service, restore } = setup('TRIALING');
+    // a plain trial: no plan bought yet, nothing at Razorpay (a TRIALING row with a paid plan is one waiting for the trial to end)
+    const { service, restore } = setup('TRIALING', { plan: 'FREE', providerSubscriptionId: null });
     const fetch = razorpay(() => json({}));
     global.fetch = fetch as never;
     await service.checkout(user, dto);

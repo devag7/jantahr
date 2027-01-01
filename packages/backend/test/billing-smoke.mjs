@@ -43,8 +43,17 @@ ok('minimum 10 seats', (await call('POST', '/billing/checkout', T, { plan: 'STAN
 ok('free/enterprise not purchasable online', (await call('POST', '/billing/checkout', T, { plan: 'ENTERPRISE', cycle: 'MONTHLY', seats: 300 })).status === 400);
 const co = await call('POST', '/billing/checkout', T, { plan: 'STANDARD', cycle: 'MONTHLY', seats: 10 });
 ok('checkout quotes GST (intra-state CGST+SGST)', co.status === 201 && co.data.provider === 'mock' && co.data.amount.taxablePaise === 59000 && co.data.amount.cgstPaise === 5310 && co.data.amount.sgstPaise === 5310 && co.data.amount.totalPaise === 69620, co.data);
-const conf = await call('POST', '/billing/checkout/confirm', T, {});
-ok('confirm activates Standard', conf.status === 201 && conf.data.subscription.plan === 'STANDARD' && conf.data.subscription.status === 'ACTIVE' && conf.data.entitlements.seatLimit === 10, conf.data?.subscription);
+ok('checkout during the trial says the first charge waits for the trial to end', co.data.startsAt && new Date(co.data.startsAt).getTime() > Date.now() + 13 * 86400_000, co.data);
+const sched = await call('POST', '/billing/checkout/confirm', T, {});
+const ss = sched.data?.subscription;
+ok('paying during the trial keeps it: Standard starts when the trial ends, nothing invoiced yet', sched.status === 201 && ss.plan === 'STANDARD' && ss.status === 'TRIALING' && ss.currentPeriodStart === ss.trialEndsAt && sched.data.invoices.length === 0 && sched.data.entitlements.plan === 'PROFESSIONAL', sched.data?.subscription);
+ok('a second purchase is refused while one waits', (await call('POST', '/billing/checkout', T, { plan: 'PROFESSIONAL', cycle: 'MONTHLY', seats: 10 })).status === 400);
+// Razorpay makes the first charge on the start date; its webhook starts the plan and brings the first invoice
+const sign = (b) => crypto.createHmac('sha256', WHSEC).update(b).digest('hex');
+const firstCharge = JSON.stringify({ entity: 'event', event: 'subscription.charged', payload: { subscription: { entity: { id: ss.providerSubscriptionId, status: 'active', quantity: 10, current_start: Math.floor(Date.now() / 1000), current_end: Math.floor(Date.now() / 1000) + 30 * 86400 } }, payment: { entity: { id: `pay_start_${stamp}`, amount: 69620, status: 'captured' } } } });
+ok('first charge webhook', (await call('POST', '/billing/webhooks/razorpay', null, firstCharge, { 'x-razorpay-signature': sign(firstCharge), 'x-razorpay-event-id': `evt_${stamp}_0` })).status === 200);
+const conf = await call('GET', '/billing', T);
+ok('first charge activates Standard', conf.data.subscription.plan === 'STANDARD' && conf.data.subscription.status === 'ACTIVE' && conf.data.entitlements.seatLimit === 10, conf.data?.subscription);
 const inv = conf.data.invoices?.[0];
 ok('GST invoice issued', inv && /^JH\/\d{4}-\d{2}\/\d{6}$/.test(inv.number) && inv.totalPaise === 69620 && inv.cgstPaise + inv.sgstPaise + inv.taxablePaise === 69620, inv);
 const pdf = await fetch(`${BASE}/billing/invoices/${inv.id}/pdf`, { headers: { authorization: `Bearer ${T}` } });
@@ -77,7 +86,6 @@ ok('only super admin buys', (await call('POST', '/billing/checkout', (await logi
 const overview = await call('GET', '/billing', T);
 const subId = overview.data.subscription.providerSubscriptionId;
 const halted = JSON.stringify({ entity: 'event', event: 'subscription.halted', payload: { subscription: { entity: { id: subId, status: 'halted', quantity: 12 } } } });
-const sign = (b) => crypto.createHmac('sha256', WHSEC).update(b).digest('hex');
 ok('webhook rejects bad signature', (await call('POST', '/billing/webhooks/razorpay', null, halted, { 'x-razorpay-signature': 'deadbeef', 'x-razorpay-event-id': `evt_${stamp}_1` })).status === 401);
 const wh = await call('POST', '/billing/webhooks/razorpay', null, halted, { 'x-razorpay-signature': sign(halted), 'x-razorpay-event-id': `evt_${stamp}_1` });
 ok('webhook accepted', wh.status === 200 && wh.data?.ok === true, wh.data);
