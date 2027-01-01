@@ -247,4 +247,8 @@ Add the domain in Vercel (Settings > Domains) and make it the production domain:
 
 A lapsed subscription never locks data away: the company drops to Free, paid modules turn read-only (everything
 stays visible and exportable), and paying again restores them. Past-due subscriptions keep full access for 7 days.
+When a renewal fails (Razorpay `subscription.pending`), the owner sees the amount due and a Pay now button in the app
+banner and on Billing. It opens Razorpay Checkout on the same subscription with `subscription_card_change`, so the
+owner confirms or replaces the payment method and Razorpay charges the overdue invoice; the `subscription.charged`
+webhook then makes the plan active again and issues the invoice. JantaHR itself never creates a charge for it.
 The self-hosted edition has every feature with no seat limit.

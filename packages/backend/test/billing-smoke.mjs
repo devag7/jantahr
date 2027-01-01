@@ -93,6 +93,16 @@ ok('renewal webhook', (await call('POST', '/billing/webhooks/razorpay', null, ch
 const afterRenew = await call('GET', '/billing', T);
 ok('renewal reactivates and invoices the charged amount', afterRenew.data.subscription.status === 'ACTIVE' && afterRenew.data.invoices.some((i) => i.providerPaymentId === `pay_${stamp}` && i.totalPaise === 83544), afterRenew.data.invoices?.map((i) => [i.providerPaymentId, i.totalPaise]));
 
+// ---- a failed renewal, paid with Pay now (mock provider: settled at once; Razorpay charges and sends charged) ----
+const pending = JSON.stringify({ entity: 'event', event: 'subscription.pending', payload: { subscription: { entity: { id: subId, status: 'pending', quantity: 12 } } } });
+ok('failed renewal webhook', (await call('POST', '/billing/webhooks/razorpay', null, pending, { 'x-razorpay-signature': sign(pending), 'x-razorpay-event-id': `evt_${stamp}_pd` })).status === 200);
+ok('failed renewal is past due', (await call('GET', '/billing', T)).data.subscription.status === 'PAST_DUE');
+ok('only the owner can pay it', (await call('POST', '/billing/pay-due', (await login('hr@jantahr.com', 'Demo@1234')).accessToken)).status === 403);
+const due = await call('POST', '/billing/pay-due', T);
+ok('Pay now quotes the overdue renewal', due.status === 201 && due.data.subscriptionId === subId && due.data.amount.taxablePaise === 5900 * 12, due.data);
+ok('Pay now settles it', (await call('GET', '/billing', T)).data.subscription.status === 'ACTIVE');
+ok('nothing left to pay', (await call('POST', '/billing/pay-due', T)).status === 400);
+
 // ---- cancel ----
 const cancel = await call('POST', '/billing/cancel', T);
 ok('cancel at period end', cancel.data?.status === 'CANCELLED' && cancel.data.cancelAtPeriodEnd === true, cancel.data);

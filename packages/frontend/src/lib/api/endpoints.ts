@@ -62,7 +62,7 @@ export const ENDPOINTS = {
   helpdesk: { categories: '/helpdesk/categories', tickets: '/helpdesk/tickets', ticket: (id: string) => `/helpdesk/tickets/${id}`, comments: (id: string) => `/helpdesk/tickets/${id}/comments` },
   billing: {
     plans: '/billing/plans', entitlements: '/billing/entitlements', overview: '/billing', checkout: '/billing/checkout', confirm: '/billing/checkout/confirm',
-    seats: '/billing/seats', cancel: '/billing/cancel', invoicePdf: (id: string) => `/billing/invoices/${id}/pdf`,
+    seats: '/billing/seats', cancel: '/billing/cancel', payDue: '/billing/pay-due', invoicePdf: (id: string) => `/billing/invoices/${id}/pdf`,
   },
   uploads: { sign: '/uploads/sign' },
   meta: { runtime: '/meta/runtime', realtime: '/notifications/realtime' },

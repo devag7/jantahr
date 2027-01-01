@@ -25,6 +25,8 @@ export class BillingController {
   @Roles(Role.SUPER_ADMIN) @Post('checkout/confirm') confirm(@CurrentUser() u: AuthUser, @Body() dto: ConfirmCheckoutDto) { return this.billing.confirm(u, dto); }
   @Roles(Role.SUPER_ADMIN) @Post('seats') seats(@CurrentUser() u: AuthUser, @Body() dto: SeatsDto) { return this.billing.changeSeats(u, dto.seats); }
   @Roles(Role.SUPER_ADMIN) @Post('cancel') cancel(@CurrentUser() u: AuthUser) { return this.billing.cancel(u); }
+  /** After a failed renewal: what the browser needs to open Razorpay and pay the overdue renewal (nothing is charged here). */
+  @Roles(Role.SUPER_ADMIN) @Post('pay-due') payDue(@CurrentUser() u: AuthUser) { return this.billing.payDue(u); }
 
   @Roles(...READ_ALL_ROLES)
   @Get('invoices/:id/pdf')
