@@ -294,3 +294,5 @@ More in [`docs/compliance.md`](docs/compliance.md).
 
 [GNU AGPL-3.0](LICENSE). You may self-host, modify and redistribute JantaHR; if you offer a modified version as a
 network service, you must publish your changes under the same licence.
+
+Listed on [Open Source Alternative](https://opensourcealternative.dev/)
