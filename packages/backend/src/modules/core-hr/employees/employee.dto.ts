@@ -22,7 +22,7 @@ export class CreateEmployeeDto {
   @IsOptional() @Transform(emptyToUndef) @IsDateString() dateOfBirth?: string;
   @IsEnum(Gender) gender: Gender;
   @IsOptional() @IsEnum(MaritalStatus) maritalStatus?: MaritalStatus;
-  @IsOptional() @IsString() bloodGroup?: string;
+  @IsOptional() @IsString() @MaxLength(10) bloodGroup?: string;
   @IsOptional() @IsString() nationality?: string;
   @IsOptional() @IsString() religion?: string;
   @IsOptional() @IsString() fatherName?: string;
@@ -77,7 +77,7 @@ export class UpdateSelfDto {
   @IsOptional() @IsString() city?: string;
   @IsOptional() @IsString() state?: string;
   @IsOptional() @IsString() pincode?: string;
-  @IsOptional() @IsString() bloodGroup?: string;
+  @IsOptional() @IsString() @MaxLength(10) bloodGroup?: string;
   @IsOptional() @IsString() emergencyContactName?: string;
   @IsOptional() @IsString() emergencyContactPhone?: string;
   @IsOptional() @IsString() emergencyContactRelation?: string;

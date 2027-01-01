@@ -4,7 +4,7 @@ import { deflateRawSync } from 'zlib';
 import { findHeaderRow, mapColumns, normaliseHeader } from './columns';
 import { fromExponent, isEmail, parseAadhaar, parseBankAccount, parseDate, parseEsi, parseIfsc, parseManagerRef, parsePan, parsePhone, parseState, parseUan, splitName, stateFromLocation } from './normalise';
 import { buildPlan, PlanContext, resolveLeaveType, SheetInput } from './plan';
-import { MAX_SHEET_COLUMNS, readSpreadsheet } from './spreadsheet';
+import { elements, MAX_SHEET_COLUMNS, readSpreadsheet } from './spreadsheet';
 
 // All people, companies and numbers in these tests and fixtures are made up.
 const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name));
@@ -66,6 +66,12 @@ describe('spreadsheet reader', () => {
     expect(rows[2]).toEqual(['Employee Number', 'Joined On', 'Bank Account No']);
     expect(rows[3]).toEqual(['NDT001', '43466', '50100234567891']);
     expect(rows[4]).toEqual(['NDT002', '', '0123']);
+  });
+  it('walks tags like Excel writes them, and stops at one that never closes', () => {
+    const list = (xml: string, name: string) => [...elements(xml, name)].map((e) => [e.tag, e.body]);
+    expect(list('<cols><col min="1"/></cols><c r="A1" t="s"><v>0</v></c><c r="B1"/><c><v>2</v></c>', 'c')).toEqual([['<c r="A1" t="s">', '<v>0</v>'], ['<c r="B1"/>', ''], ['<c>', '<v>2</v>']]);
+    expect(list('<si><t>a</t></si><si>', 'si')).toEqual([['<si>', '<t>a</t>']]);
+    expect(list('<row>'.repeat(2_000_000), 'row')).toEqual([]);
   });
   it('reads CSV with a BOM and quoted commas', () => {
     expect(readSpreadsheet('a.csv', Buffer.from('﻿Employee Number,Annual CTC\nNDT001,"12,00,000"\n'))).toEqual([['Employee Number', 'Annual CTC'], ['NDT001', '12,00,000']]);

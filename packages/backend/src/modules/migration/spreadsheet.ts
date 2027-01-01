@@ -93,8 +93,35 @@ export function decodeXml(s: string): string {
   });
 }
 
+/**
+ * Each `<name ...>body</name>` or `<name .../>` in order, in one pass over the text: an unclosed tag ends the scan, so
+ * a broken or crafted file costs no more time than a good one of the same size.
+ */
+export function* elements(xml: string, name: string): Generator<{ tag: string; body: string }> {
+  const open = `<${name}`;
+  const close = `</${name}>`;
+  let at = 0;
+  while ((at = xml.indexOf(open, at)) >= 0) {
+    const after = at + open.length;
+    if (!/[\s/>]/.test(xml.charAt(after))) { at = after; continue; } // a longer name, such as <cols> for <c
+    const end = xml.indexOf('>', after);
+    if (end < 0) return;
+    const tag = xml.slice(at, end + 1);
+    if (tag.endsWith('/>')) { yield { tag, body: '' }; at = end + 1; continue; }
+    const stop = xml.indexOf(close, end + 1);
+    if (stop < 0) return;
+    yield { tag, body: xml.slice(end + 1, stop) };
+    at = stop + close.length;
+  }
+}
+
+const firstBody = (xml: string, name: string): string | undefined => {
+  for (const e of elements(xml, name)) return e.body;
+  return undefined;
+};
+
 /** All <t> runs inside a fragment, joined: covers plain and rich-text strings. */
-const textOf = (xml: string) => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => decodeXml(m[1])).join('');
+const textOf = (xml: string) => [...elements(xml, 't')].map((e) => decodeXml(e.body)).join('');
 
 const attr = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 
@@ -119,10 +146,10 @@ function readXlsx(data: Buffer, fileName: string): string[][] {
     throw unreadable(e);
   }
   let sheetPath = 'xl/worksheets/sheet1.xml';
-  const firstSheet = workbook?.match(/<sheet\s[^>]*>/)?.[0];
+  const firstSheet = workbook && elements(workbook, 'sheet').next().value?.tag;
   const rid = firstSheet && (attr(firstSheet, 'r:id') ?? attr(firstSheet, 'id'));
   if (rid) {
-    const rel = [...rels.matchAll(/<Relationship\s[^>]*>/g)].map((m) => m[0]).find((r) => attr(r, 'Id') === rid);
+    const rel = [...elements(rels, 'Relationship')].map((e) => e.tag).find((r) => attr(r, 'Id') === rid);
     const target = rel && attr(rel, 'Target');
     if (target) sheetPath = target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`;
   }
@@ -136,21 +163,19 @@ function readXlsx(data: Buffer, fileName: string): string[][] {
   }
   if (!sheet) throw new BadRequestException(`${fileName}: the workbook has no readable first sheet`);
 
-  const shared = [...sharedXml.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => textOf(m[1]));
+  const shared = [...elements(sharedXml, 'si')].map((e) => textOf(e.body));
   const rows: string[][] = [];
-  for (const rm of sheet.matchAll(/<row(?:\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+  for (const row of elements(sheet, 'row')) {
     const cells: string[] = [];
     let next = 0;
-    for (const cm of (rm[1] ?? '').matchAll(/<c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const tag = cm[1] ?? '';
-      const body = cm[2] ?? '';
+    for (const { tag, body } of elements(row.body, 'c')) {
       const ref = attr(tag, 'r');
       const idx = ref ? colIndex(ref) : next;
       // bounds before any padding: a crafted r="ZZZZZZZ1" must not allocate millions of cells
       if (idx >= MAX_SHEET_COLUMNS) throw new BadRequestException(`${fileName}: more than ${MAX_SHEET_COLUMNS} columns; remove the extra columns`);
       next = idx + 1;
       const type = attr(tag, 't');
-      const v = body.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+      const v = firstBody(body, 'v');
       let value = '';
       if (type === 's') value = v !== undefined ? shared[Number(v)] ?? '' : '';
       else if (type === 'inlineStr') value = textOf(body);
@@ -160,7 +185,7 @@ function readXlsx(data: Buffer, fileName: string): string[][] {
       cells[idx] = value;
     }
     // keep Excel's row numbers: a row sits at its r index, gaps stay as empty rows
-    const r = Number(attr(rm[0], 'r'));
+    const r = Number(attr(row.tag, 'r'));
     const at = Number.isInteger(r) && r > 0 ? r - 1 : rows.length;
     // a crafted r="300000000" must not allocate that many rows
     if (at >= MAX_SHEET_ROWS + 20) throw new BadRequestException(`${fileName}: more than ${MAX_SHEET_ROWS} rows; split the file`);
