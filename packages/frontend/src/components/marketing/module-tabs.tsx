@@ -18,7 +18,7 @@ const MODULES: { key: string; tab: string; more: string; feature: FeatureKey; pl
     points: ['Salary structures built from CTC with formulas', 'Loss of pay and proration from attendance', 'Bonus, arrears, loans and salary advances', 'TDS projected under the old and new regimes', 'Payslips published the moment you approve'] },
   { key: 'compliance', tab: 'Compliance', more: 'Every compliance feature', feature: 'statutory', anchor: 'compliance', shot: 'compliance',
     title: 'Return files and every due date.', text: 'PF, ESI, professional tax and LWF worked out each month, and each due date tracked until you mark it filed.',
-    points: ['EPF ECR file for the month', 'ESI, professional tax and salary register files', 'Bank advice for NEFT or IMPS', 'Quarterly TDS extract for Form 24Q (Form 143)', 'Deadlines marked filed with the challan number'] },
+    points: ['EPF ECR file for the month', 'ESI, professional tax and salary register files', 'Bank advice for NEFT or IMPS', 'Quarterly TDS extract for Form 24Q (Form 138)', 'Deadlines marked filed with the challan number'] },
   { key: 'attendance', tab: 'Attendance and leave', more: 'Every attendance and leave feature', feature: 'attendance', anchor: 'attendance', shot: 'attendance',
     title: 'Check-in from the office, leave by your rules.', text: 'Geo-fenced check-in, shifts and rosters, and leave balances that accrue on their own.',
     points: ['Check-in from a browser or phone inside the office radius', 'Shifts and rotating rosters with late and early grace', 'Leave types with accrual, carry forward and encashment', 'Comp-off and holiday lists by state', 'Corrections and leave approved by the manager'] },

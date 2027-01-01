@@ -5,7 +5,7 @@ const iso = (x: Date) => x.toISOString().slice(0, 10);
 
 describe('monthly statutory due dates', () => {
   it('salary by the 7th, TDS by the 7th, PF/ESI by the 15th of the next month', () => {
-    const r = monthlyDueDates(2026, 9, { pf: true, esi: true, tdsForms: { quarterlyReturn: 'Form 143' } });
+    const r = monthlyDueDates(2026, 9, { pf: true, esi: true, tdsForms: { quarterlyReturn: 'Form 138' } });
     expect(Object.fromEntries(r.map((i) => [i.category, i.dueDate]))).toEqual({ WAGES: '2026-10-07', TAX: '2026-10-07', PF: '2026-10-15', ESI: '2026-10-15' });
   });
   it('December rolls into January; March TDS is due 30 April', () => {
@@ -19,9 +19,9 @@ describe('monthly statutory due dates', () => {
 
 describe('annual due dates', () => {
   it('quarterly returns, certificate and bonus for tax year 2026-27', () => {
-    const r = annualDueDates(2026, { certificate: 'Form 130', quarterlyReturn: 'Form 143' });
+    const r = annualDueDates(2026, { certificate: 'Form 130', quarterlyReturn: 'Form 138' });
     expect(r.map((i) => i.dueDate)).toEqual(['2026-07-31', '2026-10-31', '2027-01-31', '2027-05-31', '2027-06-15', '2027-11-30']);
-    expect(r[0].title).toContain('Form 143');
+    expect(r[0].title).toContain('Form 138');
   });
 });
 
