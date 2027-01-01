@@ -233,8 +233,9 @@ export class EmployeesService {
     const { role, password: _pw, ...empData } = dto;
     const company = await this.prisma.company.findUniqueOrThrow({ where: { id: actor.companyId }, select: { state: true } });
 
-    // The sign-in account lives in Supabase Auth; undo it if the JantaHR records cannot be written.
-    const authId = await this.identity.createUser(email, tempPassword);
+    // The sign-in account lives in Supabase Auth; undo it if the JantaHR records cannot be written (a login the person
+    // already had stays theirs).
+    const { id: authId, created } = await this.identity.createUser(email, tempPassword);
     const employee = await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         // with no welcome email nobody knows the random password: forcing a change would strand people who sign in
@@ -250,7 +251,7 @@ export class EmployeesService {
         include: INCLUDE,
       });
     }).catch(async (e) => {
-      await this.identity.deleteUser(authId).catch(() => undefined);
+      if (created) await this.identity.deleteUser(authId).catch(() => undefined);
       throw e;
     });
 
@@ -336,7 +337,7 @@ export class EmployeesService {
     if (account.authId) await this.identity.setPassword(account.authId, tempPassword);
     else {
       this.assertNotPlatformEmail(emp.email);
-      account.authId = await this.identity.createUser(emp.email, tempPassword);
+      account.authId = (await this.identity.createUser(emp.email, tempPassword)).id;
     }
     await this.identity.revokeSessions(account.authId);
     await this.prisma.user.update({ where: { id: emp.userId }, data: { authId: account.authId, mustChangePassword: true, sessionsRevokedAt: new Date() } });
