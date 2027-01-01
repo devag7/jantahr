@@ -84,7 +84,7 @@ export default function OpenSourceHrmsPage() {
       ]}
       faq={[
         { q: 'Is JantaHR really free to self-host?', a: 'Yes. The self-hosted edition has every feature, no employee limit and no licence fee. You pay only for your own server.' },
-        { q: 'Which open-source HRMS is best for Indian companies?', a: 'For Indian statutory payroll out of the box (EPF, ESI, PT, LWF, TDS and the ECR file), JantaHR, which is built only for India. If you already run ERPNext, Frappe HR, which also covers EPF, PT and ESI. If you need recruitment, performance and helpdesk modules more than Indian payroll, Horilla.' },
+        { q: 'Which open-source HRMS is best for Indian companies?', a: 'For Indian statutory payroll out of the box (EPF, ESI, PT, LWF, TDS and the ECR file), JantaHR, which is built only for India. If you already run ERPNext, Frappe HR, which also covers EPF, PT and ESI. If you need asset tracking or projects more than Indian payroll, Horilla.' },
         { q: 'What server do I need to self-host JantaHR?', a: 'Docker with about 15 GB of free disk; 4 vCPU and 8 GB of RAM is enough for up to about 500 employees. Add a domain with TLS and an SMTP relay for emails.' },
         { q: 'What does AGPL-3.0 mean for my company?', a: 'You can use, change and self-host JantaHR for your own company. If you offer a changed version to others over a network, you must share your changes under the same licence.' },
         { q: 'Who is responsible for the payroll figures?', a: 'You are, as the employer. JantaHR keeps its rules current with central and state notifications, but have your chartered accountant review the outputs before you file or pay.' },
