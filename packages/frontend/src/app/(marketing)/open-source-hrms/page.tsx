@@ -58,7 +58,7 @@ export default function OpenSourceHrmsPage() {
           points: [
             'Frappe HR: "100% open source", self-hosted or on a paid managed cloud, built on the Frappe Framework with India payroll for EPF, professional tax and ESI. The natural pick if you already run ERPNext or want to customise forms and workflows heavily.',
             'Horilla: LGPL-2.1, with the widest module list of the three: recruitment, onboarding, performance, assets, helpdesk and projects besides core HR, plus biometric attendance. Its README does not list Indian statutory deductions, so check its payroll for PF, ESI and TDS before you rely on it.',
-            'JantaHR: AGPL-3.0, built only for Indian companies, with EPF, ESI, professional tax, labour welfare fund and TDS in the payroll run, the ECR and ESI files, geo-fenced phone check-in and a compliance calendar. Fewer modules than Horilla: no performance reviews, helpdesk or projects.',
+            'JantaHR: AGPL-3.0, built only for Indian companies, with EPF, ESI, professional tax, labour welfare fund and TDS in the payroll run, the ECR and ESI files, geo-fenced phone check-in and a compliance calendar, plus appraisals, hiring, expenses and an HR helpdesk. Horilla also has asset tracking and projects, which JantaHR does not.',
           ],
         },
         {
