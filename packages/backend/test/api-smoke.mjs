@@ -203,7 +203,6 @@ const typeInUse = await call('DELETE', `/leave/types/${clType.id}`, A);
 ok('deleting a leave type in use needs confirmation', typeInUse.status === 400 && /in use/.test(typeInUse.data?.message ?? ''), typeInUse.data);
 ok('the admin list shows how much a leave type is used', (await call('GET', '/leave/types', A)).data?.find((t) => t.id === clType.id)?._count?.leaveAllocations > 0);
 ok('maternity not for male', (await call('POST', '/leave/applications', emp, { leaveTypeId: types.data.find((t) => t.name === 'Maternity Leave').id, fromDate: wk[3], toDate: plusDays(wk[3], 2) })).status === 400);
-// Privilege Leave accrues 1.25 days a month, so on 1 January only 1.25 days are there: ask for one day
 const encash = await call('POST', '/leave/encashments', emp, { leaveTypeId: types.data.find((t) => t.name === 'Privilege Leave').id, days: 1 });
 ok('leave encashment request', encash.status === 201, encash.data);
 
