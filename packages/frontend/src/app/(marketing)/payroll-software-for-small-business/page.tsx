@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 import { GREYTHR, GREYTHR_CHECKED, KREDILY, KREDILY_CHECKED, RAZORPAYX, RAZORPAYX_CHECKED, ZOHO, ZOHO_CHECKED } from '@/components/marketing/rivals.constants';
@@ -66,6 +67,7 @@ export default function PayrollSmallBusinessPage() {
         { q: 'Does payroll software file PF and ESI returns?', a: 'Most work out the contributions and prepare the files. JantaHR prepares the EPF ECR and ESI files; you upload them and pay the challans on the EPFO and ESIC portals.' },
         { q: 'Are these prices up to date?', a: 'Each figure is from the vendor\'s own pricing page on the date given next to it. Vendors change prices, so check their page before you buy.' },
       ]}
+      related={relatedFor('/payroll-software-for-small-business')}
       closing={{ title: 'Run your next payroll on JantaHR.', text: 'Send us last month\'s salary sheet and we will set it up for your company at no cost.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

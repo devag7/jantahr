@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { HraCalculator } from '@/components/marketing/calculators/hra-calculator';
 import { HRA_METROS_FROM_2026, hraExemption, rupees } from '@/lib/calculators/payroll-calc';
 import { pageDescription } from '@/lib/site/site';
@@ -43,6 +44,7 @@ export default function HraCalculatorPage() {
         { q: 'What if I live in my own house?', a: 'If you pay no rent, none of your HRA is exempt and all of it is taxed.' },
         { q: 'Who is responsible for these figures?', a: 'You and your employer. This calculator uses the same rule as JantaHR\'s payroll, which is open source, but check with your chartered accountant before you file.' },
       ]}
+      related={relatedFor('/hra-calculator')}
       closing={{ title: 'Run payroll and TDS without spreadsheets.', text: 'Send us last month\'s salary sheet and we will set up JantaHR for your company for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

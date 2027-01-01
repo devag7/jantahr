@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS } from '@/lib/plans';
 import { GREYTHR, GREYTHR_CHECKED, KREDILY, KREDILY_CHECKED, ZOHO, ZOHO_CHECKED } from '@/components/marketing/rivals.constants';
 
@@ -79,6 +80,7 @@ export default function GreythrAlternativePage() {
         { q: 'Who is responsible for the payroll figures?', a: 'You are, as the employer. JantaHR keeps its rules current with central and state notifications, but have your chartered accountant review the outputs before you file or pay.' },
         { q: 'What are the best greytHR alternatives for a small company?', a: `For 10 to 50 people, the usual shortlist is Zoho Payroll, Kredily, Keka and JantaHR. Zoho Payroll and Kredily have free plans; Keka quotes on request; JantaHR charges per employee instead of a flat fee for 50 seats. Compare the monthly cost for your own headcount, and run one month on your shortlist before you switch.` },
       ]}
+      related={relatedFor('/greythr-alternative')}
       closing={{ title: 'Run one month on both.', text: 'Send us last month’s salary sheet and we will set up your workspace for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );

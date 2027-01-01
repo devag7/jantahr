@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SolutionPage } from '@/components/marketing/solution-page';
+import { relatedFor } from '@/components/marketing/related';
 import { PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
 import { pageDescription } from '@/lib/site/site';
 import { ANDROID_PLAY_LIVE } from '@/components/marketing/features.constants';
@@ -68,6 +69,7 @@ export default function HrmsSoftwarePage() {
         { q: 'Does JantaHR file PF and ESI returns?', a: 'It works out every contribution and prepares the EPF ECR and ESI files. You upload them and pay the challans on the EPFO and ESIC portals.' },
         { q: 'Is there a mobile app?', a: `Employees check in, apply for leave and see payslips in a phone browser, which can be added to the home screen. The Android app does the same${ANDROID_PLAY_LIVE ? '.' : ' and is in closed testing on Google Play.'}` },
       ]}
+      related={relatedFor('/hrms-software')}
       closing={{ title: 'Move HR off spreadsheets this month.', text: 'Send us last month\'s salary sheet and we will set up JantaHR for your company for free.', cta: { href: '/free-setup', label: 'Get free setup' } }}
     />
   );
