@@ -215,6 +215,9 @@ model Company {
   /// Month the leave year starts in: 1 = January-December (default), 4 = April-March. Changed only through
   /// CompanyService.setLeaveYear, which stretches the current year to the new pattern's first start.
   leaveYearStartMonth Int @default(1)
+  /// Paid plans only: leave the "Made with JantaHR" line off payslip PDFs. Ignored on Free and during a trial; see
+  /// src/modules/payroll/reports/payslip-credit.ts
+  hidePayslipCredit  Boolean   @default(false)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

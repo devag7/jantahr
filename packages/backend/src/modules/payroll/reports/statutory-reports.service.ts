@@ -7,6 +7,8 @@ import { num } from '../../../common/utils/money';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { computeTax, hraExemption } from '../engine/tax';
 import { PdfService } from './pdf.service';
+import { EntitlementsService } from '../../billing/entitlements.service';
+import { showPayslipCredit } from './payslip-credit';
 import { PayrollService } from '../runs/payroll.service';
 import { TdsService } from '../tax/tds.service';
 import { StorageService } from '../../../common/storage/storage.service';
@@ -17,7 +19,7 @@ const DONE = ['GENERATED', 'APPROVED', 'PAID'] as const;
 
 @Injectable()
 export class StatutoryReportsService {
-  constructor(private prisma: PrismaService, private crypto: CryptoService, private pdf: PdfService, private payroll: PayrollService, private tax: TdsService, private storage: StorageService) {}
+  constructor(private prisma: PrismaService, private crypto: CryptoService, private pdf: PdfService, private payroll: PayrollService, private tax: TdsService, private storage: StorageService, private entitlements: EntitlementsService) {}
 
   private slips(companyId: string, month: number, year: number, statuses: readonly string[] = DONE) {
     return this.prisma.salarySlip.findMany({
@@ -144,9 +146,10 @@ export class StatutoryReportsService {
 
   async payslipPdf(user: AuthUser, slipId: string) {
     const s = await this.payroll.getSlipForUser(user, slipId);
-    const [company, emp] = await Promise.all([
+    const [company, emp, ent] = await Promise.all([
       this.prisma.company.findUniqueOrThrow({ where: { id: s.companyId } }),
       this.prisma.employee.findUniqueOrThrow({ where: { id: s.employeeId } }),
+      this.entitlements.for(s.companyId),
     ]);
     const acct = this.crypto.decrypt(emp.bankAccountNumber);
     const pan = this.crypto.decrypt(emp.panNumber);
@@ -160,6 +163,7 @@ export class StatutoryReportsService {
       earnings: orderEarnings(s.earnings.map((e) => ({ ...e.salaryComponent, amount: num(e.amount), fullAmount: e.fullAmount === null ? null : num(e.fullAmount) }))),
       deductions: orderDeductions(s.deductions.map((e) => ({ ...e.salaryComponent, amount: num(e.amount) }))),
       gross: num(s.grossPay), totalDeductions: num(s.totalDeductions), net: num(s.roundedTotal), employer: { pf: num(s.pfEmployerEpf) + num(s.pfEmployerEps), esi: num(s.esiEmployer) }, regime: s.taxRegime,
+      credit: showPayslipCredit(ent, company.hidePayslipCredit),
     });
     return { buffer: buf, filename: `Payslip_${emp.employeeCode}_${s.year}-${String(s.month).padStart(2, '0')}.pdf` };
   }

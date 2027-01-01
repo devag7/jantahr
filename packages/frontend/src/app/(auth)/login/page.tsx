@@ -45,7 +45,8 @@ function LoginForm() {
 
   const next = sameSitePath(params.get('next'));
   React.useEffect(() => {
-    if (status === 'authenticated' && user) router.replace(user.mustChangePassword ? ROUTES.CHANGE_PASSWORD : next ?? ROUTES.DASHBOARD);
+    // a sign-up link opened in another browser ends here: the workspace is created on this sign-in, with the plan picked
+    if (status === 'authenticated' && user) router.replace(user.mustChangePassword ? ROUTES.CHANGE_PASSWORD : next ?? useAuthStore.getState().takeLanding() ?? ROUTES.DASHBOARD);
   }, [status, user, router, next]);
 
   if (status === 'mfa') return <TotpStep />;

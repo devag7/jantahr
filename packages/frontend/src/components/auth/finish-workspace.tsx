@@ -11,13 +11,13 @@ import { useStates } from '@/hooks/org/use-org';
 import { errorMessage } from '@/lib/api/client';
 import { ROUTES } from '@/lib/constants';
 import { INDIAN_STATES } from '@/lib/india';
-import { authService } from '@/services/auth/auth.service';
+import { authService, billingPathFor, planChoiceFrom } from '@/services/auth/auth.service';
 import { useAuthStore } from '@/stores/auth/auth-store';
 
 /**
  * Second step of a Google sign-up: the person is signed in with Google but has no JantaHR account yet. They name the
  * company (and check the name Google gave us); the workspace is created only when they press the button, never from
- * guessed details. A `?plan=` from the pricing page (kept across Google by the callback) lands them on Billing.
+ * guessed details. A `?plan=…&cycle=…` from the pricing page (kept across Google by the callback) lands them on Billing.
  */
 export function FinishWorkspace() {
   const router = useRouter();
@@ -48,8 +48,7 @@ export function FinishWorkspace() {
       await authService.provision({ companyName: f.companyName.trim(), state: f.state, firstName: f.firstName.trim(), lastName: f.lastName.trim() });
       trackConversion('sign_up', { method: 'google' });
       if ((await bootstrap()) !== 'authenticated') throw new Error('Your workspace was created. Sign in to open it.');
-      const plan = new URLSearchParams(window.location.search).get('plan');
-      router.replace(plan === 'STANDARD' || plan === 'PROFESSIONAL' ? `/hr/billing?plan=${plan}` : ROUTES.DASHBOARD);
+      router.replace(billingPathFor(planChoiceFrom(new URLSearchParams(window.location.search))) ?? ROUTES.DASHBOARD);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

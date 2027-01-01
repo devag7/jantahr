@@ -1,4 +1,4 @@
-/** The 29-second product video on the home page, and its silent 16-second loop (packages/video, Product compositions). */
+/** The 28-second product video on the home page, and its silent 16-second loop (packages/video, Product compositions). */
 export const PRODUCT_FILM = {
   loop: '/marketing/product/jantahr-product-loop.mp4',
   full: '/marketing/product/jantahr-product.mp4',

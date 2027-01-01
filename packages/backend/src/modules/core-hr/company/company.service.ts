@@ -8,6 +8,7 @@ import { EntitlementsService } from '../../billing/entitlements.service';
 import { FEATURES, PLANS, FeatureKey } from '../../billing/plans';
 import { MANDATORY_MODULES, MODULE_DEPENDENTS, TOGGLEABLE_MODULES, effectiveDisabled, validateDisabled } from '../../billing/modules';
 import { addDays, isoDate, todayIST } from '../../../common/utils/dates';
+import { canHidePayslipCredit } from '../../payroll/reports/payslip-credit';
 import { LEAVE_YEAR_LABEL, LEAVE_YEAR_STARTS, LeaveYearStart, nextLeaveYearStart } from '../../leave/leave-year';
 
 const upper = ({ value }: TransformFnParams) => (typeof value === 'string' ? value.trim().toUpperCase() : value);
@@ -40,6 +41,8 @@ export class UpdateCompanyDto {
   @IsOptional() @IsBoolean() ptEnabled?: boolean;
   @IsOptional() @IsBoolean() lwfEnabled?: boolean;
   @IsOptional() @IsBoolean() isMetroCity?: boolean;
+  /** Paid plans only: leave the "Made with JantaHR" line off payslip PDFs. */
+  @IsOptional() @IsBoolean() hidePayslipCredit?: boolean;
   @IsOptional() @IsArray() @ArrayMaxSize(6) @Type(() => Number) @IsInt({ each: true }) @Min(0, { each: true }) @Max(6, { each: true }) weeklyOffDays?: number[];
 }
 
@@ -56,6 +59,8 @@ export { logoKind } from '../../../common/pdf/layout';
 export class LeaveYearDto {
   @Type(() => Number) @IsInt() @IsIn(LEAVE_YEAR_STARTS as unknown as number[], { message: 'The leave year starts in January (1) or April (4)' }) startMonth!: number;
 }
+
+export const PAYSLIP_CREDIT_PAID_ONLY = 'Paid plans can take the JantaHR line off payslips. Choose a plan under Billing to turn it off.';
 
 @Injectable()
 export class CompanyService {
@@ -156,7 +161,12 @@ export class CompanyService {
     return { steps, done: steps.filter((s) => s.done).length, total: steps.length, complete: steps.every((s) => s.done), companyCreatedAt: c.createdAt };
   }
 
-  update(companyId: string, dto: UpdateCompanyDto) {
+  async update(companyId: string, dto: UpdateCompanyDto) {
+    // switching the payslip line off is a paid-plan option; an earlier choice is kept (and ignored) after a downgrade
+    if (dto.hidePayslipCredit === true) {
+      const [c, e] = await Promise.all([this.get(companyId), this.entitlements.for(companyId)]);
+      if (!c.hidePayslipCredit && !canHidePayslipCredit(e)) throw new BadRequestException(PAYSLIP_CREDIT_PAID_ONLY);
+    }
     return this.prisma.company.update({ where: { id: companyId }, data: dto });
   }
 

@@ -114,7 +114,8 @@ function ChoosePlan({ d }: { d: BillingOverview }) {
     const wanted = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
     return buyable.find((p) => p.key === wanted)?.key ?? buyable[0]?.key ?? 'STANDARD';
   });
-  const [cycle, setCycle] = React.useState<Cycle>('ANNUAL');
+  // the cycle picked on /pricing comes along as ?cycle= (yearly unless it says monthly, as there)
+  const [cycle, setCycle] = React.useState<Cycle>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('cycle') === 'MONTHLY' ? 'MONTHLY' : 'ANNUAL'));
   const def = buyable.find((p) => p.key === plan)!;
   const min = Math.max(def.minSeats, d.usage.activeEmployees);
   const [seats, setSeats] = React.useState(String(Math.max(min, 10)));

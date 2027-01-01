@@ -16,6 +16,7 @@ import { errorMessage } from '@/lib/api/client';
 import { INDIAN_STATES } from '@/lib/india';
 import { ROUTES } from '@/lib/constants';
 import { PLANS, TRIAL_DAYS, formatRupees } from '@/lib/plans';
+import { planChoiceFrom } from '@/services/auth/auth.service';
 import { useAuthStore } from '@/stores/auth/auth-store';
 import { trackConversion } from '@/components/analytics/site-analytics';
 
@@ -51,13 +52,14 @@ export default function SignupPage() {
     if (f.firstName.trim().length < 2) return setError('Enter your first name (at least 2 letters).');
     if (!validPassword(f.password)) return setError(PASSWORD_HINT);
     setError(null);
-    // arriving from the pricing page with ?plan=: land on Billing with that plan in mind; the trial runs meanwhile
-    const plan = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
-    signup.mutate({ ...f, companyName: f.companyName.trim(), firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim() }, {
+    // arriving from the pricing page with ?plan=…&cycle=…: land on Billing with that plan picked; the trial runs meanwhile.
+    // The choice is kept with the account, so it survives the email confirmation link too.
+    const choice = typeof window !== 'undefined' ? planChoiceFrom(new URLSearchParams(window.location.search)) : null;
+    signup.mutate({ ...f, companyName: f.companyName.trim(), firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), choice }, {
       onSuccess: (r) => {
         if (r === 'confirm-email' || r === 'authenticated') trackConversion('sign_up', { method: 'email' });
         if (r === 'confirm-email') setConfirm(true);
-        else if (r === 'authenticated') router.replace(plan === 'STANDARD' || plan === 'PROFESSIONAL' ? `/hr/billing?plan=${plan}` : ROUTES.DASHBOARD);
+        else if (r === 'authenticated') router.replace(useAuthStore.getState().takeLanding() ?? ROUTES.DASHBOARD);
         else setError(useAuthStore.getState().notice ?? 'The workspace could not be created. Try signing in.');
       },
       onError: (err) => setError(errorMessage(err)),
