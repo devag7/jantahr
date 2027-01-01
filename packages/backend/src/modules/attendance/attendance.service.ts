@@ -1,7 +1,7 @@
 import { inProcessJobs } from '../../common/utils/jobs-mode';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { AttendanceStatus, Prisma, ApprovalStatus } from '@prisma/client';
+import { AttendanceStatus, Prisma, ApprovalStatus, ShiftType } from '@prisma/client';
 import { AccessService } from '../../common/access/access.service';
 import { AuthUser } from '../../common/types';
 import { parseCsv } from '../../common/utils/csv';
@@ -39,18 +39,28 @@ export class AttendanceService {
    */
   async workWindow(companyId: string, employeeId: string, date: Date): Promise<{ start: Date; end: Date }> {
     const [shift, prev] = await Promise.all([this.shifts.shiftFor(companyId, employeeId, date), this.shifts.shiftFor(companyId, employeeId, addDays(date, -1))]);
-    const start = crossesMidnight(prev) ? overnightEnd(date, prev!) : istInstant(date, '00:00');
-    const end = crossesMidnight(shift) ? overnightEnd(addDays(date, 1), shift!) : istInstant(addDays(date, 1), '00:00');
-    return { start, end: end > start ? end : new Date(start.getTime() + 3600000) };
+    return windowFor(date, shift, prev);
   }
 
   /** The work day a punch belongs to: the IST date, or the day before when it closes an overnight shift. */
   async workDateOf(companyId: string, employeeId: string, instant: Date): Promise<Date> {
     const d = istDateOf(instant);
-    const w = await this.workWindow(companyId, employeeId, d);
-    if (instant < w.start) return addDays(d, -1);
-    if (instant >= w.end) return addDays(d, 1);
-    return d;
+    return workDateIn(d, await this.workWindow(companyId, employeeId, d), instant);
+  }
+
+  /** The work day a punch belongs to with that day's window and shift, looking each day's shift up once. */
+  async workDayOf(companyId: string, employeeId: string, instant: Date): Promise<{ date: Date; start: Date; end: Date; shift: ShiftType | null }> {
+    const shiftOn = (date: Date) => this.shifts.shiftFor(companyId, employeeId, date);
+    const d = istDateOf(instant);
+    const [shift, prev] = await Promise.all([shiftOn(d), shiftOn(addDays(d, -1))]);
+    const window = windowFor(d, shift, prev);
+    const date = workDateIn(d, window, instant);
+    if (date < d) return { date, ...windowFor(date, prev, await shiftOn(addDays(date, -1))), shift: prev };
+    if (date > d) {
+      const next = await shiftOn(date);
+      return { date, ...windowFor(date, next, shift), shift: next };
+    }
+    return { date, ...window, shift };
   }
 
   async processDay(employeeId: string, date: Date, source = 'AUTO') {
@@ -366,4 +376,20 @@ export function crossesMidnight(shift: { startTime: string; endTime: string } | 
 /** When an overnight shift's punches stop counting: its end on `morning`, plus the check-out allowance (at least 4 hours). */
 function overnightEnd(morning: Date, shift: { endTime: string; allowCheckOutAfterMinutes: number }): Date {
   return new Date(istInstant(morning, shift.endTime).getTime() + Math.max(shift.allowCheckOutAfterMinutes, 240) * 60000);
+}
+
+type ShiftHours = { startTime: string; endTime: string; allowCheckOutAfterMinutes: number };
+
+/** The span of punches that count for `date`, given that day's shift and the one of the day before. */
+function windowFor(date: Date, shift: ShiftHours | null, prev: ShiftHours | null): { start: Date; end: Date } {
+  const start = crossesMidnight(prev) ? overnightEnd(date, prev!) : istInstant(date, '00:00');
+  const end = crossesMidnight(shift) ? overnightEnd(addDays(date, 1), shift!) : istInstant(addDays(date, 1), '00:00');
+  return { start, end: end > start ? end : new Date(start.getTime() + 3600000) };
+}
+
+/** The work day of a punch made on `date`: a neighbouring day when it falls outside that day's window. */
+function workDateIn(date: Date, window: { start: Date; end: Date }, instant: Date): Date {
+  if (instant < window.start) return addDays(date, -1);
+  if (instant >= window.end) return addDays(date, 1);
+  return date;
 }

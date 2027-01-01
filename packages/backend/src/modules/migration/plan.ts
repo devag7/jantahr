@@ -1,5 +1,5 @@
 import { Gender, MaritalStatus, TaxRegime } from '@prisma/client';
-import { ColumnMap, FIELDS, FileKind, findHeaderRow, mapColumns, normaliseHeader } from './columns';
+import { ColumnMap, FIELDS, FileKind, findHeaderRow, mapColumns } from './columns';
 import {
   fromExponent, hasLeft, nameKey, parseAadhaar, parseBankAccount, parseDate, parseDays, parseEmail, parseEsi, parseGender, parseIfsc, parseManagerRef, parseMarital,
   parseMoney, parsePan, parsePhone, parseRegime, parseState, parseUan, Parsed, scientific, splitName, stateFromLocation,
@@ -514,7 +514,3 @@ function finish(p: Plan): Plan {
   };
   return p;
 }
-
-/** Field labels, for messages and the mapping screen. */
-export const fieldLabel = (kind: FileKind, field: string) => FIELDS[kind].find((f) => f.field === field)?.label ?? field;
-export { normaliseHeader };

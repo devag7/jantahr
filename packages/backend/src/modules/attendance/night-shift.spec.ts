@@ -39,4 +39,19 @@ describe('night shifts stay on one work day', () => {
     const w = await s.workWindow('c', 'e', day('2026-12-05'));
     expect(w.start).toEqual(ist('2026-12-05', '10:00'));
   });
+
+  it('workDayOf agrees with workDateOf and workWindow, and reads each shift once', async () => {
+    const patterns: ((d: Date) => typeof night)[] = [() => night, () => dayShift, (d) => (d.getUTCDate() === 4 ? night : dayShift), (d) => (d.getUTCDate() === 5 ? night : dayShift)];
+    for (const shiftOn of patterns) {
+      for (const at of ['2026-12-04T22:01', '2026-12-05T00:30', '2026-12-05T06:05', '2026-12-05T10:30', '2026-12-05T23:59', '2026-12-06T09:59']) {
+        const [iso, hhmm] = at.split('T');
+        const asked: string[] = [];
+        const s = svc((d) => { asked.push(d.toISOString()); return shiftOn(d); });
+        const got = await s.workDayOf('c', 'e', ist(iso, hhmm));
+        expect(new Set(asked).size).toBe(asked.length);
+        const date = await s.workDateOf('c', 'e', ist(iso, hhmm));
+        expect(got).toEqual({ date, ...(await s.workWindow('c', 'e', date)), shift: shiftOn(date) });
+      }
+    }
+  });
 });

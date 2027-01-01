@@ -1,6 +1,5 @@
 'use client';
 import { PageHeader } from '@/components/common/page-header';
-import { QueryBoundary } from '@/components/common/states';
 import { StatCard } from '@/components/common/stat-card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AdminBreaches } from '@/components/privacy/admin-breaches';

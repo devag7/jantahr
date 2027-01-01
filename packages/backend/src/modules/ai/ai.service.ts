@@ -22,6 +22,7 @@ export interface ChatReply { reply: string; intent: string; links?: { label: str
 const STOP = new Set(['the', 'a', 'an', 'is', 'are', 'what', 'how', 'do', 'i', 'my', 'me', 'to', 'of', 'for', 'in', 'on', 'and', 'or', 'can', 'get', 'about', 'tell', 'please', 'does', 'our', 'we', 'it']);
 const tokens = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((t) => t && !STOP.has(t));
 const inr = (n: number) => `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n)}`;
+const pushTo = <K, V>(groups: Map<K, V[]>, key: K, value: V) => { const list = groups.get(key); if (list) list.push(value); else groups.set(key, [value]); };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /**
@@ -163,7 +164,7 @@ export class AiService {
     for (const p of punches) {
       const key = p.deviceId || p.ipAddress;
       if (!key || p.source === 'BIOMETRIC') continue;
-      byNet.set(key, [...(byNet.get(key) || []), p]);
+      pushTo(byNet, key, p);
     }
     const flaggedPairs = new Set<string>();
     for (const [key, list] of byNet) {
@@ -177,7 +178,7 @@ export class AiService {
     }
     // 2. Identical-to-the-minute punch-in times on many days (scripted/automated punching)
     const perEmp = new Map<string, typeof punches>();
-    punches.filter((p) => p.logType === 'IN').forEach((p) => perEmp.set(p.employeeId, [...(perEmp.get(p.employeeId) || []), p]));
+    punches.filter((p) => p.logType === 'IN').forEach((p) => pushTo(perEmp, p.employeeId, p));
     for (const list of perEmp.values()) {
       if (list.length < 8) continue;
       const mins = new Map<number, number>();

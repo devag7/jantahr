@@ -5,11 +5,10 @@ import { ConsentService } from '../../common/consent/consent.service';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { StorageService } from '../../common/storage/storage.service';
 import { AuthUser } from '../../common/types';
-import { haversineMeters, isoDate, istDateOf, istInstant, todayIST } from '../../common/utils/dates';
+import { haversineMeters, isoDate } from '../../common/utils/dates';
 import { num } from '../../common/utils/money';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AttendanceService } from './attendance.service';
-import { ShiftService } from './shift.service';
 import { BiometricPushDto, PunchDto } from './attendance.dto';
 
 import { Prisma } from '@prisma/client';
@@ -25,7 +24,6 @@ export class CheckinService {
     private crypto: CryptoService,
     private entitlements: EntitlementsService,
     private consent: ConsentService,
-    private shifts: ShiftService,
   ) {}
 
   /** Web/mobile check-in or check-out with geo-fence validation and optional selfie. */
@@ -49,8 +47,7 @@ export class CheckinService {
 
     const now = new Date();
     // the work day this punch belongs to: a night shift's morning check-out closes the day it started
-    const today = await this.attendance.workDateOf(user.companyId, empId, now);
-    const { start: dayStart } = await this.attendance.workWindow(user.companyId, empId, today);
+    const { date: today, start: dayStart, shift } = await this.attendance.workDayOf(user.companyId, empId, now);
     const todays = await this.prisma.employeeCheckin.findMany({ where: { employeeId: empId, time: { gte: dayStart } }, orderBy: { time: 'asc' } });
     const last = todays[todays.length - 1];
     if (last && now.getTime() - last.time.getTime() < DUPLICATE_WINDOW_MS) throw new BadRequestException('You just punched: please wait a minute before punching again');
@@ -58,7 +55,6 @@ export class CheckinService {
     if (logType === 'OUT' && !last) throw new BadRequestException('You have not checked in yet today');
 
     const selfieUrl = dto.selfie && allowSelfie ? await this.storage.saveDataUrl(`selfies/${empId}`, dto.selfie) : null;
-    const shift = await this.shifts.shiftFor(user.companyId, empId, today);
     await this.prisma.employeeCheckin.create({
       data: {
         employeeId: empId, companyId: user.companyId, time: now, logType, source: dto.source || 'WEB', selfieUrl, ipAddress: ip?.slice(0, 60),
@@ -72,8 +68,7 @@ export class CheckinService {
   async status(user: AuthUser) {
     const empId = this.access.requireEmployee(user);
     const now = new Date();
-    const today = await this.attendance.workDateOf(user.companyId, empId, now);
-    const { start: dayStart } = await this.attendance.workWindow(user.companyId, empId, today);
+    const { date: today, start: dayStart } = await this.attendance.workDayOf(user.companyId, empId, now);
     const [punches, rec] = await Promise.all([
       this.prisma.employeeCheckin.findMany({ where: { employeeId: empId, time: { gte: dayStart } }, orderBy: { time: 'asc' } }),
       this.prisma.attendance.findUnique({ where: { employeeId_attendanceDate: { employeeId: empId, attendanceDate: today } } }),

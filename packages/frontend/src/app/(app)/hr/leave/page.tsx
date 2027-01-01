@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +19,7 @@ import { useAuth } from '@/hooks/auth/use-auth';
 import { useEmployees } from '@/hooks/employees/use-employees';
 import { useApproveLeave, useAssignPolicy, useCompOff, useCreateLeaveType, useDecideCompOff, useDecideEncashment, useDeleteLeaveType, useEncashments, useLeaveAllocations, useLeaveList, useLeavePolicies, useLeaveTypes, useManualAllocate, useRejectLeave, useRunAccrual, useSavePolicy, useUpdateLeaveType } from '@/hooks/leave/use-leave';
 import { DEFAULT_PAGE_SIZE } from '@/lib/constants';
-import { formatDate, formatINR, todayISO } from '@/lib/format';
+import { formatDate, formatINR } from '@/lib/format';
 import { ADMIN } from '@/lib/permissions';
 import type { LeavePolicy, LeaveType } from '@/types/leave';
 
