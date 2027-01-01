@@ -1,6 +1,6 @@
 import { EntitlementsService } from '../../billing/entitlements.service';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Employee, EmployeeStatus, Prisma, Role } from '@prisma/client';
+import { EmployeeStatus, Prisma, Role } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import * as crypto from 'crypto';

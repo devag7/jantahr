@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuthUser } from '../../../common/types';
-import { addDays, fiscalYearRange, fiscalYearStartYear, monthRange } from '../../../common/utils/dates';
+import { fiscalYearRange, fiscalYearStartYear, monthRange } from '../../../common/utils/dates';
 import { num, round2 } from '../../../common/utils/money';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { PayrollService } from './payroll.service';
@@ -96,14 +96,13 @@ export class PayrollRunService {
     }
     // a regenerate must not keep slips of people who are now skipped or out of scope: they would be approved and paid
     await this.prisma.salarySlip.deleteMany({ where: { payrollEntryId: run.id, employeeId: { notIn: [...slipped] } } });
-    const keepIds = (await this.prisma.salarySlip.findMany({ where: { payrollEntryId: run.id }, select: { id: true } })).map((s) => s.id);
     const totals = await this.prisma.salarySlip.aggregate({
       where: { payrollEntryId: run.id }, _sum: { grossPay: true, totalDeductions: true, netPay: true, pfEmployerEpf: true, pfEmployerEps: true, pfEdli: true, pfAdmin: true, esiEmployer: true, lwfEmployer: true }, _count: true,
     });
     const employer = (['pfEmployerEpf', 'pfEmployerEps', 'pfEdli', 'pfAdmin', 'esiEmployer', 'lwfEmployer'] as const).reduce((s, k) => s + num(totals._sum[k]), 0);
     await this.prisma.payrollEntry.update({
       where: { id: run.id },
-      data: { status: 'GENERATED', employeeCount: keepIds.length, totalGross: num(totals._sum.grossPay), totalDeductions: num(totals._sum.totalDeductions), totalNet: num(totals._sum.netPay), totalEmployerContribution: employer, treatUnmarkedAsLop: !!lopFlag, processedBy: user.userId, processedAt: new Date() },
+      data: { status: 'GENERATED', employeeCount: totals._count, totalGross: num(totals._sum.grossPay), totalDeductions: num(totals._sum.totalDeductions), totalNet: num(totals._sum.netPay), totalEmployerContribution: employer, treatUnmarkedAsLop: !!lopFlag, processedBy: user.userId, processedAt: new Date() },
     });
     return { run: await this.getRun(user.companyId, run.id), generated, skipped };
   }

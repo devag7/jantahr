@@ -1,11 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, TaxRegime } from '@prisma/client';
 import { AuthUser } from '../../../common/types';
 import { diffDays, eachDay, isoDate, monthRange, todayIST, addDays } from '../../../common/utils/dates';
 import { num, round2 } from '../../../common/utils/money';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CalendarService } from '../../calendar/calendar.service';
-import { NotificationsService } from '../../notifications/notifications.service';
 import { pfCeilingFor } from '../engine/config';
 import { codeWages, labourCodesApply } from '../engine/labour-code';
 import { calcESI, calcHalfYearlyPT, calcLWF, calcPF, calcPT, esiContributionPeriodStart, ptHalfYear } from '../engine/statutory';
@@ -18,13 +17,10 @@ import { effectiveDisabled } from '../../billing/modules';
 
 @Injectable()
 export class PayrollService {
-  private readonly logger = new Logger(PayrollService.name);
-
   constructor(
     private prisma: PrismaService,
     private profile: PayProfileService,
     private calendar: CalendarService,
-    private notifications: NotificationsService,
     private tax: TdsService,
   ) {}
 

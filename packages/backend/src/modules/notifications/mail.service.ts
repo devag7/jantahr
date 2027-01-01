@@ -9,7 +9,7 @@ export class MailService {
   private transporter: nodemailer.Transporter | null = null;
   private readonly from: string;
 
-  constructor(private config: ConfigService) {
+  constructor(config: ConfigService) {
     const host = config.get<string>('SMTP_HOST');
     this.from = config.get<string>('MAIL_FROM') || 'JantaHR <no-reply@jantahr.com>';
     if (host) {

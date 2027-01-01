@@ -16,7 +16,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { useAuth } from '@/hooks/auth/use-auth';
 import { useCreateRun, useDecideDeclaration, useDeclarations, useRuns } from '@/hooks/payroll/use-payroll';
-import { formatDate, formatINR, formatPayMonth } from '@/lib/format';
+import { formatINR, formatPayMonth } from '@/lib/format';
 import { PAYROLL } from '@/lib/permissions';
 import type { RunResult } from '@/types/payroll';
 

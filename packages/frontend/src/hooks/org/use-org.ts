@@ -4,7 +4,7 @@ import { useApiMutation } from '@/hooks/common/use-api-mutation';
 import { orgService } from '@/services/org/org.service';
 import { useAuthStore } from '@/stores/auth/auth-store';
 import type { FeatureKey } from '@/types/billing';
-import type { CompanyProfile, HolidayList } from '@/types/org';
+import type { CompanyProfile } from '@/types/org';
 
 export const useDepartments = () => useQuery({ queryKey: ['org', 'departments'], queryFn: orgService.departments, staleTime: 60_000 });
 export const useDesignations = () => useQuery({ queryKey: ['org', 'designations'], queryFn: orgService.designations, staleTime: 60_000 });
@@ -12,7 +12,6 @@ export const useCompany = () => useQuery({ queryKey: ['org', 'company'], queryFn
 /** First-run checklist; lives under the `org` key so saving settings refreshes it. */
 export const useSetupStatus = (enabled = true) => useQuery({ queryKey: ['org', 'setup-status'], queryFn: orgService.setupStatus, enabled, staleTime: 30_000 });
 export const useStates = () => useQuery({ queryKey: ['org', 'states'], queryFn: orgService.states, staleTime: Infinity });
-export const useHolidayCalendar = (year: number) => useQuery({ queryKey: ['org', 'holiday-calendar', year], queryFn: () => orgService.holidayCalendar(year) });
 export const useHolidayLists = (year?: number) => useQuery({ queryKey: ['org', 'holiday-lists', year], queryFn: () => orgService.holidayLists(year) });
 
 const inv = [['org']] as const;
@@ -26,7 +25,6 @@ export const useSetCompanyLogo = () => useApiMutation(orgService.setLogo, { inva
 export const useRemoveCompanyLogo = () => useApiMutation(orgService.removeLogo, { invalidate: [...inv], success: 'Logo removed' });
 export const useUpdateCompany = () => useApiMutation((d: Partial<CompanyProfile>) => orgService.updateCompany(d), { invalidate: [...inv], success: 'Company settings saved' });
 export const useCreateHolidayList = () => useApiMutation((d: Parameters<typeof orgService.createHolidayList>[0]) => orgService.createHolidayList(d), { invalidate: [...inv], success: 'Holiday list created' });
-export const useUpdateHolidayList = () => useApiMutation((v: { id: string; data: Partial<HolidayList> }) => orgService.updateHolidayList(v.id, v.data), { invalidate: [...inv], success: 'Holiday list saved' });
 export const useDeleteHolidayList = () => useApiMutation(orgService.deleteHolidayList, { invalidate: [...inv], success: 'Holiday list deleted' });
 
 export const useCompanyModules = () => useQuery({ queryKey: ['org', 'modules'], queryFn: orgService.modules });

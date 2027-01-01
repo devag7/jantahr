@@ -1,10 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import { IsBoolean, IsDateString, IsOptional, IsString, MinLength } from 'class-validator';
 import { AuthUser } from '../../../common/types';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { NotificationsService } from '../../notifications/notifications.service';
 
 export class AnnouncementDto {
   @IsString() @MinLength(2) title: string;
@@ -25,7 +23,7 @@ export class UpdatePolicyDto extends PartialType(PolicyDto) {}
 
 @Injectable()
 export class EngagementService {
-  constructor(private prisma: PrismaService, private notifications: NotificationsService) {}
+  constructor(private prisma: PrismaService) {}
 
   // ---- announcements ----
   announcements(companyId: string, includeAll = false) {

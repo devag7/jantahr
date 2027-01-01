@@ -1,4 +1,4 @@
-import { addDays, isoDate } from '../../../common/utils/dates';
+import { isoDate } from '../../../common/utils/dates';
 
 export type AttendanceStatusLite = 'PRESENT' | 'ABSENT' | 'HALF_DAY' | 'ON_LEAVE' | 'WORK_FROM_HOME' | 'HOLIDAY';
 
@@ -74,4 +74,3 @@ export function monthsRemainingInFY(month: number): number {
   return month >= 4 ? 16 - month : 4 - month;
 }
 
-export { addDays };

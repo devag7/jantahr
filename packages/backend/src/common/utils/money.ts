@@ -2,10 +2,6 @@ export function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
-export function round0(n: number): number {
-  return Math.round(n);
-}
-
 export function num(v: unknown): number {
   if (v === null || v === undefined) return 0;
   const n = typeof v === 'number' ? v : Number(v);

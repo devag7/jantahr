@@ -11,7 +11,6 @@ import { DataTable } from '@/components/common/data-table';
 import { ConfirmModal } from '@/components/common/modal';
 import { QueryBoundary, Spinner } from '@/components/common/states';
 import { StatCard } from '@/components/common/stat-card';
-import { StatusBadge } from '@/components/common/status-badge';
 import { SlipDetailModal } from '@/components/payroll/slip-detail';
 import { useAuth } from '@/hooks/auth/use-auth';
 import { useDeleteRun, useRun, useRunAction } from '@/hooks/payroll/use-payroll';

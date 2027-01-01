@@ -1,4 +1,4 @@
-import { addDays, eachDay, isoDate, toDateOnly } from '../../common/utils/dates';
+import { eachDay, isoDate, toDateOnly } from '../../common/utils/dates';
 
 export interface LeaveDaysInput {
   from: Date;
@@ -60,4 +60,3 @@ export function computeLeaveDays(i: LeaveDaysInput): LeaveDaysResult {
   };
 }
 
-export { addDays };

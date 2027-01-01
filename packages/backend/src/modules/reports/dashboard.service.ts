@@ -63,7 +63,7 @@ export class DashboardService {
     const fy = fiscalYearRange(fiscalYearStartYear(today));
     const { start: monthStart } = monthRange(today.getUTCFullYear(), today.getUTCMonth() + 1);
 
-    const [active, joinersMonth, exitsFY, opening, byDept, byGender, byType, statusRows, runs, jobs, applicants, pendingLeave, pendingAtt, pendingExp, pendingDecl, openTickets, overdueOnb, pendingSep] = await Promise.all([
+    const [active, joinersMonth, exitsFY, opening, byDept, byGender, byType, statusRows, runs, jobs, applicants, pendingLeave, pendingAtt, pendingExp, pendingDecl, openTickets, overdueOnb, pendingSep, on, depts, celebrations] = await Promise.all([
       this.prisma.employee.count({ where: { companyId, status: 'ACTIVE' } }),
       this.prisma.employee.count({ where: { companyId, dateOfJoining: { gte: monthStart, lte: today } } }),
       this.prisma.employee.count({ where: { companyId, status: 'LEFT', lastWorkingDate: { gte: fy.start, lte: fy.end } } }),
@@ -82,10 +82,11 @@ export class DashboardService {
       this.prisma.helpdeskTicket.count({ where: { companyId, status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
       this.prisma.employeeOnboardingTask.count({ where: { onboarding: { companyId }, status: { in: ['PENDING', 'IN_PROGRESS'] }, dueDate: { lt: today } } }),
       this.prisma.employeeSeparation.count({ where: { companyId, status: 'PENDING' } }),
+      this.moduleOn(companyId),
+      this.prisma.department.findMany({ where: { companyId }, select: { id: true, name: true } }),
+      this.celebrations(companyId, 30),
     ]);
 
-    const on = await this.moduleOn(companyId);
-    const depts = await this.prisma.department.findMany({ where: { companyId }, select: { id: true, name: true } });
     const deptName = new Map(depts.map((d) => [d.id, d.name]));
     const stat = (s: string) => statusRows.find((r) => r.status === s)?._count ?? 0;
     const marked = statusRows.reduce((s, r) => s + r._count, 0);
@@ -105,7 +106,7 @@ export class DashboardService {
       },
       payrollTrend: runs.reverse().map((r) => ({ label: `${MONTHS[r.month - 1]} ${String(r.year).slice(2)}`, gross: num(r.totalGross), net: num(r.totalNet), employerCost: num(r.totalEmployerContribution), headcount: r.employeeCount, status: r.status })),
       recruitment: { openPositions: jobs, activeApplicants: applicants },
-      celebrations: await this.celebrations(companyId, 30),
+      celebrations,
     };
   }
 
@@ -113,29 +114,30 @@ export class DashboardService {
     const empId = this.access.requireEmployee(user);
     const team = await this.access.getReporteeIds(empId, user.companyId);
     const today = todayIST();
-    const [members, att, pendingLeave, pendingAtt, pendingExp, onLeaveToday] = await Promise.all([
+    const [members, att, pendingLeave, pendingAtt, pendingExp, onLeaveToday, on, celebrations] = await Promise.all([
       this.prisma.employee.findMany({ where: { id: { in: team }, status: 'ACTIVE' }, select: { id: true, firstName: true, lastName: true, employeeCode: true, designation: { select: { name: true } } } }),
       this.prisma.attendance.findMany({ where: { employeeId: { in: team }, attendanceDate: today } }),
       this.prisma.leaveApplication.count({ where: { employeeId: { in: team }, status: 'OPEN' } }),
       this.prisma.attendanceRequest.count({ where: { employeeId: { in: team }, status: 'PENDING' } }),
       this.prisma.expenseClaim.count({ where: { employeeId: { in: team }, status: 'SUBMITTED' } }),
       this.prisma.leaveApplication.findMany({ where: { employeeId: { in: team }, status: 'APPROVED', fromDate: { lte: addDays(today, 7) }, toDate: { gte: today } }, include: { employee: { select: { firstName: true, lastName: true } }, leaveType: { select: { name: true } } }, take: 20 }),
+      this.moduleOn(user.companyId),
+      this.celebrations(user.companyId, 14, team),
     ]);
-    const on = await this.moduleOn(user.companyId);
     const present = new Set(att.filter((a) => ['PRESENT', 'WORK_FROM_HOME', 'HALF_DAY'].includes(a.status)).map((a) => a.employeeId));
     return {
       teamSize: members.length, presentToday: on('attendance') ? present.size : 0, onLeaveToday: att.filter((a) => a.status === 'ON_LEAVE').length,
       pending: { leave: pendingLeave, attendanceRequests: on('attendance') ? pendingAtt : 0, expenses: on('expenses') ? pendingExp : 0 },
       team: members.map((m) => ({ id: m.id, name: `${m.firstName} ${m.lastName}`.trim(), code: m.employeeCode, designation: m.designation?.name, presentToday: on('attendance') && present.has(m.id) })),
       upcomingLeaves: onLeaveToday.map((l) => ({ employee: `${l.employee.firstName} ${l.employee.lastName}`.trim(), type: l.leaveType.name, from: isoDate(l.fromDate), to: isoDate(l.toDate) })),
-      celebrations: await this.celebrations(user.companyId, 14, team),
+      celebrations,
     };
   }
 
   async ess(user: AuthUser) {
     const empId = this.access.requireEmployee(user);
     const today = todayIST();
-    const [emp, balances, punch, log, slips, announcements, holidays, policiesPending, myOpenLeaves, myTasks, pendingApprovals] = await Promise.all([
+    const [emp, balances, punch, log, slips, announcements, holidays, policiesPending, myOpenLeaves, myTasks, pendingApprovals, celebrations] = await Promise.all([
       this.prisma.employee.findUniqueOrThrow({ where: { id: empId }, include: { department: { select: { name: true } }, designation: { select: { name: true } }, reportingManager: { select: { firstName: true, lastName: true } } } }),
       this.balances.getBalances(empId, todayIST()),
       this.checkin.status(user),
@@ -147,6 +149,7 @@ export class DashboardService {
       this.prisma.leaveApplication.findMany({ where: { employeeId: empId, status: 'OPEN' }, include: { leaveType: { select: { name: true } } } }),
       this.prisma.employeeOnboardingTask.findMany({ where: { onboarding: { employeeId: empId }, status: { in: ['PENDING', 'IN_PROGRESS'] }, assignedTo: 'Employee' }, take: 10 }),
       this.pendingApprovalCount(user),
+      this.celebrations(user.companyId, 7),
     ]);
     const seenHol = new Set<string>();
     const upcomingHolidays = holidays.filter((h) => (seenHol.has(isoDate(h.date)) ? false : (seenHol.add(isoDate(h.date)), true))).slice(0, 4).map((h) => ({ date: isoDate(h.date), name: h.name }));
@@ -155,7 +158,7 @@ export class DashboardService {
       today: punch, attendanceSummary: log.summary, leaveBalances: balances, openLeaveRequests: myOpenLeaves.map((l) => ({ id: l.id, type: l.leaveType.name, from: isoDate(l.fromDate), to: isoDate(l.toDate), days: num(l.totalLeaveDays) })),
       latestPayslips: slips.map((s) => ({ id: s.id, month: s.month, year: s.year, net: num(s.netPay), status: s.status })),
       announcements, upcomingHolidays, pendingPolicies: policiesPending.filter((p) => !p.acknowledgements.some((a) => a.policyVersion === p.version)).map((p) => ({ id: p.id, title: p.title })),
-      onboardingTasks: myTasks.map((t) => ({ id: t.id, title: t.title, dueDate: t.dueDate })), pendingApprovals, celebrations: await this.celebrations(user.companyId, 7),
+      onboardingTasks: myTasks.map((t) => ({ id: t.id, title: t.title, dueDate: t.dueDate })), pendingApprovals, celebrations,
     };
   }
 
