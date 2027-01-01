@@ -137,6 +137,8 @@ export function SalarySlipMaker() {
             <p className="mt-1 text-caption text-secondary-foreground">{rupeesInWords(net)}</p>
           </div>
           <p className="mt-4 text-fine text-muted-foreground">This is a computer-generated slip and needs no signature.</p>
+          {/* the slip is printed and passed on: like JantaHR's own payslip PDF, it says what made it */}
+          <p className="mt-1 text-fine text-muted-foreground">Made with JantaHR&apos;s free salary slip maker · <a href="https://jantahr.devshipit.com/salary-slip-format?utm_source=payslip&amp;utm_medium=slip-maker">jantahr.devshipit.com</a></p>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <button type="button" onClick={() => window.print()} className="rounded-full bg-primary px-5 py-2.5 text-body font-semibold text-primary-foreground">Download PDF or print</button>

@@ -47,6 +47,10 @@ class UnknownSubscription extends Error {
   constructor(id: string) { super(`No subscription ${id}`); }
 }
 const UNKNOWN_SUBSCRIPTION_GRACE_MS = 60 * 60 * 1000;
+/** Renewal not paid: Razorpay is retrying (PAST_DUE) or has stopped (HALTED), but the subscription there still exists. */
+const UNPAID: string[] = ['PAST_DUE', 'HALTED'];
+/** Events that end a subscription. */
+const ENDED_EVENTS = ['subscription.cancelled', 'subscription.completed', 'subscription.halted'];
 
 const OTHER_ACCOUNT = 'This plan was set up on a different Razorpay account or mode (for example test mode before live payments were switched on), so it cannot be changed here. Choose a plan again to start a new subscription.';
 
@@ -193,6 +197,12 @@ export class BillingService {
     if (existing?.status === 'ACTIVE' && existing.providerSubscriptionId && existing.plan !== 'FREE' && !this.onOtherAccount(existing)) {
       throw new BadRequestException('You already have an active subscription. Change seats or cancel it first.');
     }
+    // A renewal that failed (PAST_DUE) or that Razorpay gave up on (HALTED) leaves the old subscription alive at
+    // Razorpay, and the customer can still pay it from Razorpay's own emails. Stop it before starting the new one, so
+    // the company is never charged for two plans.
+    if (provider === 'razorpay' && existing?.providerSubscriptionId && UNPAID.includes(existing.status) && !this.onOtherAccount(existing)) {
+      await this.stopReplaced(existing.providerSubscriptionId);
+    }
 
     let providerSubscriptionId: string;
     if (provider === 'razorpay') {
@@ -212,6 +222,20 @@ export class BillingService {
       amount: gstOnTaxable(taxable, this.sellerState, company.state, this.gstRate),
       prefill: { name: company.name, email: user.email },
     };
+  }
+
+  /**
+   * Cancels, at once, a subscription that a new checkout replaces. If Razorpay refuses because it has already ended,
+   * the checkout goes on; if Razorpay can not be reached, the checkout stops, because a second subscription must not be
+   * started while the first one might still charge.
+   */
+  private async stopReplaced(subscriptionId: string) {
+    await this.viaRazorpay('cancelling the unpaid subscription', async (c) => {
+      try { return await c.cancel(subscriptionId, false); } catch (e) {
+        if (e instanceof RazorpayError && e.kind === 'rejected') { this.logger.warn(`Unpaid subscription ${subscriptionId} was not cancelled, as Razorpay says: ${e.message}`); return null; }
+        throw e;
+      }
+    });
   }
 
   /** Browser confirmation after checkout. Razorpay: signature verified; mock: accepted directly (dev only). */
@@ -365,7 +389,11 @@ export class BillingService {
     const entity = body?.payload?.subscription?.entity;
     if (!entity?.id) return; // not a subscription event
     const sub = await this.prisma.subscription.findUnique({ where: { providerSubscriptionId: entity.id } });
-    if (!sub) throw new UnknownSubscription(entity.id);
+    if (!sub) {
+      // The end of a subscription that a newer checkout replaced (see stopReplaced): nothing here refers to it any more.
+      if (ENDED_EVENTS.includes(body.event) && await this.replacedByNewer(entity)) return;
+      throw new UnknownSubscription(entity.id);
+    }
     const ts = (s?: number | null) => (s ? new Date(s * 1000) : undefined);
     const plan = (sub.pendingPlan ?? sub.plan) as PlanCode;
     const cycle = (sub.pendingCycle ?? sub.cycle) as BillingCycle;
@@ -405,6 +433,14 @@ export class BillingService {
         break;
     }
     this.entitlements.invalidate(sub.companyId);
+  }
+
+  /** True when the subscription's company (from the notes JantaHR sets at checkout) has since moved to another one. */
+  private async replacedByNewer(entity: { id: string; notes?: Record<string, string> | null }): Promise<boolean> {
+    const companyId = entity.notes?.companyId;
+    if (!companyId) return false;
+    const current = await this.prisma.subscription.findUnique({ where: { companyId } });
+    return !!current?.providerSubscriptionId && current.providerSubscriptionId !== entity.id;
   }
 
   // ---------------------------------------------------------------------------

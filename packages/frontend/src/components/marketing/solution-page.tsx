@@ -3,12 +3,14 @@ import { MarketingNav } from '@/components/marketing/marketing-nav';
 import { INLINE_LINK } from '@/components/marketing/legal-page';
 import { Pill } from '@/components/marketing/landing';
 import { Faq } from '@/components/marketing/faq';
+import { DemoVideo } from '@/components/marketing/demo-video';
+import type { DemoClip } from '@/components/marketing/demo-video.constants';
 import { faqJsonLd } from '@/components/marketing/faq.constants';
 import { jsonLdScript, toolJsonLd } from '@/lib/agents/json-ld';
 import { SITE_URL, pageDescription } from '@/lib/site/site';
 
-/** A section may end with one link to a related page, shown as underlined text. */
-export interface SolutionSection { title: string; text?: string; points?: string[]; link?: SolutionCta }
+/** A section may show a short clip of the app doing what it says, and end with one link to a related page, shown as underlined text. */
+export interface SolutionSection { title: string; text?: string; points?: string[]; video?: DemoClip; link?: SolutionCta }
 export interface SolutionCta { href: string; label: string }
 
 /**
@@ -64,6 +66,7 @@ export function SolutionPage({ nav, title, lead, primary, secondary, tool, toolS
                     {s.points.map((p) => <li key={p}>{p}</li>)}
                   </ul>
                 )}
+                {s.video && <DemoVideo clip={s.video} className="mt-5" />}
                 {s.link && <p className="mt-3 text-body"><Link className={INLINE_LINK} href={s.link.href}>{s.link.label}</Link></p>}
               </article>
             ))}

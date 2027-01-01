@@ -1,6 +1,6 @@
 'use client';
 import { useApiMutation } from '@/hooks/common/use-api-mutation';
-import { authService } from '@/services/auth/auth.service';
+import { authService, type PlanChoice } from '@/services/auth/auth.service';
 import { useAuthStore } from '@/stores/auth/auth-store';
 import type { SignupInput } from '@/types/auth';
 
@@ -18,8 +18,8 @@ export function useVerifyTotp() {
 /** Supabase account first; the workspace is created now, or after the owner confirms their email. */
 export function useSignup() {
   const bootstrap = useAuthStore((s) => s.bootstrap);
-  return useApiMutation(async (i: SignupInput) => {
-    const { needsConfirmation } = await authService.signUp(i);
+  return useApiMutation(async ({ choice, ...i }: SignupInput & { choice?: PlanChoice | null }) => {
+    const { needsConfirmation } = await authService.signUp(i, choice ?? null);
     return needsConfirmation ? ('confirm-email' as const) : bootstrap();
   }, { silentError: true });
 }

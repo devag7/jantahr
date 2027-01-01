@@ -178,7 +178,8 @@ const cancel = await call('POST', `/leave/applications/${apply.data.id}/cancel`,
 ok('cancel approved future leave restores balance', cancel.data?.status === 'CANCELLED' && (await call('GET', '/leave/balance', emp)).data.find((b) => b.leaveType === 'Casual Leave').used === cl.used);
 // leave across 31 December: each year's days come from that year's allocation (next year's is created on demand), and a cancel gives back exactly that
 {
-  const yr = cur.y, from = `${yr}-12-29`, to = `${yr + 1}-01-02`;
+  // an employee can cancel only leave that has not started, so from 29 December on use the coming year end
+  const yr = today >= `${cur.y}-12-29` ? cur.y + 1 : cur.y, from = `${yr}-12-29`, to = `${yr + 1}-01-02`;
   const pv = await call('POST', '/leave/preview', emp, { leaveTypeId: clType.id, fromDate: from, toDate: to });
   const parts = pv.data?.byYear || [];
   ok('cross-year preview splits the days by year', parts.length === 2 && parts[0].year === yr && parts[1].year === yr + 1 && parts.reduce((t, p) => t + p.days, 0) === pv.data.totalDays, pv.data);

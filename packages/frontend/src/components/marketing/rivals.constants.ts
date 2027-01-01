@@ -34,3 +34,20 @@ export const KREDILY = { minSeats: 25, perEmployee: { PAYROLL_OS: 50, PRO: 70, E
  */
 export const GREYTHR_CHECKED = '15 December 2026';
 export const GREYTHR = { base: 3495, included: 50, extra: 45, trialDays: 7 };
+
+/**
+ * greytHR's pricing page (https://www.greythr.com/pricing/) on GREYTHR_PLANS_CHECKED: no free plan, a 7-day free trial;
+ * Essential ₹3,495 a month for 50 employees then ₹45 each, with "complete payroll, leave management, and employee
+ * self-service"; Growth ₹5,495 a month then ₹85 each, "Everything in Essential + Attendance + Advanced HR"; Premium custom.
+ */
+export const GREYTHR_PLANS_CHECKED = '30 December 2026';
+export const GREYTHR_GROWTH = { base: 5495, included: 50, extra: 85 };
+
+/**
+ * RazorpayX Payroll's pricing page (https://razorpay.com/payroll/pricing/) on RAZORPAYX_CHECKED, monthly charges as listed:
+ * Prime ₹3,499 a month, "Max. Employees Supported: 20"; Elite ₹6,499 a month (shown struck through from ₹9,499) for
+ * 50 employees, "Max. Employees Supported: 100"; extra employees ₹150 each a month; Enterprise (100+) by quote.
+ * Both plans list time and attendance. The page does not say whether GST is included.
+ */
+export const RAZORPAYX_CHECKED = '28 December 2026';
+export const RAZORPAYX = { prime: { base: 3499, maxEmployees: 20 }, elite: { base: 6499, included: 50, maxEmployees: 100 }, extra: 150 };

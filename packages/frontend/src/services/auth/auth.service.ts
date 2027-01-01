@@ -2,11 +2,14 @@ import type { AuthError } from '@supabase/supabase-js';
 import { get, post } from '@/lib/api/client';
 import { ENDPOINTS as E } from '@/lib/api/endpoints';
 import { createClient, createEmailFlowClient } from '@/lib/supabase/client';
+import { planChoice, type PlanChoice } from '@/lib/plans/plan-choice';
 import type { CompanyDetails, SessionUser, SignupInput, TotpEnrolment } from '@/types/auth';
 import type { Ok } from '@/types/common';
 
 /** Where a new workspace's details wait (Supabase user metadata) while the owner confirms their email. */
 export const SIGNUP_METADATA_KEY = 'jantahr_signup';
+/** Beside it, the paid plan and billing cycle picked on /pricing (kept apart: the workspace details go to the API as they are). */
+export const SIGNUP_PLAN_METADATA_KEY = 'jantahr_signup_plan';
 
 const auth = () => createClient().auth;
 /** For requests that make Supabase send an email: their links must work in any browser (see createEmailFlowClient). */
@@ -30,23 +33,22 @@ const sha256Hex = async (text: string) =>
 
 /**
  * A Google sign-up crosses Google and /auth/callback, and the callback address cannot carry a query (see callbackUrl).
- * This flag remembers that the person started on /signup, and which paid plan they came for, so a Google account with
+ * This flag remembers that the person started on /signup, and which paid plan and cycle they came for, so a Google account with
  * no JantaHR account returns to the sign-up page to name its company instead of to sign-in. It is an enum, never a
  * stored URL, and it expires like the Google round trip itself.
  */
 const SIGNUP_INTENT = 'jantahr:google-sign-up';
-export const SIGNUP_PLANS = ['STANDARD', 'PROFESSIONAL'] as const;
-export type SignupPlan = (typeof SIGNUP_PLANS)[number];
+export { SIGNUP_PLANS, billingPathFor, planChoiceFrom, signupPathFor, type PlanChoice, type SignupPlan } from '@/lib/plans/plan-choice';
 export const signupIntent = {
-  set: (plan: string | null) => localStorage.setItem(SIGNUP_INTENT, JSON.stringify({ plan: SIGNUP_PLANS.includes(plan as SignupPlan) ? plan : null, at: Date.now() })),
+  set: (choice: PlanChoice | null) => localStorage.setItem(SIGNUP_INTENT, JSON.stringify({ plan: choice?.plan ?? null, cycle: choice?.cycle ?? null, at: Date.now() })),
   clear: () => localStorage.removeItem(SIGNUP_INTENT),
   /** Reads and clears the flag: null when there is none or it is stale, else the plan (or no plan) to return with. */
-  take: (): { plan: SignupPlan | null } | null => {
-    let v: { plan?: unknown; at?: unknown } | null = null;
+  take: (): { choice: PlanChoice | null } | null => {
+    let v: { plan?: unknown; cycle?: unknown; at?: unknown } | null = null;
     try { v = JSON.parse(localStorage.getItem(SIGNUP_INTENT) ?? 'null'); } catch { /* treated as missing */ }
     localStorage.removeItem(SIGNUP_INTENT);
     if (!v || typeof v.at !== 'number' || Date.now() - v.at > GOOGLE_PENDING_MS) return null;
-    return { plan: SIGNUP_PLANS.includes(v.plan as SignupPlan) ? (v.plan as SignupPlan) : null };
+    return { choice: planChoice(v.plan, v.cycle) };
   },
 };
 
@@ -101,9 +103,14 @@ export const authService = {
     fail((await auth().signInWithIdToken({ provider: 'google', token: idToken, nonce: pending.nonce })).error);
   },
   sendPasswordReset: async (email: string) => fail((await mailer().resetPasswordForEmail(email, { redirectTo: callbackUrl() })).error),
-  /** Creates the Supabase account; returns whether the email must be confirmed before the workspace can be created. */
-  signUp: async ({ email, password, ...company }: SignupInput) => {
-    const { data, error } = await mailer().signUp({ email, password, options: { data: { [SIGNUP_METADATA_KEY]: company }, emailRedirectTo: callbackUrl() } });
+  /**
+   * Creates the Supabase account; returns whether the email must be confirmed before the workspace can be created.
+   * The plan picked on /pricing rides along in the account's metadata, so it survives the emailed link even when that
+   * is opened in another browser or device.
+   */
+  signUp: async ({ email, password, ...company }: SignupInput, choice: PlanChoice | null = null) => {
+    const metadata = { [SIGNUP_METADATA_KEY]: company, ...(choice ? { [SIGNUP_PLAN_METADATA_KEY]: choice } : {}) };
+    const { data, error } = await mailer().signUp({ email, password, options: { data: metadata, emailRedirectTo: callbackUrl() } });
     fail(error);
     // with email confirmation switched off Supabase signs the user in at once: hand that session to the main client
     if (data.session) fail((await auth().setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token })).error);
@@ -120,6 +127,12 @@ export const authService = {
   pendingCompany: async (): Promise<CompanyDetails | null> => {
     const { data } = await auth().getUser();
     return (data.user?.user_metadata?.[SIGNUP_METADATA_KEY] as CompanyDetails | undefined) ?? null;
+  },
+  /** The plan and cycle the owner picked on /pricing before signing up by email, if any. */
+  pendingPlanChoice: async (): Promise<PlanChoice | null> => {
+    const { data } = await auth().getUser();
+    const v = data.user?.user_metadata?.[SIGNUP_PLAN_METADATA_KEY] as { plan?: unknown; cycle?: unknown } | undefined;
+    return v ? planChoice(v.plan, v.cycle) : null;
   },
   hasSession: async () => !!(await auth().getSession()).data.session,
   /** The signed-in account's email and, from Google, a suggested first and last name (the person can edit both). */
