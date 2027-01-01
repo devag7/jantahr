@@ -129,7 +129,7 @@ async function main() {
 
   // admin user + employee record
   // sign-in accounts live in Supabase Auth (created, or reclaimed on a re-seed, with the demo password)
-  const adminAuthId = await app.get(IdentityService).createUser('admin@jantahr.com', ADMIN_PASSWORD);
+  const { id: adminAuthId } = await app.get(IdentityService).createUser('admin@jantahr.com', ADMIN_PASSWORD);
   const adminUser = await prisma.user.create({ data: { authId: adminAuthId, email: 'admin@jantahr.com', role: 'SUPER_ADMIN', companyId: company.id } });
   const adminSeed = PEOPLE[0];
   const adminEmp = await prisma.employee.create({

@@ -21,7 +21,7 @@ async function main() {
   let linked = 0;
   for (const u of users) {
     if (!apply) { console.log(`  would link ${u.email}${u.isActive ? '' : ' (inactive: sign-in stays disabled)'}`); continue; }
-    const authId = await identity.createUser(u.email, `${crypto.randomBytes(24).toString('base64url')}A1`);
+    const { id: authId } = await identity.createUser(u.email, `${crypto.randomBytes(24).toString('base64url')}A1`);
     if (!u.isActive) await identity.setBanned(authId, true);
     await prisma.user.update({ where: { id: u.id }, data: { authId } });
     linked++;
